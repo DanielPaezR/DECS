@@ -42,6 +42,7 @@
   "nav": {
     "openMenu": "Open menu",
     "menuLabel": "Navigation menu",
+    "toggleQuickSettings": "Show or hide language, theme, and logout",
     "dashboard": "Dashboard",
     "projects": "Projects",
     "clients": "Clients",

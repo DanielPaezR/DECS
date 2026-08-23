@@ -300,72 +300,149 @@ button {
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
+/* Fila compacta: foto + nombre/rol (link a /profile) + flecha que
+   expande/colapsa el panel de idioma/tema/cerrar sesion debajo — mucho mas
+   baja que el bloque anterior (link de perfil + 3 controles siempre
+   visibles), que se comia buena parte del alto del drawer. */
+.drawer-profile-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .drawer-profile-link {
-  padding: 8px 12px;
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.75);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  color: rgba(255, 255, 255, 0.9);
   text-decoration: none;
 }
 
 .drawer-profile-link:hover {
-  color: #ffffff;
-  text-decoration: underline;
+  background: rgba(255, 255, 255, 0.08);
 }
 
-/* Selector de idioma + tema + Cerrar sesion, apilados al final del menu —
-   antes iban en una sola fila (flex row) y se veian apretados; en columna,
-   cada control a ancho completo, mismo gap que .drawer-footer arriba para
-   quedar visualmente consistente con el resto del menu. */
-.drawer-footer-actions {
+.drawer-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.drawer-avatar--placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(141, 198, 63, 0.25);
+  color: var(--lime-500);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.drawer-profile-info {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
+  min-width: 0;
+  line-height: 1.3;
 }
 
-.drawer-footer-actions .language-switcher,
-.drawer-footer-actions .theme-switcher {
-  width: 100%;
+.drawer-profile-name {
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.drawer-footer-actions .language-switcher select,
-.drawer-footer-actions .theme-switcher select {
-  width: 100%;
-  background: var(--navy-700);
-  color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.3);
+.drawer-profile-role {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
 }
 
-/* Separador antes de Cerrar sesion: espacio extra (se suma al gap de
-   arriba) + una linea sutil a la mitad de ese espacio, para que quede
-   claramente distinguido de idioma/tema como la accion "final" del menu —
-   el propio boton ya tiene su tratamiento distinto (bordeado, transparente
-   en vez de un <select>), esto solo lo separa visualmente del resto. */
-.drawer-logout-button {
-  position: relative;
-  width: 100%;
-  margin-top: 20px;
-  padding: 10px 16px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+.drawer-quick-settings-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 8px;
   background: transparent;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.drawer-quick-settings-toggle:hover {
+  background: rgba(255, 255, 255, 0.08);
   color: #ffffff;
+}
+
+/* Panel que despliega la flecha: idioma/tema/cerrar sesion como botones
+   compactos con icono, en fila, en vez de <select> a lo ancho completo —
+   colapsado por defecto (ver isQuickSettingsOpen en Layout.tsx). */
+.drawer-footer-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.drawer-icon-toggle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex: 1;
+  padding: 8px 4px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: var(--navy-700);
+  color: rgba(255, 255, 255, 0.9);
+  min-height: 44px;
+}
+
+.drawer-icon-toggle:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.drawer-icon-toggle-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+/* Cerrar sesion se mantiene distinguible dentro del panel compacto: color
+   de peligro en vez del navy neutro de idioma/tema, mismo tratamiento que
+   .danger-button en el resto de la app. */
+.drawer-logout-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex: 1;
+  padding: 8px 4px;
+  border-radius: 8px;
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  background: rgba(239, 68, 68, 0.12);
+  color: #fca5a5;
   min-height: 44px;
   font-weight: 600;
-}
-
-.drawer-logout-button::before {
-  content: "";
-  position: absolute;
-  top: -14px;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: rgba(255, 255, 255, 0.15);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 
 .drawer-logout-button:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(239, 68, 68, 0.22);
 }
 
 .language-switcher select,

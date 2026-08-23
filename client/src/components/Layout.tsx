@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
-import { Menu, X } from "lucide-react";
+import { ChevronDown, ChevronUp, LogOut, Menu, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../context/AuthContext";
 import { useGeofenceCheck } from "../hooks/useGeofenceCheck";
 import { isInventoryRole, isManagerRole, isTimeTrackingRole, isTopManagerRole } from "../types/auth";
 import type { Feature } from "../types/permissions";
-import { LanguageSwitcher } from "./LanguageSwitcher";
-import { ThemeSwitcher } from "./ThemeSwitcher";
+import { LanguageIconSwitcher } from "./LanguageIconSwitcher";
+import { ThemeIconSwitcher } from "./ThemeIconSwitcher";
 
 function navLinkClassName({ isActive }: { isActive: boolean }) {
   return isActive ? "active" : undefined;
@@ -17,8 +17,16 @@ export function Layout() {
   const { t } = useTranslation();
   const { user, permissions, logout } = useAuth();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  // Colapsado por defecto cada vez que se abre el drawer (ver openDrawer) —
+  // no debe "recordar" el estado expandido de una apertura anterior.
+  const [isQuickSettingsOpen, setIsQuickSettingsOpen] = useState(false);
 
   useGeofenceCheck();
+
+  function openDrawer() {
+    setIsQuickSettingsOpen(false);
+    setIsDrawerOpen(true);
+  }
 
   function closeDrawer() {
     setIsDrawerOpen(false);
@@ -41,7 +49,7 @@ export function Layout() {
             <button
               type="button"
               className="hamburger-button"
-              onClick={() => setIsDrawerOpen(true)}
+              onClick={openDrawer}
               aria-label={t("nav.openMenu", { ns: "common" })}
             >
               <Menu size={22} aria-hidden="true" />
@@ -209,16 +217,43 @@ export function Layout() {
             </div>
 
             <div className="drawer-footer">
-              <NavLink to="/profile" className="drawer-profile-link" onClick={closeDrawer}>
-                {user.name} · {t(`roles.${user.role}`, { ns: "common" })}
-              </NavLink>
-              <div className="drawer-footer-actions">
-                <LanguageSwitcher />
-                <ThemeSwitcher />
-                <button type="button" className="drawer-logout-button" onClick={() => void logout()}>
-                  {t("actions.logout", { ns: "common" })}
+              <div className="drawer-profile-row">
+                <NavLink to="/profile" className="drawer-profile-link" onClick={closeDrawer}>
+                  {user.photoUrl ? (
+                    <img src={user.photoUrl} alt="" className="drawer-avatar" />
+                  ) : (
+                    <span className="drawer-avatar drawer-avatar--placeholder">{user.name.charAt(0).toUpperCase()}</span>
+                  )}
+                  <span className="drawer-profile-info">
+                    <span className="drawer-profile-name">{user.name}</span>
+                    <span className="drawer-profile-role">{t(`roles.${user.role}`, { ns: "common" })}</span>
+                  </span>
+                </NavLink>
+                <button
+                  type="button"
+                  className="drawer-quick-settings-toggle"
+                  onClick={() => setIsQuickSettingsOpen((current) => !current)}
+                  aria-expanded={isQuickSettingsOpen}
+                  aria-label={t("nav.toggleQuickSettings", { ns: "common" })}
+                >
+                  {isQuickSettingsOpen ? (
+                    <ChevronUp size={18} aria-hidden="true" />
+                  ) : (
+                    <ChevronDown size={18} aria-hidden="true" />
+                  )}
                 </button>
               </div>
+
+              {isQuickSettingsOpen && (
+                <div className="drawer-footer-actions">
+                  <LanguageIconSwitcher />
+                  <ThemeIconSwitcher />
+                  <button type="button" className="drawer-logout-button" onClick={() => void logout()}>
+                    <LogOut size={18} aria-hidden="true" />
+                    <span>{t("actions.logout", { ns: "common" })}</span>
+                  </button>
+                </div>
+              )}
             </div>
           </nav>
         </div>
