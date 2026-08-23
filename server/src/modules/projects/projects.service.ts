@@ -102,7 +102,9 @@ export async function getProject(user: AuthUser, projectId: string) {
     throw ApiError.notFound(ErrorCode.PROJECT_NOT_FOUND, "Proyecto no encontrado");
   }
 
-  return project;
+  const unreadCounts = await getUnreadChatCounts(user.id, [project.id]);
+
+  return { ...project, unreadMessageCount: unreadCounts.get(project.id) ?? 0 };
 }
 
 export async function createProject(creatorId: string, input: CreateProjectInput) {

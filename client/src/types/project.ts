@@ -67,7 +67,8 @@ export interface Project extends ProjectOperationalFields {
   updatedAt: string;
   _count?: { activities: number };
   /** Mensajes de chat de otros usuarios posteriores a la ultima vez que este
-   * usuario abrio el chat de este proyecto — ver GET /api/projects. */
+   * usuario abrio el chat de este proyecto — ver GET /api/projects y
+   * GET /api/projects/:projectId. */
   unreadMessageCount?: number;
 }
 
@@ -85,4 +86,5 @@ export interface ProjectDetail extends ProjectOperationalFields {
   updatedAt: string;
   client: ProjectClientSummary | null;
   activities: Activity[];
+  unreadMessageCount?: number;
 }

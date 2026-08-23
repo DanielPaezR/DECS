@@ -2059,6 +2059,32 @@ a.card-title:hover {
   justify-content: center;
 }
 
+/* Burbuja de chat de ProjectDetailPage: fija abajo a la izquierda (el
+   menu/boton "Atras" viven arriba, sin riesgo de superposicion). z-index
+   por debajo de .modal-overlay (100) y muy por debajo de .drawer-overlay
+   (1000) a proposito: cualquier modal o el propio menu la tapan solos, sin
+   logica adicional. */
+.project-chat-bubble {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  z-index: 40;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  box-shadow: var(--shadow);
+  text-decoration: none;
+}
+
+.project-chat-bubble:hover {
+  filter: brightness(1.08);
+}
+
 .salary-panel {
   margin-top: 16px;
   padding-top: 16px;
@@ -2473,10 +2499,6 @@ a.card-title:hover {
 .app-footer-name {
   font-weight: 600;
   color: var(--text-h);
-}
-
-.project-chat-section {
-  margin-top: 24px;
 }
 
 .project-chat-page .chat-panel {

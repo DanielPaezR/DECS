@@ -14,7 +14,7 @@ import { MediaLightbox } from "../components/MediaLightbox";
 import type { LightboxMedia } from "../components/MediaLightbox";
 import { MediaThumb } from "../components/MediaThumb";
 import { PageHeader } from "../components/PageHeader";
-import { ProjectChatSection } from "../components/ProjectChatSection";
+import { ProjectChatBubble } from "../components/ProjectChatBubble";
 import { ProjectInvoicesSection } from "../components/ProjectInvoicesSection";
 import { ProjectPaymentsSection } from "../components/ProjectPaymentsSection";
 import { useAuth } from "../context/AuthContext";
@@ -821,8 +821,6 @@ export function ProjectDetailPage() {
             </ul>
           )}
 
-          {canManage && <ProjectChatSection projectId={projectId} />}
-
           {canManage && <ProjectInvoicesSection projectId={projectId} />}
 
           {canManage && (
@@ -868,6 +866,10 @@ export function ProjectDetailPage() {
       )}
 
       <MediaLightbox media={lightboxMedia} onClose={() => setLightboxMedia(null)} />
+
+      {canManage && project && (
+        <ProjectChatBubble projectId={projectId} projectName={project.name} unreadCount={project.unreadMessageCount} />
+      )}
     </div>
   );
 }
