@@ -18,6 +18,10 @@ export const projectInvoicesRouter = Router({ mergeParams: true });
 
 projectInvoicesRouter.use(authenticate, requireFeature(Feature.FACTURAS));
 projectInvoicesRouter.get("/", authorize(...MANAGERS), invoicesController.listForProject);
+// La gestion centralizada vive ahora en POST /invoices (ver invoicesRouter
+// mas abajo) — el cliente ya no usa este endpoint anidado, se conserva
+// funcionando por compatibilidad (no se sabe de otros consumidores, pero
+// tampoco cuesta nada mantenerlo).
 projectInvoicesRouter.post(
   "/",
   authorize(...ADMIN_ROLES),
@@ -30,8 +34,20 @@ export const invoicesRouter = Router();
 
 invoicesRouter.use(authenticate, requireFeature(Feature.FACTURAS));
 
-// Cola de revision: solo Administrador/Gerente.
-invoicesRouter.get("/", authorize(...ADMIN_ROLES), invoicesController.listAll);
+// Listado centralizado: tambien Supervisor, de solo lectura (mismo criterio
+// que ya tenia el listado anidado por proyecto) — filtrar/ver el estado y
+// el PDF, sin subir/aprobar/devolver/resubir (esas rutas siguen exclusivas
+// de Administrador/Gerente mas abajo).
+invoicesRouter.get("/", authorize(...MANAGERS), invoicesController.listAll);
+// Gestion centralizada (subir factura eligiendo el proyecto por dropdown en
+// vez de desde el detalle del proyecto) — mismo controller.upload que el
+// endpoint anidado, ver el comentario ahi.
+invoicesRouter.post(
+  "/",
+  authorize(...ADMIN_ROLES),
+  invoiceUpload.single("file"),
+  invoicesController.upload,
+);
 invoicesRouter.patch("/:invoiceId/approve", authorize(...ADMIN_ROLES), invoicesController.approve);
 invoicesRouter.patch("/:invoiceId/return", authorize(...ADMIN_ROLES), invoicesController.returnInvoice);
 

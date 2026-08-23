@@ -3,7 +3,7 @@ import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
 import { asyncHandler } from "../../utils/asyncHandler";
 import * as invoicesService from "./invoices.service";
-import { listInvoicesQuerySchema, returnInvoiceSchema } from "./invoices.validators";
+import { listInvoicesQuerySchema, returnInvoiceSchema, uploadInvoiceBodySchema } from "./invoices.validators";
 
 export const listForProject = asyncHandler(async (req: Request, res: Response) => {
   const invoices = await invoicesService.listForProject(req.params.projectId);
@@ -16,11 +16,16 @@ export const listAll = asyncHandler(async (req: Request, res: Response) => {
   res.json({ invoices });
 });
 
+// Sirve tanto a POST /projects/:projectId/invoices (projectId en la URL,
+// anidado) como a POST /invoices (projectId explicito en el body, junto al
+// archivo) — misma logica de subida, solo cambia de donde sale el
+// projectId. Ver invoicesRouter/projectInvoicesRouter.
 export const upload = asyncHandler(async (req: Request, res: Response) => {
   if (!req.file) {
     throw ApiError.badRequest(ErrorCode.FILE_REQUIRED, "Falta el archivo (campo 'file')");
   }
-  const invoice = await invoicesService.uploadInvoice(req.user!.id, req.params.projectId, req.file);
+  const projectId = req.params.projectId ?? uploadInvoiceBodySchema.parse(req.body).projectId;
+  const invoice = await invoicesService.uploadInvoice(req.user!.id, projectId, req.file);
   res.status(201).json({ invoice });
 });
 

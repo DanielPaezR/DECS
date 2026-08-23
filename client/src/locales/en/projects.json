@@ -48,6 +48,9 @@
   "activitiesCount_other": "{{count}} activities",
   "unreadCount_one": "{{count}} unread message",
   "unreadCount_other": "{{count}} unread messages",
+  "pickerPlaceholder": "Search project by name...",
+  "pickerEmpty": "No projects found",
+  "pickerClear": "Clear selected project",
   "status": {
     "PLANIFICADO": "Planned",
     "EN_PROGRESO": "In progress",
@@ -91,6 +94,7 @@
     "viewPlansButton": "View electrical plans",
     "viewClientButton": "View client record",
     "viewOnMapsButton": "View on Google Maps",
-    "chatButton": "Project chat"
+    "chatButton": "Project chat",
+    "invoicesButton": "View project invoices"
   }
 }

@@ -34,11 +34,31 @@ export async function listForProject(projectId: string) {
   });
 }
 
-/** Cola de trabajo de Administrador/Gerente: todas las facturas (filtrables por status) de todos los proyectos. */
-export async function listAll(filters: { status?: InvoiceStatus }) {
+/** Listado centralizado: todas las facturas de todos los proyectos,
+ * filtrables por status/proyecto/cliente/rango de fecha de subida — todos
+ * combinables entre si (ver InvoicesQueuePage en el cliente). Administrador/
+ * Gerente/Supervisor pueden verlo (autorizacion a nivel de ruta); solo
+ * Administrador/Gerente pueden subir/aprobar/devolver/resubir. */
+export async function listAll(filters: {
+  status?: InvoiceStatus;
+  projectId?: string;
+  clientId?: string;
+  uploadedFrom?: Date;
+  uploadedTo?: Date;
+}) {
   return prisma.invoice.findMany({
     where: {
       ...(filters.status ? { status: filters.status } : {}),
+      ...(filters.projectId ? { projectId: filters.projectId } : {}),
+      ...(filters.clientId ? { project: { clientId: filters.clientId } } : {}),
+      ...(filters.uploadedFrom || filters.uploadedTo
+        ? {
+            createdAt: {
+              ...(filters.uploadedFrom ? { gte: filters.uploadedFrom } : {}),
+              ...(filters.uploadedTo ? { lte: filters.uploadedTo } : {}),
+            },
+          }
+        : {}),
     },
     include: {
       ...invoiceInclude,

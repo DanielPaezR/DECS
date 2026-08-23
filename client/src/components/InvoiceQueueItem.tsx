@@ -1,9 +1,11 @@
 import { useState } from "react";
-import type { FormEvent } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
+import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
+import { isTopManagerRole } from "../types/auth";
 import type { InvoiceWithProject } from "../types/invoice";
 import { inferDocumentMediaType } from "../utils/mediaType";
 import { MediaLightbox } from "./MediaLightbox";
@@ -28,17 +30,31 @@ interface InvoiceQueueItemProps {
   onReviewed: (invoice: InvoiceWithProject) => void;
 }
 
-/** Una factura dentro de la cola de revision del Jefe — link al PDF, estado,
- * y acciones de aprobar/devolver (devolver exige un comentario, no es un
- * simple confirm() del navegador). */
+/** Una factura dentro del listado centralizado de /invoices — link al PDF,
+ * estado, y para Administrador/Gerente: aprobar/devolver (devolver exige un
+ * comentario, no es un simple confirm() del navegador) y resubir la
+ * correccion de una factura DEVUELTA — todo el ciclo de vida de una factura
+ * vive en esta sola pantalla, no dividido con ProjectDetailPage. Supervisor
+ * solo tiene lectura (ver el PDF), sin ninguno de estos botones. */
 export function InvoiceQueueItem({ invoice, onReviewed }: InvoiceQueueItemProps) {
   const { t } = useTranslation(["invoices", "common"]);
+  const { user } = useAuth();
+  // Restriccion de dinero: Supervisor conserva solo lectura, nunca aprueba/
+  // devuelve/resube una factura — mismo criterio que ya regia en
+  // ProjectInvoicesSection antes de centralizar esto aca.
+  const canManage = Boolean(user && isTopManagerRole(user.role));
 
   const [isApproving, setIsApproving] = useState(false);
   const [isReturnFormOpen, setIsReturnFormOpen] = useState(false);
   const [returnComment, setReturnComment] = useState("");
   const [isReturning, setIsReturning] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
+
+  const [isResubmitFormOpen, setIsResubmitFormOpen] = useState(false);
+  const [resubmitFile, setResubmitFile] = useState<File | null>(null);
+  const [isResubmitting, setIsResubmitting] = useState(false);
+  const [resubmitError, setResubmitError] = useState<string | null>(null);
+
   const [lightboxMedia, setLightboxMedia] = useState<LightboxMedia | null>(null);
 
   async function handleApprove() {
@@ -72,6 +88,28 @@ export function InvoiceQueueItem({ invoice, onReviewed }: InvoiceQueueItemProps)
     }
   }
 
+  async function handleResubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!resubmitFile) {
+      setResubmitError(t("errors.api.FILE_REQUIRED", { ns: "common" }));
+      return;
+    }
+    setResubmitError(null);
+    setIsResubmitting(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", resubmitFile);
+      const response = await apiClient.patch<{ invoice: InvoiceWithProject }>(`/invoices/${invoice.id}/resubmit`, formData);
+      setResubmitFile(null);
+      setIsResubmitFormOpen(false);
+      onReviewed({ ...response.data.invoice, project: invoice.project });
+    } catch (error) {
+      setResubmitError(translateApiError(t, error));
+    } finally {
+      setIsResubmitting(false);
+    }
+  }
+
   return (
     <li className="card">
       <div className="card-header">
@@ -97,7 +135,7 @@ export function InvoiceQueueItem({ invoice, onReviewed }: InvoiceQueueItemProps)
         {t("viewButton", { ns: "invoices" })}
       </button>
 
-      {invoice.status === "PENDIENTE_REVISION" ? (
+      {invoice.status === "PENDIENTE_REVISION" && canManage && (
         <>
           <div className="form-actions">
             <button type="button" className="button-primary" onClick={() => void handleApprove()} disabled={isApproving}>
@@ -138,11 +176,51 @@ export function InvoiceQueueItem({ invoice, onReviewed }: InvoiceQueueItemProps)
             </form>
           )}
         </>
-      ) : (
+      )}
+
+      {invoice.status !== "PENDIENTE_REVISION" && (
         <span className="card-meta">
           {t("reviewedBy", { ns: "invoices" })}: {invoice.reviewedBy?.name ?? "—"}
           {invoice.reviewComment ? ` · ${invoice.reviewComment}` : ""}
         </span>
+      )}
+
+      {invoice.status === "DEVUELTA" && canManage && (
+        <>
+          <div className="card-actions">
+            <button type="button" onClick={() => setIsResubmitFormOpen((open) => !open)}>
+              {t("resubmitButton", { ns: "invoices" })}
+            </button>
+          </div>
+
+          {isResubmitFormOpen && (
+            <form className="inline-form" onSubmit={(event) => void handleResubmit(event)}>
+              <h2>{t("resubmitFormTitle", { ns: "invoices" })}</h2>
+              <label>
+                {t("fileLabel", { ns: "invoices" })}
+                <input
+                  type="file"
+                  accept="application/pdf"
+                  onChange={(event: ChangeEvent<HTMLInputElement>) => setResubmitFile(event.target.files?.[0] ?? null)}
+                  required
+                />
+              </label>
+              {resubmitError && (
+                <p className="form-error" role="alert">
+                  {resubmitError}
+                </p>
+              )}
+              <div className="form-actions">
+                <button type="submit" disabled={isResubmitting}>
+                  {isResubmitting ? t("uploadSubmitting", { ns: "invoices" }) : t("uploadSubmit", { ns: "invoices" })}
+                </button>
+                <button type="button" onClick={() => setIsResubmitFormOpen(false)}>
+                  {t("actions.cancel", { ns: "common" })}
+                </button>
+              </div>
+            </form>
+          )}
+        </>
       )}
 
       <MediaLightbox media={lightboxMedia} onClose={() => setLightboxMedia(null)} />

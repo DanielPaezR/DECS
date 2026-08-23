@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import { MessageCircle } from "lucide-react";
+import { MessageCircle, Receipt } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { translateApiError } from "../api/apiError";
@@ -15,7 +15,6 @@ import type { LightboxMedia } from "../components/MediaLightbox";
 import { MediaThumb } from "../components/MediaThumb";
 import { PageHeader } from "../components/PageHeader";
 import { ProjectChatBubble } from "../components/ProjectChatBubble";
-import { ProjectInvoicesSection } from "../components/ProjectInvoicesSection";
 import { ProjectPaymentsSection } from "../components/ProjectPaymentsSection";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
@@ -336,6 +335,12 @@ export function ProjectDetailPage() {
               <MessageCircle size={16} aria-hidden="true" />
               {t("detail.chatButton", { ns: "projects" })}
             </Link>
+            {canManage && (
+              <Link to={`/invoices?projectId=${projectId}`}>
+                <Receipt size={16} aria-hidden="true" />
+                {t("detail.invoicesButton", { ns: "projects" })}
+              </Link>
+            )}
             {canManage && (
               <button type="button" onClick={openProjectEdit}>
                 {t("actions.edit", { ns: "common" })}
@@ -820,8 +825,6 @@ export function ProjectDetailPage() {
               ))}
             </ul>
           )}
-
-          {canManage && <ProjectInvoicesSection projectId={projectId} />}
 
           {canManage && (
             <ProjectPaymentsSection

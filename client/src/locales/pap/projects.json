@@ -48,6 +48,9 @@
   "activitiesCount_other": "{{count}} aktividatnan",
   "unreadCount_one": "{{count}} mensahe no lei",
   "unreadCount_other": "{{count}} mensahenan no lei",
+  "pickerPlaceholder": "Buska proyekto pa nòmber...",
+  "pickerEmpty": "No a haña ningun proyekto",
+  "pickerClear": "Kita proyekto selekshoná",
   "status": {
     "PLANIFICADO": "Planiá",
     "EN_PROGRESO": "Na progreso",
@@ -91,6 +94,7 @@
     "viewPlansButton": "Wak plano elektriko",
     "viewClientButton": "Wak fichi di kliente",
     "viewOnMapsButton": "Wak den Google Maps",
-    "chatButton": "Chat di proyekto"
+    "chatButton": "Chat di proyekto",
+    "invoicesButton": "Wak factura di proyekto"
   }
 }
