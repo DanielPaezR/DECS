@@ -132,7 +132,7 @@ export function Layout() {
                   {t("nav.teamMap", { ns: "common" })}
                 </NavLink>
               )}
-              {isManagerRole(user.role) && (
+              {(isManagerRole(user.role) || user.role === "TRABAJADOR_CAMPO") && (
                 <NavLink to="/agenda" className={navLinkClassName}>
                   {t("nav.agenda", { ns: "common" })}
                 </NavLink>

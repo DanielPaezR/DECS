@@ -35,11 +35,10 @@ async function resolveParticipantIds(participantIds: string[] | undefined) {
 }
 
 /**
- * Agenda compartida, pero no totalmente publica: ADMINISTRADOR/GERENTE ven
- * TODOS los eventos del rango (supervision completa, sin excepcion). Un
- * SUPERVISOR solo ve los suyos (creador) o aquellos donde quedo agregado
- * como participante — un evento sin participantes es privado para su
- * creador.
+ * Agenda personal: ningun rol ve "todo" por defecto, ni siquiera
+ * Administrador/Gerente. Un usuario solo ve un evento si es el creador, o si
+ * quedo agregado como participante — un evento sin participantes es privado
+ * para su creador.
  */
 export async function listAgendaEvents(user: AuthUser, from: Date, to: Date) {
   const events = await prisma.agendaEvent.findMany({
@@ -47,9 +46,7 @@ export async function listAgendaEvents(user: AuthUser, from: Date, to: Date) {
       AND: [
         { startAt: { lte: to } },
         { OR: [{ endAt: { gte: from } }, { endAt: null, startAt: { gte: from } }] },
-        ...(ADMIN_ROLES.includes(user.role)
-          ? []
-          : [{ OR: [{ createdById: user.id }, { participants: { some: { userId: user.id } } }] }]),
+        { OR: [{ createdById: user.id }, { participants: { some: { userId: user.id } } }] },
       ],
     },
     include: agendaEventInclude,

@@ -1534,13 +1534,11 @@ a.card-title:hover {
   margin-bottom: 16px;
 }
 
-.agenda-period-selector,
 .agenda-nav {
   display: flex;
   gap: 4px;
 }
 
-.agenda-period-selector button,
 .agenda-nav button {
   padding: 6px 12px;
   border: 1px solid var(--border);
@@ -1549,28 +1547,114 @@ a.card-title:hover {
   color: var(--text);
 }
 
-.agenda-period-selector button.active {
-  background: var(--btn-bg);
-  color: var(--btn-text);
-  border-color: var(--btn-bg);
-}
-
 .agenda-range-label {
-  font-size: 13px;
-  color: var(--text);
-}
-
-.agenda-day-list {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.agenda-day-heading {
-  margin: 0 0 8px;
   font-size: 15px;
+  font-weight: 600;
   color: var(--text-h);
   text-transform: capitalize;
+}
+
+.agenda-calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.agenda-calendar-weekdays,
+.agenda-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.agenda-calendar-weekdays {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  text-align: center;
+  text-transform: capitalize;
+}
+
+.agenda-calendar-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  min-height: 52px;
+  padding: 6px 4px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-h);
+  font-size: 13px;
+}
+
+.agenda-calendar-day:hover {
+  border-color: var(--accent);
+}
+
+.agenda-calendar-day--outside {
+  opacity: 0.4;
+}
+
+.agenda-calendar-day--today {
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+.agenda-calendar-day--selected {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+}
+
+.agenda-calendar-day-count {
+  font-size: 11px;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: var(--btn-bg);
+  color: var(--btn-text);
+}
+
+.agenda-day-panel {
+  max-width: 560px;
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+.agenda-day-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.agenda-day-panel-header h2 {
+  margin: 0;
+  text-transform: capitalize;
+}
+
+.agenda-day-panel-header button {
+  border: none;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.agenda-day-panel-create {
+  margin: 12px 0;
+  padding: 8px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-h);
+}
+
+.agenda-form-panel {
+  max-width: 480px;
+  max-height: 85vh;
+  overflow-y: auto;
 }
 
 .agenda-entry-icon {

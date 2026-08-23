@@ -1,20 +1,20 @@
 {
   "title": "Agenda",
-  "sharedNote": "Administrator and General Manager see every event, no exceptions. A Supervisor only sees events they created or was added to as a participant.",
+  "sharedNote": "Every event is only visible to whoever created it or was added as a participant — not even Administrator or General Manager automatically see other people's events.",
   "createButton": "New event",
+  "createForDayButton": "New event on this day",
   "createFormTitle": "New event",
   "editFormTitle": "Edit event",
   "empty": "No events or scheduled activities in this period",
   "createdByLabel": "Created by",
   "activityBadge": "Project activity",
-  "period": {
-    "week": "Week",
-    "month": "Month"
-  },
   "nav": {
-    "previous": "Previous period",
-    "next": "Next period",
+    "previous": "Previous month",
+    "next": "Next month",
     "today": "Today"
+  },
+  "dayPanel": {
+    "empty": "No events or scheduled activities on this day."
   },
   "type": {
     "REUNION": "Meeting",
@@ -28,8 +28,8 @@
     "endAtLabel": "End date and time (optional)",
     "typeLabel": "Type",
     "participantsLabel": "Participants (optional)",
-    "participantsHelp": "If you don't pick anyone, the event is private: only you will see it (Administrator and General Manager always see every event).",
-    "noParticipantOptions": "There are no other administrators, general managers, or supervisors to add.",
+    "participantsHelp": "If you don't pick anyone, the event is private: only you will see it.",
+    "noParticipantOptions": "There are no other users with Agenda access to add.",
     "save": "Save",
     "saving": "Saving..."
   },

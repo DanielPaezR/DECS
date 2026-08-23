@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Hammer, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, Hammer, Users, X } from "lucide-react";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { ConfirmDialog } from "../components/ConfirmDialog";
@@ -12,8 +12,6 @@ import { isManagerRole, isTopManagerRole } from "../types/auth";
 import type { User } from "../types/auth";
 import { AGENDA_EVENT_TYPES } from "../types/agenda";
 import type { AgendaEvent, AgendaEventType, ScheduledActivity } from "../types/agenda";
-
-type Period = "week" | "month";
 
 interface EventFormState {
   title: string;
@@ -57,19 +55,24 @@ function addDays(date: Date, days: number): Date {
   return result;
 }
 
-function getRange(period: Period, refDate: Date): { from: Date; to: Date } {
-  if (period === "week") {
-    const from = startOfWeek(refDate);
-    const to = new Date(from.getFullYear(), from.getMonth(), from.getDate() + 6, 23, 59, 59, 999);
-    return { from, to };
-  }
-  const from = new Date(refDate.getFullYear(), refDate.getMonth(), 1);
-  const to = new Date(refDate.getFullYear(), refDate.getMonth() + 1, 0, 23, 59, 59, 999);
-  return { from, to };
-}
-
 function dayKey(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function isSameDay(a: Date, b: Date): boolean {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+/** Grid de calendario mensual: siempre semanas completas de lunes a domingo,
+ * incluye dias del mes anterior/siguiente para rellenar la primera/ultima
+ * semana (se muestran atenuados, ver agenda-calendar-day--outside). */
+function getMonthGridDays(refDate: Date): Date[] {
+  const firstOfMonth = new Date(refDate.getFullYear(), refDate.getMonth(), 1);
+  const lastOfMonth = new Date(refDate.getFullYear(), refDate.getMonth() + 1, 0);
+  const gridStart = startOfWeek(firstOfMonth);
+  const gridEnd = addDays(startOfWeek(lastOfMonth), 6);
+  const totalDays = Math.round((gridEnd.getTime() - gridStart.getTime()) / 86_400_000) + 1;
+  return Array.from({ length: totalDays }, (_, i) => addDays(gridStart, i));
 }
 
 type AgendaEntry =
@@ -80,8 +83,11 @@ export function AgendaPage() {
   const { t } = useTranslation(["agenda", "common"]);
   const { user } = useAuth();
 
-  const [period, setPeriod] = useState<Period>("week");
+  const canManageAgenda = Boolean(user && isManagerRole(user.role));
+  const canViewAgenda = Boolean(user && (isManagerRole(user.role) || user.role === "TRABAJADOR_CAMPO"));
+
   const [refDate, setRefDate] = useState(() => new Date());
+  const [selectedDay, setSelectedDay] = useState<Date | null>(null);
 
   const [events, setEvents] = useState<AgendaEvent[] | null>(null);
   const [activities, setActivities] = useState<ScheduledActivity[] | null>(null);
@@ -100,7 +106,16 @@ export function AgendaPage() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const { from, to } = useMemo(() => getRange(period, refDate), [period, refDate]);
+  const gridDays = useMemo(() => getMonthGridDays(refDate), [refDate]);
+  const weekdayLabels = useMemo(
+    () => gridDays.slice(0, 7).map((day) => day.toLocaleDateString(undefined, { weekday: "short" })),
+    [gridDays],
+  );
+  const from = gridDays[0];
+  const to = useMemo(() => {
+    const last = gridDays[gridDays.length - 1];
+    return new Date(last.getFullYear(), last.getMonth(), last.getDate(), 23, 59, 59, 999);
+  }, [gridDays]);
 
   async function loadAgenda() {
     setIsLoading(true);
@@ -109,7 +124,13 @@ export function AgendaPage() {
       const params = { from: from.toISOString(), to: to.toISOString() };
       const [eventsResponse, activitiesResponse] = await Promise.all([
         apiClient.get<{ events: AgendaEvent[] }>("/agenda-events", { params }),
-        apiClient.get<{ activities: ScheduledActivity[] }>("/activities/scheduled", { params }),
+        // Actividades de proyecto: solo para los roles de gestion (mismo
+        // gateo que el endpoint en el backend) — la agenda de Trabajador de
+        // Campo es su agenda personal (eventos), no el feed de actividades
+        // de toda la empresa (eso ya vive en "Mis actividades").
+        canManageAgenda
+          ? apiClient.get<{ activities: ScheduledActivity[] }>("/activities/scheduled", { params })
+          : Promise.resolve({ data: { activities: [] as ScheduledActivity[] } }),
       ]);
       setEvents(eventsResponse.data.events);
       setActivities(activitiesResponse.data.activities);
@@ -123,36 +144,71 @@ export function AgendaPage() {
   useEffect(() => {
     void loadAgenda();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [from.getTime(), to.getTime()]);
+  }, [from.getTime(), to.getTime(), canManageAgenda]);
 
   useEffect(() => {
+    if (!canManageAgenda) {
+      return;
+    }
     apiClient
       .get<{ users: User[] }>("/auth/users")
       .then((response) => setUsers(response.data.users))
       .catch(() => setUsers([]));
-  }, []);
+  }, [canManageAgenda]);
 
   // Candidatos para el selector de participantes: Administrador/Gerente/
-  // Supervisor activos (los unicos roles con acceso a la Agenda), sin
-  // contarse a si mismo (el creador ya ve su propio evento).
+  // Supervisor/Trabajador de Campo activos (los roles con acceso a la
+  // Agenda), sin contarse a si mismo (el creador ya ve su propio evento).
   const participantCandidates = useMemo(
-    () => (users ?? []).filter((candidate) => isManagerRole(candidate.role) && candidate.isActive && candidate.id !== user?.id),
+    () =>
+      (users ?? []).filter(
+        (candidate) =>
+          (isManagerRole(candidate.role) || candidate.role === "TRABAJADOR_CAMPO") &&
+          candidate.isActive &&
+          candidate.id !== user?.id,
+      ),
     [users, user?.id],
   );
 
+  const entriesByDay = useMemo(() => {
+    const map = new Map<string, AgendaEntry[]>();
+    const all: AgendaEntry[] = [
+      ...(events ?? []).map((event) => ({ kind: "event" as const, sortAt: new Date(event.startAt), event })),
+      ...(activities ?? []).map((activity) => ({
+        kind: "activity" as const,
+        sortAt: new Date(activity.scheduledDate),
+        activity,
+      })),
+    ];
+
+    for (const entry of all) {
+      const key = dayKey(entry.sortAt);
+      const list = map.get(key) ?? [];
+      list.push(entry);
+      map.set(key, list);
+    }
+
+    for (const list of map.values()) {
+      list.sort((a, b) => a.sortAt.getTime() - b.sortAt.getTime());
+    }
+
+    return map;
+  }, [events, activities]);
+
+  const selectedDayEntries = selectedDay ? (entriesByDay.get(dayKey(selectedDay)) ?? []) : [];
+
   function goToPrevious() {
-    setRefDate((current) =>
-      period === "week" ? addDays(current, -7) : new Date(current.getFullYear(), current.getMonth() - 1, 1),
-    );
+    setSelectedDay(null);
+    setRefDate((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1));
   }
 
   function goToNext() {
-    setRefDate((current) =>
-      period === "week" ? addDays(current, 7) : new Date(current.getFullYear(), current.getMonth() + 1, 1),
-    );
+    setSelectedDay(null);
+    setRefDate((current) => new Date(current.getFullYear(), current.getMonth() + 1, 1));
   }
 
   function goToToday() {
+    setSelectedDay(null);
     setRefDate(new Date());
   }
 
@@ -160,14 +216,16 @@ export function AgendaPage() {
     return Boolean(user && (isTopManagerRole(user.role) || event.createdById === user.id));
   }
 
-  function openCreateForm() {
+  function openCreateForm(prefillDate?: Date) {
+    setSelectedDay(null);
     setEditingEventId(null);
-    setForm({ ...EMPTY_FORM, startAt: toLocalInputValue(new Date()) });
+    setForm({ ...EMPTY_FORM, startAt: toLocalInputValue(prefillDate ?? new Date()) });
     setFormError(null);
     setIsFormOpen(true);
   }
 
   function openEditForm(event: AgendaEvent) {
+    setSelectedDay(null);
     setEditingEventId(event.id);
     setForm({
       title: event.title,
@@ -217,6 +275,11 @@ export function AgendaPage() {
     }
   }
 
+  function confirmDelete(event: AgendaEvent) {
+    setSelectedDay(null);
+    setEventToDelete(event);
+  }
+
   async function handleDelete() {
     if (!eventToDelete) {
       return;
@@ -234,67 +297,27 @@ export function AgendaPage() {
     }
   }
 
-  const groupedByDay = useMemo(() => {
-    const entries: AgendaEntry[] = [
-      ...(events ?? []).map((event) => ({ kind: "event" as const, sortAt: new Date(event.startAt), event })),
-      ...(activities ?? []).map((activity) => ({
-        kind: "activity" as const,
-        sortAt: new Date(activity.scheduledDate),
-        activity,
-      })),
-    ];
-
-    const groups = new Map<string, AgendaEntry[]>();
-    for (const entry of entries) {
-      const key = dayKey(entry.sortAt);
-      const list = groups.get(key) ?? [];
-      list.push(entry);
-      groups.set(key, list);
-    }
-
-    for (const list of groups.values()) {
-      list.sort((a, b) => a.sortAt.getTime() - b.sortAt.getTime());
-    }
-
-    return Array.from(groups.entries()).sort(([a], [b]) => a.localeCompare(b));
-  }, [events, activities]);
-
   if (!user) {
     return null;
   }
 
-  if (!isManagerRole(user.role)) {
+  if (!canViewAgenda) {
     return <Navigate to="/" replace />;
   }
 
   return (
     <div className="agenda-page">
       <PageHeader title={t("title", { ns: "agenda" })}>
-        <button type="button" onClick={openCreateForm}>
-          {t("createButton", { ns: "agenda" })}
-        </button>
+        {canManageAgenda && (
+          <button type="button" onClick={() => openCreateForm()}>
+            {t("createButton", { ns: "agenda" })}
+          </button>
+        )}
       </PageHeader>
 
       <p className="agenda-shared-note">{t("sharedNote", { ns: "agenda" })}</p>
 
       <div className="agenda-controls">
-        <div className="agenda-period-selector">
-          <button
-            type="button"
-            className={period === "week" ? "active" : undefined}
-            onClick={() => setPeriod("week")}
-          >
-            {t("period.week", { ns: "agenda" })}
-          </button>
-          <button
-            type="button"
-            className={period === "month" ? "active" : undefined}
-            onClick={() => setPeriod("month")}
-          >
-            {t("period.month", { ns: "agenda" })}
-          </button>
-        </div>
-
         <div className="agenda-nav">
           <button type="button" onClick={goToPrevious} aria-label={t("nav.previous", { ns: "agenda" })}>
             <ChevronLeft size={18} aria-hidden="true" />
@@ -308,90 +331,9 @@ export function AgendaPage() {
         </div>
 
         <span className="agenda-range-label">
-          {from.toLocaleDateString()} — {to.toLocaleDateString()}
+          {refDate.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
         </span>
       </div>
-
-      {isFormOpen && (
-        <form className="inline-form" onSubmit={(event) => void handleSubmit(event)}>
-          <h2>{editingEventId ? t("editFormTitle", { ns: "agenda" }) : t("createFormTitle", { ns: "agenda" })}</h2>
-          <label>
-            {t("form.titleLabel", { ns: "agenda" })}
-            <input
-              value={form.title}
-              onChange={(event) => setForm({ ...form, title: event.target.value })}
-              required
-              minLength={1}
-            />
-          </label>
-          <label>
-            {t("form.descriptionLabel", { ns: "agenda" })}
-            <textarea value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} />
-          </label>
-          <label>
-            {t("form.startAtLabel", { ns: "agenda" })}
-            <input
-              type="datetime-local"
-              value={form.startAt}
-              onChange={(event) => setForm({ ...form, startAt: event.target.value })}
-              required
-            />
-          </label>
-          <label>
-            {t("form.endAtLabel", { ns: "agenda" })}
-            <input
-              type="datetime-local"
-              value={form.endAt}
-              onChange={(event) => setForm({ ...form, endAt: event.target.value })}
-            />
-          </label>
-          <label>
-            {t("form.typeLabel", { ns: "agenda" })}
-            <select value={form.type} onChange={(event) => setForm({ ...form, type: event.target.value as AgendaEventType })}>
-              {AGENDA_EVENT_TYPES.map((value) => (
-                <option key={value} value={value}>
-                  {t(`type.${value}`, { ns: "agenda" })}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="agenda-participants-field">
-            <span className="agenda-participants-field-label">{t("form.participantsLabel", { ns: "agenda" })}</span>
-            <p className="agenda-participants-help">{t("form.participantsHelp", { ns: "agenda" })}</p>
-            {participantCandidates.length === 0 ? (
-              <p className="agenda-participants-empty">{t("form.noParticipantOptions", { ns: "agenda" })}</p>
-            ) : (
-              <ul className="assign-workers-list">
-                {participantCandidates.map((candidate) => (
-                  <li key={candidate.id}>
-                    <label className="assign-workers-option">
-                      <input
-                        type="checkbox"
-                        checked={form.participantIds.includes(candidate.id)}
-                        onChange={() => toggleParticipant(candidate.id)}
-                      />
-                      {candidate.name}
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-          {formError && (
-            <p className="form-error" role="alert">
-              {formError}
-            </p>
-          )}
-          <div className="form-actions">
-            <button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? t("form.saving", { ns: "agenda" }) : t("form.save", { ns: "agenda" })}
-            </button>
-            <button type="button" onClick={() => setIsFormOpen(false)}>
-              {t("actions.cancel", { ns: "common" })}
-            </button>
-          </div>
-        </form>
-      )}
 
       {isLoading && <p className="page-loading">{t("loading", { ns: "common" })}</p>}
 
@@ -401,113 +343,243 @@ export function AgendaPage() {
         </p>
       )}
 
-      {!isLoading &&
-        !loadError &&
-        (groupedByDay.length === 0 ? (
-          <p>{t("empty", { ns: "agenda" })}</p>
-        ) : (
-          <div className="agenda-day-list">
-            {groupedByDay.map(([key, entries]) => (
-              <div key={key} className="agenda-day-group">
-                <h2 className="agenda-day-heading">
-                  {new Date(entries[0].sortAt).toLocaleDateString(undefined, {
-                    weekday: "long",
-                    day: "numeric",
-                    month: "long",
-                  })}
-                </h2>
-                <ul className="card-list">
-                  {entries.map((entry) =>
-                    entry.kind === "event" ? (
-                      <li key={`event-${entry.event.id}`} className="card agenda-entry-card">
-                        <div className="card-header">
-                          <span className="card-title">
-                            <Users size={16} aria-hidden="true" className="agenda-entry-icon" />
-                            {entry.event.title}
-                          </span>
-                          <span className={`agenda-type-badge agenda-type-badge--${entry.event.type}`}>
-                            {t(`type.${entry.event.type}`, { ns: "agenda" })}
-                          </span>
-                        </div>
-                        <span className="card-meta">
-                          {new Date(entry.event.startAt).toLocaleTimeString(undefined, {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                          {entry.event.endAt &&
-                            ` – ${new Date(entry.event.endAt).toLocaleTimeString(undefined, {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}`}
-                        </span>
-                        <span className="card-meta">
-                          {t("createdByLabel", { ns: "agenda" })}: {entry.event.createdBy.name}
-                        </span>
-                        {entry.event.description && <p className="card-description">{entry.event.description}</p>}
-
-                        {entry.event.participants.length > 0 && (
-                          <div className="agenda-participant-list">
-                            {entry.event.participants.map((participant) =>
-                              participant.photoUrl ? (
-                                <img
-                                  key={participant.id}
-                                  src={participant.photoUrl}
-                                  alt={participant.name}
-                                  title={participant.name}
-                                  className="agenda-participant-avatar"
-                                />
-                              ) : (
-                                <span
-                                  key={participant.id}
-                                  title={participant.name}
-                                  className="agenda-participant-avatar agenda-participant-avatar--placeholder"
-                                >
-                                  {participant.name.charAt(0).toUpperCase()}
-                                </span>
-                              ),
-                            )}
-                          </div>
-                        )}
-
-                        {canEditEvent(entry.event) && (
-                          <div className="card-actions">
-                            <button type="button" onClick={() => openEditForm(entry.event)}>
-                              {t("actions.edit", { ns: "common" })}
-                            </button>
-                            <button type="button" className="danger-button" onClick={() => setEventToDelete(entry.event)}>
-                              {t("actions.delete", { ns: "common" })}
-                            </button>
-                          </div>
-                        )}
-                      </li>
-                    ) : (
-                      <li key={`activity-${entry.activity.id}`} className="card agenda-entry-card agenda-entry-card--activity">
-                        <div className="card-header">
-                          <span className="card-title">
-                            <Hammer size={16} aria-hidden="true" className="agenda-entry-icon" />
-                            {entry.activity.title}
-                          </span>
-                          <span className="agenda-type-badge agenda-type-badge--ACTIVITY">
-                            {t("activityBadge", { ns: "agenda" })}
-                          </span>
-                        </div>
-                        <span className="card-meta">
-                          {new Date(entry.activity.scheduledDate).toLocaleTimeString(undefined, {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </span>
-                        <span className="card-meta">
-                          <Link to={`/projects/${entry.activity.projectId}`}>{entry.activity.project.name}</Link>
-                        </span>
-                      </li>
-                    ),
-                  )}
-                </ul>
-              </div>
+      {!isLoading && !loadError && (
+        <div className="agenda-calendar">
+          <div className="agenda-calendar-weekdays">
+            {weekdayLabels.map((label, index) => (
+              <span key={`${label}-${index}`}>{label}</span>
             ))}
           </div>
-        ))}
+          <div className="agenda-calendar-grid">
+            {gridDays.map((day) => {
+              const key = dayKey(day);
+              const dayEntries = entriesByDay.get(key) ?? [];
+              const classNames = [
+                "agenda-calendar-day",
+                day.getMonth() !== refDate.getMonth() && "agenda-calendar-day--outside",
+                isSameDay(day, new Date()) && "agenda-calendar-day--today",
+                selectedDay && isSameDay(day, selectedDay) && "agenda-calendar-day--selected",
+              ]
+                .filter(Boolean)
+                .join(" ");
+
+              return (
+                <button type="button" key={key} className={classNames} onClick={() => setSelectedDay(day)}>
+                  <span className="agenda-calendar-day-number">{day.getDate()}</span>
+                  {dayEntries.length > 0 && <span className="agenda-calendar-day-count">{dayEntries.length}</span>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {selectedDay && (
+        <div className="modal-overlay" role="presentation" onClick={() => setSelectedDay(null)}>
+          <div
+            className="modal-panel agenda-day-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="agenda-day-panel-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="agenda-day-panel-header">
+              <h2 id="agenda-day-panel-title">
+                {selectedDay.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}
+              </h2>
+              <button type="button" onClick={() => setSelectedDay(null)} aria-label={t("actions.close", { ns: "common" })}>
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
+
+            {canManageAgenda && (
+              <button type="button" className="agenda-day-panel-create" onClick={() => openCreateForm(selectedDay)}>
+                {t("createForDayButton", { ns: "agenda" })}
+              </button>
+            )}
+
+            {selectedDayEntries.length === 0 ? (
+              <p>{t("dayPanel.empty", { ns: "agenda" })}</p>
+            ) : (
+              <ul className="card-list">
+                {selectedDayEntries.map((entry) =>
+                  entry.kind === "event" ? (
+                    <li key={`event-${entry.event.id}`} className="card agenda-entry-card">
+                      <div className="card-header">
+                        <span className="card-title">
+                          <Users size={16} aria-hidden="true" className="agenda-entry-icon" />
+                          {entry.event.title}
+                        </span>
+                        <span className={`agenda-type-badge agenda-type-badge--${entry.event.type}`}>
+                          {t(`type.${entry.event.type}`, { ns: "agenda" })}
+                        </span>
+                      </div>
+                      <span className="card-meta">
+                        {new Date(entry.event.startAt).toLocaleTimeString(undefined, {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                        {entry.event.endAt &&
+                          ` – ${new Date(entry.event.endAt).toLocaleTimeString(undefined, {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}`}
+                      </span>
+                      <span className="card-meta">
+                        {t("createdByLabel", { ns: "agenda" })}: {entry.event.createdBy.name}
+                      </span>
+                      {entry.event.description && <p className="card-description">{entry.event.description}</p>}
+
+                      {entry.event.participants.length > 0 && (
+                        <div className="agenda-participant-list">
+                          {entry.event.participants.map((participant) =>
+                            participant.photoUrl ? (
+                              <img
+                                key={participant.id}
+                                src={participant.photoUrl}
+                                alt={participant.name}
+                                title={participant.name}
+                                className="agenda-participant-avatar"
+                              />
+                            ) : (
+                              <span
+                                key={participant.id}
+                                title={participant.name}
+                                className="agenda-participant-avatar agenda-participant-avatar--placeholder"
+                              >
+                                {participant.name.charAt(0).toUpperCase()}
+                              </span>
+                            ),
+                          )}
+                        </div>
+                      )}
+
+                      {canEditEvent(entry.event) && (
+                        <div className="card-actions">
+                          <button type="button" onClick={() => openEditForm(entry.event)}>
+                            {t("actions.edit", { ns: "common" })}
+                          </button>
+                          <button type="button" className="danger-button" onClick={() => confirmDelete(entry.event)}>
+                            {t("actions.delete", { ns: "common" })}
+                          </button>
+                        </div>
+                      )}
+                    </li>
+                  ) : (
+                    <li key={`activity-${entry.activity.id}`} className="card agenda-entry-card agenda-entry-card--activity">
+                      <div className="card-header">
+                        <span className="card-title">
+                          <Hammer size={16} aria-hidden="true" className="agenda-entry-icon" />
+                          {entry.activity.title}
+                        </span>
+                        <span className="agenda-type-badge agenda-type-badge--ACTIVITY">
+                          {t("activityBadge", { ns: "agenda" })}
+                        </span>
+                      </div>
+                      <span className="card-meta">
+                        {new Date(entry.activity.scheduledDate).toLocaleTimeString(undefined, {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </span>
+                      <span className="card-meta">
+                        <Link to={`/projects/${entry.activity.projectId}`}>{entry.activity.project.name}</Link>
+                      </span>
+                    </li>
+                  ),
+                )}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+
+      {isFormOpen && (
+        <div className="modal-overlay" role="presentation" onClick={() => setIsFormOpen(false)}>
+          <form
+            className="modal-panel agenda-form-panel inline-form"
+            onSubmit={(event) => void handleSubmit(event)}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2>{editingEventId ? t("editFormTitle", { ns: "agenda" }) : t("createFormTitle", { ns: "agenda" })}</h2>
+            <label>
+              {t("form.titleLabel", { ns: "agenda" })}
+              <input
+                value={form.title}
+                onChange={(event) => setForm({ ...form, title: event.target.value })}
+                required
+                minLength={1}
+              />
+            </label>
+            <label>
+              {t("form.descriptionLabel", { ns: "agenda" })}
+              <textarea value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} />
+            </label>
+            <label>
+              {t("form.startAtLabel", { ns: "agenda" })}
+              <input
+                type="datetime-local"
+                value={form.startAt}
+                onChange={(event) => setForm({ ...form, startAt: event.target.value })}
+                required
+              />
+            </label>
+            <label>
+              {t("form.endAtLabel", { ns: "agenda" })}
+              <input
+                type="datetime-local"
+                value={form.endAt}
+                onChange={(event) => setForm({ ...form, endAt: event.target.value })}
+              />
+            </label>
+            <label>
+              {t("form.typeLabel", { ns: "agenda" })}
+              <select value={form.type} onChange={(event) => setForm({ ...form, type: event.target.value as AgendaEventType })}>
+                {AGENDA_EVENT_TYPES.map((value) => (
+                  <option key={value} value={value}>
+                    {t(`type.${value}`, { ns: "agenda" })}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="agenda-participants-field">
+              <span className="agenda-participants-field-label">{t("form.participantsLabel", { ns: "agenda" })}</span>
+              <p className="agenda-participants-help">{t("form.participantsHelp", { ns: "agenda" })}</p>
+              {participantCandidates.length === 0 ? (
+                <p className="agenda-participants-empty">{t("form.noParticipantOptions", { ns: "agenda" })}</p>
+              ) : (
+                <ul className="assign-workers-list">
+                  {participantCandidates.map((candidate) => (
+                    <li key={candidate.id}>
+                      <label className="assign-workers-option">
+                        <input
+                          type="checkbox"
+                          checked={form.participantIds.includes(candidate.id)}
+                          onChange={() => toggleParticipant(candidate.id)}
+                        />
+                        {candidate.name}
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            {formError && (
+              <p className="form-error" role="alert">
+                {formError}
+              </p>
+            )}
+            <div className="form-actions">
+              <button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? t("form.saving", { ns: "agenda" }) : t("form.save", { ns: "agenda" })}
+              </button>
+              <button type="button" onClick={() => setIsFormOpen(false)}>
+                {t("actions.cancel", { ns: "common" })}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {eventToDelete && (
         <ConfirmDialog

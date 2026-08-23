@@ -7,10 +7,12 @@ const MANAGERS = [Role.ADMINISTRADOR, Role.GERENTE, Role.SUPERVISOR];
 
 export const agendaEventsRouter = Router();
 
-agendaEventsRouter.use(authenticate, authorize(...MANAGERS));
+agendaEventsRouter.use(authenticate);
 
-agendaEventsRouter.get("/", agendaEventsController.list);
-agendaEventsRouter.post("/", agendaEventsController.create);
-// Sin authorize adicional a nivel de ruta: el service decide (creador propio, o Administrador/Gerente).
-agendaEventsRouter.patch("/:eventId", agendaEventsController.update);
-agendaEventsRouter.delete("/:eventId", agendaEventsController.remove);
+// Lectura: tambien Trabajador de Campo (agenda personal de solo lectura).
+// Crear/editar/borrar sigue exclusivo de los 3 roles de gestion.
+agendaEventsRouter.get("/", authorize(...MANAGERS, Role.TRABAJADOR_CAMPO), agendaEventsController.list);
+agendaEventsRouter.post("/", authorize(...MANAGERS), agendaEventsController.create);
+// Sin chequeo adicional de "es o no el creador" a nivel de ruta: el service decide (creador propio, o Administrador/Gerente).
+agendaEventsRouter.patch("/:eventId", authorize(...MANAGERS), agendaEventsController.update);
+agendaEventsRouter.delete("/:eventId", authorize(...MANAGERS), agendaEventsController.remove);

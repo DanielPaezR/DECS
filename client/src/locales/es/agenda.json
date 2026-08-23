@@ -1,20 +1,20 @@
 {
   "title": "Agenda",
-  "sharedNote": "Administrador y Gerente ven todos los eventos, sin excepción. Un Supervisor solo ve los eventos que creó o en los que fue agregado como participante.",
+  "sharedNote": "Cada evento solo lo ve quien lo creó o quien fue agregado como participante — ni Administrador ni Gerente ven automáticamente los eventos de los demás.",
   "createButton": "Nuevo evento",
+  "createForDayButton": "Nuevo evento este día",
   "createFormTitle": "Nuevo evento",
   "editFormTitle": "Editar evento",
   "empty": "No hay eventos ni actividades programadas en este período",
   "createdByLabel": "Creado por",
   "activityBadge": "Actividad de proyecto",
-  "period": {
-    "week": "Semana",
-    "month": "Mes"
-  },
   "nav": {
-    "previous": "Período anterior",
-    "next": "Período siguiente",
+    "previous": "Mes anterior",
+    "next": "Mes siguiente",
     "today": "Hoy"
+  },
+  "dayPanel": {
+    "empty": "No hay eventos ni actividades programadas este día."
   },
   "type": {
     "REUNION": "Reunión",
@@ -28,8 +28,8 @@
     "endAtLabel": "Fecha y hora de fin (opcional)",
     "typeLabel": "Tipo",
     "participantsLabel": "Participantes (opcional)",
-    "participantsHelp": "Si no eliges a nadie, el evento es privado: solo tú lo verás (Administrador y Gerente siempre ven todos los eventos).",
-    "noParticipantOptions": "No hay otros administradores, gerentes o supervisores para agregar.",
+    "participantsHelp": "Si no eliges a nadie, el evento es privado: solo tú lo verás.",
+    "noParticipantOptions": "No hay otros usuarios con acceso a la Agenda para agregar.",
     "save": "Guardar",
     "saving": "Guardando..."
   },
