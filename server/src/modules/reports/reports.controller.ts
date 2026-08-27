@@ -2,12 +2,22 @@ import type { Request, Response } from "express";
 import { asyncHandler } from "../../utils/asyncHandler";
 import * as reportsService from "./reports.service";
 import * as reportsExportService from "./reports.export.service";
-import { exportReportQuerySchema, performanceReportQuerySchema } from "./reports.validators";
+import {
+  activitiesReportQuerySchema,
+  exportReportQuerySchema,
+  performanceReportQuerySchema,
+} from "./reports.validators";
 
 export const getPerformance = asyncHandler(async (req: Request, res: Response) => {
   const query = performanceReportQuerySchema.parse(req.query);
   const report = await reportsService.getPerformanceReport(query);
   res.json(report);
+});
+
+export const getActivities = asyncHandler(async (req: Request, res: Response) => {
+  const query = activitiesReportQuerySchema.parse(req.query);
+  const activities = await reportsService.getActivitiesReport(query);
+  res.json({ activities });
 });
 
 export const exportReport = asyncHandler(async (req: Request, res: Response) => {

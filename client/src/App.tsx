@@ -4,6 +4,7 @@ import { Layout } from "./components/Layout";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
+import { ActivitiesReportPage } from "./pages/ActivitiesReportPage";
 import { AgendaPage } from "./pages/AgendaPage";
 import { ClientDetailPage } from "./pages/ClientDetailPage";
 import { ClientsListPage } from "./pages/ClientsListPage";
@@ -60,6 +61,7 @@ function App() {
                 <Route path="/evidences" element={<EvidencesReviewPage />} />
                 <Route path="/invoices" element={<InvoicesQueuePage />} />
                 <Route path="/reports/performance" element={<PerformanceReportPage />} />
+                <Route path="/reports/activities" element={<ActivitiesReportPage />} />
                 <Route path="/users" element={<UsersManagementPage />} />
                 <Route path="/users/:userId" element={<WorkerProfilePage />} />
                 <Route path="/payroll" element={<PayrollPage />} />

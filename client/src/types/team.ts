@@ -5,3 +5,12 @@ export interface WorkerLocation {
   lastKnownLongitude: number | null;
   lastLocationAt: string | null;
 }
+
+/** Un punto del historial real de ubicaciones (ver LocationHistory en el
+ * backend) — distinto de WorkerLocation, que es solo la ULTIMA ubicacion. */
+export interface LocationHistoryPoint {
+  id: string;
+  latitude: number;
+  longitude: number;
+  recordedAt: string;
+}

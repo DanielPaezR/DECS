@@ -1,12 +1,18 @@
 {
   "title": "Indikadornan di rendimentu",
+  "subnav": {
+    "performance": "Rendimentu",
+    "activities": "Aktividatnan"
+  },
   "filters": {
     "fromLabel": "Desde",
     "toLabel": "Te",
     "projectLabel": "Proyekto",
     "allProjects": "Tur proyekto",
     "workerLabel": "Trahadó",
-    "allWorkers": "Tur trahadó"
+    "allWorkers": "Tur trahadó",
+    "statusLabel": "Estado",
+    "allStatuses": "Tur"
   },
   "summary": {
     "avgCost": "Costo promedio pa aktividat",
@@ -41,5 +47,12 @@
     "exportingPdf": "Ta eksportá PDF...",
     "exportExcelButton": "Eksportá Excel",
     "exportingExcel": "Ta eksportá Excel..."
+  },
+  "activitiesReport": {
+    "title": "Reporte di aktividatnan",
+    "empty": "No tin aktividat pa e filternan aki",
+    "evidenceSummary": "{{approved}} aprobá, {{rejected}} rechasá, {{pending}} pendiente",
+    "completedOn": "Kompletá dia {{date}}",
+    "noEvidences": "Sin evidensia"
   }
 }

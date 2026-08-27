@@ -150,16 +150,38 @@ export interface AutoCheckResult {
   distanceMeters: number | null;
 }
 
+// No acumular una fila de LocationHistory por cada chequeo periodico del
+// cliente (potencialmente cada pocos segundos/minutos) — con este throttle,
+// como mucho una fila nueva cada 10 minutos por usuario.
+const LOCATION_HISTORY_THROTTLE_MS = 10 * 60 * 1000;
+
+async function recordLocationHistoryIfDue(userId: string, latitude: number, longitude: number): Promise<void> {
+  const latest = await prisma.locationHistory.findFirst({
+    where: { userId },
+    orderBy: { recordedAt: "desc" },
+    select: { recordedAt: true },
+  });
+
+  if (latest && Date.now() - latest.recordedAt.getTime() < LOCATION_HISTORY_THROTTLE_MS) {
+    return;
+  }
+
+  await prisma.locationHistory.create({ data: { userId, latitude, longitude } });
+}
+
 /**
  * Ya NO marca ENTRADA/SALIDA — el marcado real es siempre una accion manual
  * del trabajador (ver createTimeEntry). Este endpoint corre en segundo plano
- * y solo dos cosas: (1) actualiza la ultima ubicacion conocida del usuario,
+ * y hace tres cosas: (1) actualiza la ultima ubicacion conocida del usuario,
  * para que el mapa de ubicaciones no tenga que pedir geolocalizacion aparte,
- * y (2) si el trabajador esta dentro del radio configurado de la oficina,
- * guarda un GeofenceProximityLog de referencia ("estuvo cerca a esta hora")
- * que un manager puede usar despues para detectar un olvido de marcado.
- * Silencioso por diseno: nunca lanza error, para que el cliente pueda
- * llamarlo sin manejar casos de fallo.
+ * (2) guarda un LocationHistory con throttle (ver mas arriba) para el
+ * historial real de ubicaciones — separado a proposito de
+ * GeofenceProximityLog, que sigue siendo especifico para la referencia de
+ * "olvido marcar", y (3) si el trabajador esta dentro del radio configurado
+ * de la oficina, guarda ese GeofenceProximityLog de referencia ("estuvo
+ * cerca a esta hora") que un manager puede usar despues para detectar un
+ * olvido de marcado. Silencioso por diseno: nunca lanza error, para que el
+ * cliente pueda llamarlo sin manejar casos de fallo.
  */
 export async function autoCheck(user: AuthUser, input: AutoCheckInput): Promise<AutoCheckResult> {
   await prisma.user.update({
@@ -170,6 +192,8 @@ export async function autoCheck(user: AuthUser, input: AutoCheckInput): Promise<
       lastLocationAt: new Date(),
     },
   });
+
+  await recordLocationHistoryIfDue(user.id, input.latitude, input.longitude);
 
   const settings = await settingsService.getSettings();
   if (settings.officeLatitude === null || settings.officeLongitude === null) {

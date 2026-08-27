@@ -40,5 +40,14 @@
     "disconnected": "Desconectado",
     "sinceLabel": "Última ubicación: {{time}}",
     "noLocation": "Sin ubicación registrada"
+  },
+  "locationHistory": {
+    "button": "Ver historial de ubicaciones",
+    "hideButton": "Ocultar historial de ubicaciones",
+    "fromLabel": "Desde",
+    "toLabel": "Hasta",
+    "search": "Buscar",
+    "empty": "No hay ubicaciones registradas en este rango de fechas",
+    "viewOnMaps": "Ver en Maps"
   }
 }

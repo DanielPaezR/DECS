@@ -1,12 +1,18 @@
 {
   "title": "Indicadores de rendimiento",
+  "subnav": {
+    "performance": "Rendimiento",
+    "activities": "Actividades"
+  },
   "filters": {
     "fromLabel": "Desde",
     "toLabel": "Hasta",
     "projectLabel": "Proyecto",
     "allProjects": "Todos los proyectos",
     "workerLabel": "Trabajador",
-    "allWorkers": "Todos los trabajadores"
+    "allWorkers": "Todos los trabajadores",
+    "statusLabel": "Estado",
+    "allStatuses": "Todos"
   },
   "summary": {
     "avgCost": "Costo promedio por actividad",
@@ -41,5 +47,12 @@
     "exportingPdf": "Exportando PDF...",
     "exportExcelButton": "Exportar Excel",
     "exportingExcel": "Exportando Excel..."
+  },
+  "activitiesReport": {
+    "title": "Reporte de actividades",
+    "empty": "No hay actividades para estos filtros",
+    "evidenceSummary": "{{approved}} aprobadas, {{rejected}} rechazadas, {{pending}} pendientes",
+    "completedOn": "Completada el {{date}}",
+    "noEvidences": "Sin evidencias"
   }
 }

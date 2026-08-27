@@ -40,5 +40,14 @@
     "disconnected": "Deskonektá",
     "sinceLabel": "Ultimo ubikashon: {{time}}",
     "noLocation": "Ainda no tin ubikashon reportá"
+  },
+  "locationHistory": {
+    "button": "Wak historial di ubikashon",
+    "hideButton": "Skonde historial di ubikashon",
+    "fromLabel": "Desde",
+    "toLabel": "Te",
+    "search": "Buska",
+    "empty": "No tin ubikashon registrá den e rango di fecha aki",
+    "viewOnMaps": "Wak den Maps"
   }
 }

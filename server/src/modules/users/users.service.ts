@@ -1,5 +1,7 @@
 import { Role } from "@prisma/client";
 import { prisma } from "../../config/prisma";
+import { ApiError } from "../../utils/ApiError";
+import { ErrorCode } from "../../utils/errorCodes";
 
 /**
  * Todos los trabajadores de campo activos, hayan reportado ubicacion o no
@@ -21,5 +23,34 @@ export async function listWorkerLocations() {
       lastLocationAt: true,
     },
     orderBy: { lastLocationAt: "desc" },
+  });
+}
+
+/**
+ * Historial real de ubicaciones de un trabajador (ver LocationHistory,
+ * alimentado con throttle desde autoCheck) — mismo criterio de visibilidad
+ * que el mapa del equipo: solo tiene sentido para Trabajador de Campo, el
+ * unico rol que reporta ubicacion.
+ */
+export async function getLocationHistory(userId: string, filters: { from?: Date; to?: Date }) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true } });
+  if (!user || user.role !== Role.TRABAJADOR_CAMPO) {
+    throw ApiError.notFound(ErrorCode.USER_NOT_FOUND, "Usuario no encontrado");
+  }
+
+  return prisma.locationHistory.findMany({
+    where: {
+      userId,
+      ...(filters.from || filters.to
+        ? {
+            recordedAt: {
+              ...(filters.from ? { gte: filters.from } : {}),
+              ...(filters.to ? { lte: filters.to } : {}),
+            },
+          }
+        : {}),
+    },
+    select: { id: true, latitude: true, longitude: true, recordedAt: true },
+    orderBy: { recordedAt: "asc" },
   });
 }

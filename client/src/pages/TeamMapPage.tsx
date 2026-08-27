@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { Link, Navigate } from "react-router-dom";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
+import { LocationHistoryPanel } from "../components/LocationHistoryPanel";
 import { PageHeader } from "../components/PageHeader";
 import { TimeEntryCard } from "../components/TimeEntryCard";
 import { WorkerHistoryPanel } from "../components/WorkerHistoryPanel";
@@ -135,6 +136,7 @@ export function TeamMapPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   const [historyOpenUserId, setHistoryOpenUserId] = useState<string | null>(null);
+  const [locationHistoryOpenUserId, setLocationHistoryOpenUserId] = useState<string | null>(null);
 
   async function loadAll() {
     setIsLoading(true);
@@ -181,6 +183,10 @@ export function TeamMapPage() {
 
   function toggleHistory(userId: string) {
     setHistoryOpenUserId((current) => (current === userId ? null : userId));
+  }
+
+  function toggleLocationHistory(userId: string) {
+    setLocationHistoryOpenUserId((current) => (current === userId ? null : userId));
   }
 
   function formatTimeAgoLabel(isoTimestamp: string): string {
@@ -237,6 +243,16 @@ export function TeamMapPage() {
                           })
                         : t("workerStatus.noLocation", { ns: "teamMap" })}
                     </span>
+
+                    <div className="card-actions">
+                      <button type="button" onClick={() => toggleLocationHistory(worker.id)}>
+                        {locationHistoryOpenUserId === worker.id
+                          ? t("locationHistory.hideButton", { ns: "teamMap" })
+                          : t("locationHistory.button", { ns: "teamMap" })}
+                      </button>
+                    </div>
+
+                    {locationHistoryOpenUserId === worker.id && <LocationHistoryPanel userId={worker.id} />}
                   </li>
                 );
               })}

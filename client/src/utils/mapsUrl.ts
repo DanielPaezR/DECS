@@ -17,3 +17,9 @@ export function resolveMapsUrl(mapsUrl: string | null | undefined, address: stri
   }
   return null;
 }
+
+/** URL para un punto de coordenadas puntual (ej. un punto del historial de
+ * ubicaciones) — mismo formato api=1 que resolveMapsUrl para direcciones. */
+export function mapsUrlForCoordinates(latitude: number, longitude: number): string {
+  return `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
+}

@@ -1,12 +1,18 @@
 {
   "title": "Performance indicators",
+  "subnav": {
+    "performance": "Performance",
+    "activities": "Activities"
+  },
   "filters": {
     "fromLabel": "From",
     "toLabel": "To",
     "projectLabel": "Project",
     "allProjects": "All projects",
     "workerLabel": "Worker",
-    "allWorkers": "All workers"
+    "allWorkers": "All workers",
+    "statusLabel": "Status",
+    "allStatuses": "All"
   },
   "summary": {
     "avgCost": "Average cost per activity",
@@ -41,5 +47,12 @@
     "exportingPdf": "Exporting PDF...",
     "exportExcelButton": "Export Excel",
     "exportingExcel": "Exporting Excel..."
+  },
+  "activitiesReport": {
+    "title": "Activities report",
+    "empty": "No activities for these filters",
+    "evidenceSummary": "{{approved}} approved, {{rejected}} rejected, {{pending}} pending",
+    "completedOn": "Completed on {{date}}",
+    "noEvidences": "No evidence"
   }
 }

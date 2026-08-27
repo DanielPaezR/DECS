@@ -14,3 +14,8 @@ usersRouter.get(
   authorize(Role.ADMINISTRADOR, Role.GERENTE, Role.SUPERVISOR),
   usersController.locations,
 );
+usersRouter.get(
+  "/:userId/location-history",
+  authorize(Role.ADMINISTRADOR, Role.GERENTE, Role.SUPERVISOR),
+  usersController.locationHistory,
+);

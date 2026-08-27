@@ -12,4 +12,5 @@ export const reportsRouter = Router();
 reportsRouter.use(authenticate, authorize(Role.ADMINISTRADOR, Role.GERENTE), requireFeature(Feature.REPORTES));
 
 reportsRouter.get("/performance", reportsController.getPerformance);
+reportsRouter.get("/activities", reportsController.getActivities);
 reportsRouter.get("/export", reportsController.exportReport);

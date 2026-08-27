@@ -1009,6 +1009,59 @@ button {
   color: var(--navy-900);
 }
 
+/* Tabs simples entre pantallas de reportes hermanas (Rendimiento <->
+   Actividades) — mismo patron visual que .agenda-period-selector. */
+.report-subnav {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.report-subnav a {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.report-subnav a.active {
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  border-color: var(--btn-bg);
+}
+
+/* Fila expandible del reporte de actividades: el resumen colapsado es un
+   <button> de ancho completo (toda la tarjeta es clicable, no solo un
+   icono chico) que revela .report-activity-detail debajo al abrirse. */
+.report-activity-toggle {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  position: relative;
+}
+
+.report-activity-chevron {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  color: var(--text);
+}
+
+.report-activity-detail {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
 /* Tabla de desglose (ej. reportes de rendimiento por trabajador/proyecto) —
    envuelta en un contenedor con scroll horizontal propio para no romper el
    layout en pantallas angostas. */
@@ -2228,6 +2281,48 @@ a.card-title:hover {
   margin-bottom: 8px;
   font-size: 14px;
   text-transform: capitalize;
+}
+
+/* Historial de UBICACIONES (GPS) de un trabajador — distinto de
+   .worker-history-panel (historial de MARCACIONES de horas), aunque
+   reusa la misma clase .worker-history-range para el selector de fecha. */
+.location-history-panel {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.location-history-map {
+  position: relative;
+  isolation: isolate;
+  height: 240px;
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+
+.location-history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.location-history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--bg-subtle);
+  font-size: 13px;
+  color: var(--text-h);
 }
 
 .payments-total {

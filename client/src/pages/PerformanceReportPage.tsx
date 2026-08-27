@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Navigate } from "react-router-dom";
+import { NavLink, Navigate } from "react-router-dom";
 import { CheckCircle2, Clock, Coins } from "lucide-react";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
@@ -96,6 +96,10 @@ export function PerformanceReportPage() {
 
   const noDataLabel = t("summary.noData");
 
+  function subNavClassName({ isActive }: { isActive: boolean }) {
+    return isActive ? "active" : undefined;
+  }
+
   function handleClearFilters() {
     setFrom("");
     setTo("");
@@ -106,6 +110,15 @@ export function PerformanceReportPage() {
   return (
     <div className="performance-report-page">
       <PageHeader title={t("title")} />
+
+      <nav className="report-subnav">
+        <NavLink to="/reports/performance" className={subNavClassName}>
+          {t("subnav.performance")}
+        </NavLink>
+        <NavLink to="/reports/activities" className={subNavClassName}>
+          {t("subnav.activities")}
+        </NavLink>
+      </nav>
 
       {filtersError && (
         <p className="form-error" role="alert">

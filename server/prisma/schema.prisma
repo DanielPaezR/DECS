@@ -286,6 +286,7 @@ model User {
   pushSubscriptions        PushSubscription[]
   punchReminderLogs        PunchReminderLog[]
   geofenceProximityLogs    GeofenceProximityLog[]
+  locationHistory          LocationHistory[]      @relation("LocationHistoryUser")
   salaryRaises             SalaryRaise[]          @relation("SalaryRaiseForUser")
   createdSalaryRaises      SalaryRaise[]          @relation("SalaryRaiseCreatedBy")
   salaryAdjustments        SalaryAdjustment[]     @relation("SalaryAdjustmentForUser")
@@ -510,6 +511,25 @@ model GeofenceProximityLog {
 
   @@index([userId, detectedAt])
   @@map("geofence_proximity_logs")
+}
+
+// Historial real de ubicaciones, separado a proposito de
+// GeofenceProximityLog (ese sigue siendo especifico para la referencia de
+// "olvido marcar" cerca de la oficina, no se mezcla con esto). Alimentado
+// desde autoCheck (ver time-entries.service.ts) con throttle de 10 minutos
+// por usuario, para no acumular una fila cada vez que la app hace su chequeo
+// periodico de ubicacion.
+model LocationHistory {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation("LocationHistoryUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  latitude   Float
+  longitude  Float
+  recordedAt DateTime @default(now())
+
+  @@index([userId, recordedAt])
+  @@map("location_history")
 }
 
 // Historial de aumentos de sueldo por hora. Cada fila es un evento inmutable

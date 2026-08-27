@@ -1,7 +1,7 @@
 import { ActivityStatus, EvidenceStatus, PunchType, Role } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { walkClosedSessions, getSummary } from "../time-entries/time-entries.service";
-import type { PerformanceReportQuery } from "./reports.validators";
+import type { ActivitiesReportQuery, PerformanceReportQuery } from "./reports.validators";
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
@@ -304,6 +304,51 @@ async function getProductivityByWorker(filters: {
       };
     }),
   );
+}
+
+/**
+ * Reporte de actividades por trabajador/proyecto: lista completa (no solo
+ * completadas, filtrable por status) con sus evidencias ya incluidas — el
+ * resumen aprobadas/rechazadas/pendientes se calcula sobre esas mismas
+ * evidencias ya cargadas (mismo criterio de conteo por status que
+ * dashboard.service.ts), sin una consulta de agregacion aparte: la lista
+ * de evidencias completa hace falta de todas formas para el detalle
+ * expandible en el cliente, asi que se reusa el mismo array para ambas cosas.
+ */
+export async function getActivitiesReport(query: ActivitiesReportQuery) {
+  const scheduledDate = dateRange(query.from, query.to);
+
+  const activities = await prisma.activity.findMany({
+    where: {
+      ...(query.projectId ? { projectId: query.projectId } : {}),
+      ...(query.workerId ? { assignments: { some: { userId: query.workerId } } } : {}),
+      ...(query.status ? { status: query.status } : {}),
+      ...(scheduledDate ? { scheduledDate } : {}),
+    },
+    include: {
+      project: { select: { id: true, name: true } },
+      assignments: { include: { user: { select: { id: true, name: true } } } },
+      skippedBy: { select: { id: true, name: true } },
+      evidences: {
+        include: {
+          uploadedBy: { select: { id: true, name: true } },
+          reviewedBy: { select: { id: true, name: true } },
+        },
+        orderBy: { createdAt: "desc" },
+      },
+    },
+    orderBy: { scheduledDate: { sort: "desc", nulls: "last" } },
+  });
+
+  return activities.map((activity) => {
+    const { evidences, ...rest } = activity;
+    const evidenceSummary = {
+      approved: evidences.filter((evidence) => evidence.status === EvidenceStatus.APROBADA).length,
+      rejected: evidences.filter((evidence) => evidence.status === EvidenceStatus.RECHAZADA).length,
+      pending: evidences.filter((evidence) => evidence.status === EvidenceStatus.PENDIENTE).length,
+    };
+    return { ...rest, evidences, evidenceSummary };
+  });
 }
 
 export async function getPerformanceReport(query: PerformanceReportQuery) {
