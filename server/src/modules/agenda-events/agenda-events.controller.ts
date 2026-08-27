@@ -8,8 +8,8 @@ import {
 } from "./agenda-events.validators";
 
 export const list = asyncHandler(async (req: Request, res: Response) => {
-  const { from, to } = listAgendaEventsQuerySchema.parse(req.query);
-  const events = await agendaEventsService.listAgendaEvents(req.user!, from, to);
+  const { from, to, userId, type } = listAgendaEventsQuerySchema.parse(req.query);
+  const events = await agendaEventsService.listAgendaEvents(req.user!, from, to, { userId, type });
   res.json({ events });
 });
 

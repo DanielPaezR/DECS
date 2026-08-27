@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, Hammer, Users, X } from "lucide-react";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { FilterBar } from "../components/FilterBar";
 import { PageHeader } from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
 import { isManagerRole, isTopManagerRole } from "../types/auth";
@@ -85,6 +86,11 @@ export function AgendaPage() {
 
   const canManageAgenda = Boolean(user && isManagerRole(user.role));
   const canViewAgenda = Boolean(user && (isManagerRole(user.role) || user.role === "TRABAJADOR_CAMPO"));
+  // ADMINISTRADOR/GERENTE son los unicos que ven TODOS los eventos (ver
+  // agenda-events.service.ts) — los unicos para quienes tiene sentido el
+  // filtro por trabajador, ya que el resto ya ve un conjunto acotado a lo
+  // suyo por diseño.
+  const canSeeAllAgenda = Boolean(user && isTopManagerRole(user.role));
 
   const [refDate, setRefDate] = useState(() => new Date());
   const [selectedDay, setSelectedDay] = useState<Date | null>(null);
@@ -95,6 +101,9 @@ export function AgendaPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [users, setUsers] = useState<User[] | null>(null);
+
+  const [filterUserId, setFilterUserId] = useState("");
+  const [filterType, setFilterType] = useState<AgendaEventType | "">("");
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
@@ -121,7 +130,12 @@ export function AgendaPage() {
     setIsLoading(true);
     setLoadError(null);
     try {
-      const params = { from: from.toISOString(), to: to.toISOString() };
+      const params = {
+        from: from.toISOString(),
+        to: to.toISOString(),
+        userId: canSeeAllAgenda && filterUserId ? filterUserId : undefined,
+        type: filterType || undefined,
+      };
       const [eventsResponse, activitiesResponse] = await Promise.all([
         apiClient.get<{ events: AgendaEvent[] }>("/agenda-events", { params }),
         // Actividades de proyecto: solo para los roles de gestion (mismo
@@ -144,7 +158,7 @@ export function AgendaPage() {
   useEffect(() => {
     void loadAgenda();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [from.getTime(), to.getTime(), canManageAgenda]);
+  }, [from.getTime(), to.getTime(), canManageAgenda, filterUserId, filterType]);
 
   useEffect(() => {
     if (!canManageAgenda) {
@@ -168,6 +182,14 @@ export function AgendaPage() {
           candidate.id !== user?.id,
       ),
     [users, user?.id],
+  );
+
+  // Opciones del filtro "trabajador" de FilterBar — a diferencia de
+  // participantCandidates, incluye al propio usuario (ADMINISTRADOR/GERENTE
+  // puede querer filtrar por sus propios eventos tambien).
+  const filterableUsers = useMemo(
+    () => (users ?? []).filter((candidate) => (isManagerRole(candidate.role) || candidate.role === "TRABAJADOR_CAMPO") && candidate.isActive),
+    [users],
   );
 
   const entriesByDay = useMemo(() => {
@@ -334,6 +356,38 @@ export function AgendaPage() {
           {refDate.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
         </span>
       </div>
+
+      <FilterBar
+        onClear={() => {
+          setFilterUserId("");
+          setFilterType("");
+        }}
+      >
+        {canSeeAllAgenda && (
+          <label>
+            {t("filters.userLabel", { ns: "agenda" })}
+            <select value={filterUserId} onChange={(event) => setFilterUserId(event.target.value)}>
+              <option value="">{t("filters.allUsers", { ns: "agenda" })}</option>
+              {filterableUsers.map((candidate) => (
+                <option key={candidate.id} value={candidate.id}>
+                  {candidate.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label>
+          {t("filters.typeLabel", { ns: "agenda" })}
+          <select value={filterType} onChange={(event) => setFilterType(event.target.value as AgendaEventType | "")}>
+            <option value="">{t("filters.allTypes", { ns: "agenda" })}</option>
+            {AGENDA_EVENT_TYPES.map((value) => (
+              <option key={value} value={value}>
+                {t(`type.${value}`, { ns: "agenda" })}
+              </option>
+            ))}
+          </select>
+        </label>
+      </FilterBar>
 
       {isLoading && <p className="page-loading">{t("loading", { ns: "common" })}</p>}
 

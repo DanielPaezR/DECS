@@ -1,6 +1,6 @@
 {
   "title": "Agenda",
-  "sharedNote": "Cada evento solo lo ve quien lo creó o quien fue agregado como participante — ni Administrador ni Gerente ven automáticamente los eventos de los demás.",
+  "sharedNote": "Administrador y Gerente ven todos los eventos, sin excepción. Un Supervisor o Trabajador solo ve los eventos que creó o en los que fue agregado como participante.",
   "createButton": "Nuevo evento",
   "createForDayButton": "Nuevo evento este día",
   "createFormTitle": "Nuevo evento",
@@ -15,6 +15,12 @@
   },
   "dayPanel": {
     "empty": "No hay eventos ni actividades programadas este día."
+  },
+  "filters": {
+    "userLabel": "Trabajador",
+    "allUsers": "Todos",
+    "typeLabel": "Tipo",
+    "allTypes": "Todos"
   },
   "type": {
     "REUNION": "Reunión",

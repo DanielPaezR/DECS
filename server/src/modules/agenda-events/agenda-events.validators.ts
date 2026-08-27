@@ -4,6 +4,10 @@ import { AgendaEventType } from "@prisma/client";
 export const listAgendaEventsQuerySchema = z.object({
   from: z.coerce.date(),
   to: z.coerce.date(),
+  // Filtros del cliente (FilterBar en AgendaPage) — ambos opcionales,
+  // combinables con la regla de visibilidad ya aplicada por rol.
+  userId: z.string().optional(),
+  type: z.nativeEnum(AgendaEventType).optional(),
 });
 
 export const createAgendaEventSchema = z

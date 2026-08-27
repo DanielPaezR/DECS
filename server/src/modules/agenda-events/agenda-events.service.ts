@@ -1,4 +1,4 @@
-import { Role } from "@prisma/client";
+import { AgendaEventType, Role } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
@@ -35,18 +35,35 @@ async function resolveParticipantIds(participantIds: string[] | undefined) {
 }
 
 /**
- * Agenda personal: ningun rol ve "todo" por defecto, ni siquiera
- * Administrador/Gerente. Un usuario solo ve un evento si es el creador, o si
- * quedo agregado como participante — un evento sin participantes es privado
- * para su creador.
+ * ADMINISTRADOR/GERENTE ven TODOS los eventos del rango, sin excepcion
+ * (supervision completa) — revertido a este criterio original tras probar
+ * la version "agenda 100% personal" un par de rondas atras. El resto
+ * (SUPERVISOR, TRABAJADOR_CAMPO) sigue con la regla personal sin cambios:
+ * solo ve un evento si es el creador, o si quedo agregado como
+ * participante — un evento sin participantes es privado para su creador.
  */
-export async function listAgendaEvents(user: AuthUser, from: Date, to: Date) {
+export async function listAgendaEvents(
+  user: AuthUser,
+  from: Date,
+  to: Date,
+  filters: { userId?: string; type?: AgendaEventType } = {},
+) {
   const events = await prisma.agendaEvent.findMany({
     where: {
       AND: [
         { startAt: { lte: to } },
         { OR: [{ endAt: { gte: from } }, { endAt: null, startAt: { gte: from } }] },
-        { OR: [{ createdById: user.id }, { participants: { some: { userId: user.id } } }] },
+        ...(ADMIN_ROLES.includes(user.role)
+          ? []
+          : [{ OR: [{ createdById: user.id }, { participants: { some: { userId: user.id } } }] }]),
+        ...(filters.type ? [{ type: filters.type }] : []),
+        // Filtro de FilterBar por "trabajador": eventos donde esa persona es
+        // creadora o participante — no reemplaza la regla de visibilidad de
+        // arriba, se combina con AND (ej. un Supervisor filtrando por otro
+        // usuario nunca va a ver nada, porque su propia regla ya lo impide).
+        ...(filters.userId
+          ? [{ OR: [{ createdById: filters.userId }, { participants: { some: { userId: filters.userId } } }] }]
+          : []),
       ],
     },
     include: agendaEventInclude,

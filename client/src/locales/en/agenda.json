@@ -1,6 +1,6 @@
 {
   "title": "Agenda",
-  "sharedNote": "Every event is only visible to whoever created it or was added as a participant — not even Administrator or General Manager automatically see other people's events.",
+  "sharedNote": "Administrator and General Manager see every event, no exceptions. A Supervisor or Field Worker only sees events they created or was added to as a participant.",
   "createButton": "New event",
   "createForDayButton": "New event on this day",
   "createFormTitle": "New event",
@@ -15,6 +15,12 @@
   },
   "dayPanel": {
     "empty": "No events or scheduled activities on this day."
+  },
+  "filters": {
+    "userLabel": "Worker",
+    "allUsers": "All",
+    "typeLabel": "Type",
+    "allTypes": "All"
   },
   "type": {
     "REUNION": "Meeting",
