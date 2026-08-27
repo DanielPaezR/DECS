@@ -54,9 +54,18 @@ async function ensureActivityAccessible(user: AuthUser, activityId: string) {
   }
 }
 
+// Acotado al dia actual en hora de Aruba (mismo criterio que getTodayStatus)
+// a proposito: si no se acota, una ENTRADA vieja sin SALIDA (olvidada, o
+// data de pruebas) deja al usuario bloqueado para marcar ENTRADA para
+// siempre, todos los dias futuros. Un dia nuevo siempre puede empezar de
+// cero — la sesion vieja sin cerrar simplemente queda fuera de rango y se
+// ignora (walkClosedSessions ya trata una sesion abierta como "no contada",
+// no corrompe ningun total).
 function getLastEntry(userId: string): Promise<LastEntry> {
+  const start = arubaStartOfTodayUtc();
+  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
   return prisma.timeEntry.findFirst({
-    where: { userId },
+    where: { userId, timestamp: { gte: start, lt: end } },
     orderBy: { timestamp: "desc" },
     select: { type: true },
   });
