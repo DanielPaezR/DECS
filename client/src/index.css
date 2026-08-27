@@ -1646,17 +1646,25 @@ a.card-title:hover {
   margin-bottom: 16px;
 }
 
+.agenda-period-selector,
 .agenda-nav {
   display: flex;
   gap: 4px;
 }
 
+.agenda-period-selector button,
 .agenda-nav button {
   padding: 6px 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--bg);
   color: var(--text);
+}
+
+.agenda-period-selector button.active {
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  border-color: var(--btn-bg);
 }
 
 .agenda-range-label {
@@ -1767,6 +1775,42 @@ a.card-title:hover {
   max-width: 480px;
   max-height: 85vh;
   overflow-y: auto;
+}
+
+/* Panel del dia: dos secciones separadas (actividades, eventos) — las
+   actividades ademas se subdividen por proyecto cuando hay varias, para
+   que no queden mezcladas visualmente cuando el trabajador/manager tiene
+   contenido de mas de un proyecto el mismo dia. */
+.agenda-day-section {
+  margin-bottom: 20px;
+}
+
+.agenda-day-section:last-child {
+  margin-bottom: 0;
+}
+
+.agenda-day-section-title {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.agenda-project-group {
+  margin-bottom: 14px;
+}
+
+.agenda-project-group:last-child {
+  margin-bottom: 0;
+}
+
+.agenda-project-group-title {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-h);
 }
 
 .agenda-entry-icon {

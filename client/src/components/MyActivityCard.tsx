@@ -198,7 +198,7 @@ export function MyActivityCard({ activity, onActivityUpdated }: MyActivityCardPr
         await loadEvidences();
       }
 
-      // El padre (MyActivitiesPage) solo carga activity._count una vez —
+      // El padre (AgendaPage) solo carga activity._count una vez —
       // sin esto, el contador de "Ver evidencias" quedaba desactualizado
       // hasta recargar la pagina, lo que podia llevar a subidas dobles por
       // falta de confirmacion visual. No hace falta un roundtrip extra: es

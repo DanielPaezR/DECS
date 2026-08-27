@@ -3,7 +3,9 @@ import { useAuth } from "../context/AuthContext";
 
 function landingFor(role: string): string {
   if (role === "TRABAJADOR_CAMPO") {
-    return "/my-activities";
+    // Agenda es ahora el hub central de actividades + eventos para todos
+    // los roles (reemplazo completo de la antigua "Mis actividades").
+    return "/agenda";
   }
   if (role === "MERCADERISTA") {
     return "/inventory";

@@ -69,18 +69,23 @@ export async function listMyActivities(userId: string, filters: { status?: Activ
 }
 
 /**
- * Actividades programadas en un rango de fechas, sin importar el proyecto —
- * usado para combinar con AgendaEvent en la vista de agenda de
- * Administrador/Gerente/Supervisor (ver agenda-events.service.ts). Solo esos
- * roles llegan aca (gateado en activities.routes.ts), asi que no hace falta
- * visibilityWhere.
+ * Actividades programadas en un rango de fechas — usado para combinar con
+ * AgendaEvent en AgendaPage (ver agenda-events.service.ts), la pantalla
+ * principal de actividades para todos los roles. Administrador/Gerente/
+ * Supervisor ven todas (ya tienen visibilidad completa de proyectos);
+ * Trabajador de Campo solo las suyas asignadas (mismo visibilityWhere que
+ * listMyActivities/getActivity, no se duplica el criterio).
  */
-export async function listScheduledActivities(from: Date, to: Date) {
+export async function listScheduledActivities(user: AuthUser, from: Date, to: Date) {
   return prisma.activity.findMany({
-    where: { scheduledDate: { gte: from, lte: to } },
+    where: { scheduledDate: { gte: from, lte: to }, ...visibilityWhere(user) },
     include: {
       ...activityInclude,
-      project: { select: { id: true, name: true } },
+      // Mismo shape de project que listMyActivities (no solo id/name): el
+      // calendario reusa MyActivityCard para Trabajador de Campo, que
+      // necesita address/mapsUrl (boton "Como llegar") y workType (icono de
+      // respaldo sin imagen de referencia).
+      project: { select: { id: true, name: true, address: true, mapsUrl: true, workType: true } },
     },
     orderBy: { scheduledDate: "asc" },
   });

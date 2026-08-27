@@ -38,6 +38,7 @@
   },
   "deleteTitle": "Elimina aktividat",
   "deleteMessage": "Bo ta sigur bo ke elimina \"{{title}}\"? Su evidensianan i asignashonnan lo perdí. E akshon aki no por wordu revertí.",
+  "agendaViewInProjectButton": "Wak den e proyekto",
   "assign": {
     "button": "Asigná",
     "title": "Asigná trahadónan",
@@ -46,8 +47,7 @@
     "saving": "Ta warda..."
   },
   "mine": {
-    "title": "Mi aktividatnan",
-    "empty": "Bo no tin aktividat asigná",
+    "summaryTitle": "Mi rèsumen",
     "project": "Proyekto",
     "startButton": "Kuminsá",
     "completeButton": "Marka komo kompletá",

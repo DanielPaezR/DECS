@@ -25,9 +25,11 @@ export const activitiesRouter = Router();
 activitiesRouter.use(authenticate);
 activitiesRouter.get("/mine", activitiesController.listMine);
 // Antes de /:activityId para no quedar shadowed por el parametro dinamico.
-// Usada por la agenda de Administrador/Gerente/Supervisor (ver agenda-events)
-// para combinar actividades programadas con AgendaEvent en una sola vista.
-activitiesRouter.get("/scheduled", authorize(...MANAGERS), activitiesController.listScheduled);
+// Usada por AgendaPage (ver agenda-events) para combinar actividades
+// programadas con AgendaEvent en una sola vista de calendario — ahora
+// tambien Trabajador de Campo, que ve solo sus propias asignadas
+// (visibilityWhere en el service), ya que Agenda es su pantalla principal.
+activitiesRouter.get("/scheduled", authorize(...MANAGERS, Role.TRABAJADOR_CAMPO), activitiesController.listScheduled);
 activitiesRouter.get("/:activityId", activitiesController.getOne);
 activitiesRouter.patch(
   "/:activityId",

@@ -16,13 +16,3 @@ export interface AgendaEvent {
   // que ven todo sin excepcion). Ver agenda-events.service.ts.
   participants: { id: string; name: string; photoUrl: string | null }[];
 }
-
-/** Forma reducida de Activity que devuelve GET /activities/scheduled — solo
- * lo que hace falta para mostrarla en la vista combinada de /agenda. */
-export interface ScheduledActivity {
-  id: string;
-  title: string;
-  scheduledDate: string;
-  projectId: string;
-  project: { id: string; name: string };
-}

@@ -14,7 +14,6 @@ import { InventoryPage } from "./pages/InventoryPage";
 import { InvoicesQueuePage } from "./pages/InvoicesQueuePage";
 import { LoginPage } from "./pages/LoginPage";
 import { MaterialRequestsPage } from "./pages/MaterialRequestsPage";
-import { MyActivitiesPage } from "./pages/MyActivitiesPage";
 import { MyEmergenciesPage } from "./pages/MyEmergenciesPage";
 import { MyHoursPage } from "./pages/MyHoursPage";
 import { MyToolsPage } from "./pages/MyToolsPage";
@@ -49,7 +48,6 @@ function App() {
               <Route element={<ProtectedRoute />}>
                 <Route path="/" element={<HomeRedirect />} />
                 <Route path="/dashboard" element={<SupervisorDashboardPage />} />
-                <Route path="/my-activities" element={<MyActivitiesPage />} />
                 <Route path="/my-hours" element={<MyHoursPage />} />
                 <Route path="/my-emergencies" element={<MyEmergenciesPage />} />
                 <Route path="/emergencies" element={<EmergenciesPage />} />

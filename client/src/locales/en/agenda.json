@@ -5,16 +5,20 @@
   "createForDayButton": "New event on this day",
   "createFormTitle": "New event",
   "editFormTitle": "Edit event",
-  "empty": "No events or scheduled activities in this period",
   "createdByLabel": "Created by",
-  "activityBadge": "Project activity",
+  "period": {
+    "week": "Week",
+    "month": "Month"
+  },
   "nav": {
-    "previous": "Previous month",
-    "next": "Next month",
+    "previous": "Previous period",
+    "next": "Next period",
     "today": "Today"
   },
   "dayPanel": {
-    "empty": "No events or scheduled activities on this day."
+    "empty": "No events or scheduled activities on this day.",
+    "activitiesTitle": "Activities",
+    "eventsTitle": "Events"
   },
   "filters": {
     "userLabel": "Worker",

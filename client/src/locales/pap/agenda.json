@@ -5,16 +5,20 @@
   "createForDayButton": "Evento nobo e dia aki",
   "createFormTitle": "Evento nobo",
   "editFormTitle": "Edita evento",
-  "empty": "No tin evento ni aktividat programá den e período aki",
   "createdByLabel": "Kreá pa",
-  "activityBadge": "Aktividat di proyekto",
+  "period": {
+    "week": "Siman",
+    "month": "Luna"
+  },
   "nav": {
-    "previous": "Luna anterior",
-    "next": "Luna siguiente",
+    "previous": "Período anterior",
+    "next": "Período siguiente",
     "today": "Awe"
   },
   "dayPanel": {
-    "empty": "No tin evento ni aktividat programá e dia aki."
+    "empty": "No tin evento ni aktividat programá e dia aki.",
+    "activitiesTitle": "Aktividatnan",
+    "eventsTitle": "Eventonan"
   },
   "filters": {
     "userLabel": "Trahadó",

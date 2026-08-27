@@ -85,9 +85,13 @@ export function Layout() {
                   {t("nav.dashboard", { ns: "common" })}
                 </NavLink>
               )}
-              {user.role === "TRABAJADOR_CAMPO" && (
-                <NavLink to="/my-activities" className={navLinkClassName}>
-                  {t("nav.myActivities", { ns: "common" })}
+              {/* Hub central de actividades + eventos para todos los roles —
+                  arriba de todo para Trabajador de Campo, que aterriza aca
+                  al entrar (ver HomeRedirect), reemplazo completo de la
+                  antigua "Mis actividades". */}
+              {(isManagerRole(user.role) || user.role === "TRABAJADOR_CAMPO") && (
+                <NavLink to="/agenda" className={navLinkClassName}>
+                  {t("nav.agenda", { ns: "common" })}
                 </NavLink>
               )}
               {isTimeTrackingRole(user.role) && (
@@ -138,11 +142,6 @@ export function Layout() {
               {isManagerRole(user.role) && hasFeature("USUARIOS") && (
                 <NavLink to="/team-map" className={navLinkClassName}>
                   {t("nav.teamMap", { ns: "common" })}
-                </NavLink>
-              )}
-              {(isManagerRole(user.role) || user.role === "TRABAJADOR_CAMPO") && (
-                <NavLink to="/agenda" className={navLinkClassName}>
-                  {t("nav.agenda", { ns: "common" })}
                 </NavLink>
               )}
               {isInventoryRole(user.role) && hasFeature("INVENTARIO") && (

@@ -38,6 +38,7 @@
   },
   "deleteTitle": "Eliminar actividad",
   "deleteMessage": "¿Estás seguro de que quieres eliminar \"{{title}}\"? Se perderán sus evidencias y asignaciones. Esta acción no se puede deshacer.",
+  "agendaViewInProjectButton": "Ver en el proyecto",
   "assign": {
     "button": "Asignar",
     "title": "Asignar trabajadores",
@@ -46,8 +47,7 @@
     "saving": "Guardando..."
   },
   "mine": {
-    "title": "Mis actividades",
-    "empty": "No tienes actividades asignadas",
+    "summaryTitle": "Mi resumen",
     "project": "Proyecto",
     "startButton": "Iniciar",
     "completeButton": "Marcar como completada",
