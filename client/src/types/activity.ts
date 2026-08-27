@@ -4,6 +4,18 @@ import type { ProjectWorkType } from "./project";
 export const ACTIVITY_STATUSES = ["PENDIENTE", "EN_PROGRESO", "COMPLETADA", "CANCELADA", "OMITIDA"] as const;
 export type ActivityStatus = (typeof ACTIVITY_STATUSES)[number];
 
+export const ACTIVITY_CATEGORIES = [
+  "COCINA",
+  "SALA",
+  "CUARTO_PRINCIPAL",
+  "CUARTO_SECUNDARIO",
+  "BANIO",
+  "EXTERIOR",
+  "GARAJE",
+  "OTRO",
+] as const;
+export type ActivityCategory = (typeof ACTIVITY_CATEGORIES)[number];
+
 export interface ActivityAssignment {
   id: string;
   activityId: string;
@@ -29,6 +41,8 @@ export interface Activity {
   referenceImagePublicId: string | null;
   /** null = actividad sembrada antes de la migracion de MediaType — tratar como IMAGEN. */
   referenceMediaType: MediaType | null;
+  /** Zona de la casa — opcional, no toda actividad es de una zona especifica. */
+  category: ActivityCategory | null;
   projectId: string;
   createdAt: string;
   updatedAt: string;

@@ -1,11 +1,13 @@
 import { z } from "zod";
-import { ActivityStatus } from "@prisma/client";
+import { ActivityCategory, ActivityStatus } from "@prisma/client";
 
 export const createActivitySchema = z.object({
   title: z.string().min(2),
   description: z.string().optional(),
   scheduledDate: z.coerce.date().optional(),
   assignedUserIds: z.array(z.string()).optional(),
+  // Zona de la casa — opcional, no toda actividad es de una zona especifica.
+  category: z.nativeEnum(ActivityCategory).optional(),
 });
 
 export const updateActivitySchema = z.object({
@@ -14,6 +16,7 @@ export const updateActivitySchema = z.object({
   // Nullable ademas de opcional: hace falta poder mandar null explicito para
   // desprogramar una actividad ya programada, no solo dejarla sin fecha al crear.
   scheduledDate: z.coerce.date().nullable().optional(),
+  category: z.nativeEnum(ActivityCategory).optional(),
 });
 
 export const updateActivityStatusSchema = z.object({

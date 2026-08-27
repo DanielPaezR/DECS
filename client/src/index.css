@@ -490,7 +490,18 @@ button {
   width: 100%;
   max-width: 960px;
   margin: 0 auto;
-  padding: 20px 16px;
+  /* Sin padding-top a proposito: .page-title-bar (sticky, dentro de este
+     contenedor) provee su propio espacio vertical con su padding-top — ver
+     el comentario ahi. Chrome no aplica un margin-top negativo a un
+     elemento position:sticky para "sangrar" a traves del padding-top de su
+     contenedor (verificado: el mismo margin negativo SI funciona con
+     position:relative en el mismo elemento) — si esta regla tuviera
+     padding-top, la barra quedaria pegada mas abajo, dejando un hueco
+     visible entre ella y el topbar mientras se hace scroll. El padding
+     horizontal/inferior no tiene este problema (position:sticky solo
+     restringe el eje con un inset — aca solo top — el resto se comporta
+     como flow normal), asi que se mantienen igual. */
+  padding: 0 16px 20px;
 }
 
 .page-loading {
@@ -1057,10 +1068,23 @@ button {
    que varias paginas reusan para sub-secciones colapsables (ej.
    WorkerProfilePage), volverla sticky habria hecho que cada sub-titulo
    compita por el mismo top:0.
-   El margin negativo + padding equivalente estira la barra hasta el borde
-   del padding de .app-content (que es quien hace scroll), para que quede
-   pegada arriba sin el hueco que dejaria el padding del contenedor — con
-   su propio fondo para tapar la lista que sigue de largo debajo. */
+   El margin horizontal negativo + padding equivalente estira la barra hasta
+   el borde del padding lateral de .app-content, para que su fondo tape la
+   lista que sigue de largo debajo tambien en los costados — eso SI funciona
+   con position:sticky (sticky solo restringe el eje con un inset, aca solo
+   top, los demas ejes se comportan como flow normal).
+   Sin margin-top negativo a proposito: Chrome NO aplica un margin-top
+   negativo a un elemento position:sticky para "sangrar" verticalmente a
+   traves del padding-top de su contenedor (verificado con A/B: el mismo
+   valor negativo si funciona si el elemento es position:relative en vez de
+   sticky) — con margin-top negativo aca, la barra quedaba pegada 20-32px
+   mas abajo del topbar durante el scroll, dejando un hueco visible con la
+   lista de fondo asomando por arriba ("flotando"). En vez de pelear con esa
+   limitacion, .app-content directamente no tiene padding-top (ver ahi) y
+   este padding-top de aca es la UNICA fuente de esa separacion vertical —
+   como el elemento ya arranca pegado al borde superior real de
+   .app-content (sin padding que cancelar), no hace falta ningun margin
+   negativo en ese eje. */
 .page-title-bar {
   position: sticky;
   top: 0;
@@ -1070,7 +1094,7 @@ button {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px 16px;
-  margin: -20px -16px 24px;
+  margin: 0 -16px 24px;
   padding: 20px 16px 16px;
   background: var(--bg-page);
   border-bottom: 1px solid var(--border);
@@ -1459,6 +1483,17 @@ button {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px 12px;
+}
+
+/* Agrupa mas de un badge (ej. estado + categoria de una actividad) del lado
+   derecho de .card-header, para que .card-header siga viendo solo dos items
+   (titulo a la izquierda, este grupo a la derecha) y space-between los siga
+   separando correctamente. */
+.card-header-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .card-title {
@@ -2629,11 +2664,11 @@ a.card-title:hover {
   }
 
   .app-content {
-    padding: 32px 24px;
+    padding: 0 24px 32px;
   }
 
   .page-title-bar {
-    margin: -32px -24px 32px;
+    margin: 0 -24px 32px;
     padding: 32px 24px 20px;
   }
 

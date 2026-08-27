@@ -135,6 +135,7 @@ export async function createActivity(
       title: input.title,
       description: input.description,
       scheduledDate: input.scheduledDate,
+      category: input.category,
       referenceImageUrl,
       referenceImagePublicId,
       referenceMediaType,

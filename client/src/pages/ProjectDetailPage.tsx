@@ -21,7 +21,8 @@ import { translateStatus } from "../i18n/statusLabel";
 import { isManagerRole, isTopManagerRole } from "../types/auth";
 import { PROJECT_PRIORITIES, PROJECT_PROPERTY_TYPES, PROJECT_SECTORS, PROJECT_WORK_TYPES } from "../types/project";
 import type { ProjectDetail } from "../types/project";
-import type { Activity } from "../types/activity";
+import { ACTIVITY_CATEGORIES } from "../types/activity";
+import type { Activity, ActivityCategory } from "../types/activity";
 import { isValidGoogleMapsUrl, resolveMapsUrl } from "../utils/mapsUrl";
 
 interface ProjectEditFormState {
@@ -58,6 +59,7 @@ interface ActivityEditFormState {
   title: string;
   description: string;
   scheduledDate: string;
+  category: ActivityCategory | "";
   referenceImage: File | null;
 }
 
@@ -101,8 +103,14 @@ export function ProjectDetailPage() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [scheduledDate, setScheduledDate] = useState("");
+  const [category, setCategory] = useState<ActivityCategory | "">("");
   const [referenceImage, setReferenceImage] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Filtro de solo lectura sobre project.activities (ya cargadas completas
+  // en un solo GET /projects/:id) — mismo patron que el filtro de estado de
+  // ProjectsListPage, no hace falta un roundtrip nuevo al backend.
+  const [categoryFilter, setCategoryFilter] = useState<ActivityCategory | "">("");
   const [formError, setFormError] = useState<string | null>(null);
 
   const [isProjectEditOpen, setIsProjectEditOpen] = useState(false);
@@ -142,6 +150,7 @@ export function ProjectDetailPage() {
 
   useEffect(() => {
     if (projectId) {
+      setCategoryFilter("");
       void loadProject(projectId);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -153,6 +162,12 @@ export function ProjectDetailPage() {
 
   const canManage = isManagerRole(user.role);
   const canDeleteProject = isTopManagerRole(user.role);
+
+  const filteredActivities = project
+    ? categoryFilter
+      ? project.activities.filter((activity) => activity.category === categoryFilter)
+      : project.activities
+    : [];
 
   function handleReferenceImageChange(event: ChangeEvent<HTMLInputElement>) {
     setReferenceImage(event.target.files?.[0] ?? null);
@@ -174,6 +189,9 @@ export function ProjectDetailPage() {
       if (scheduledDate) {
         formData.append("scheduledDate", new Date(scheduledDate).toISOString());
       }
+      if (category) {
+        formData.append("category", category);
+      }
       if (referenceImage) {
         formData.append("referenceImage", referenceImage);
       }
@@ -181,6 +199,7 @@ export function ProjectDetailPage() {
       setTitle("");
       setDescription("");
       setScheduledDate("");
+      setCategory("");
       setReferenceImage(null);
       setIsFormOpen(false);
       await loadProject(projectId);
@@ -256,6 +275,7 @@ export function ProjectDetailPage() {
       title: activity.title,
       description: activity.description ?? "",
       scheduledDate: toDatetimeLocalValue(activity.scheduledDate),
+      category: activity.category ?? "",
       referenceImage: null,
     });
     setEditingActivityId(activity.id);
@@ -282,6 +302,9 @@ export function ProjectDetailPage() {
       }
       if (activityEditForm.scheduledDate) {
         formData.append("scheduledDate", new Date(activityEditForm.scheduledDate).toISOString());
+      }
+      if (activityEditForm.category) {
+        formData.append("category", activityEditForm.category);
       }
       if (activityEditForm.referenceImage) {
         formData.append("referenceImage", activityEditForm.referenceImage);
@@ -635,6 +658,23 @@ export function ProjectDetailPage() {
             )}
           </div>
 
+          {project.activities.length > 1 && (
+            <label className="status-filter">
+              {t("categoryFilterLabel", { ns: "activities" })}
+              <select
+                value={categoryFilter}
+                onChange={(event) => setCategoryFilter(event.target.value as ActivityCategory | "")}
+              >
+                <option value="">{t("categoryFilterAll", { ns: "activities" })}</option>
+                {ACTIVITY_CATEGORIES.map((value) => (
+                  <option key={value} value={value}>
+                    {translateStatus(t, "activities", "category", value)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
           {canManage && isFormOpen && (
             <form className="inline-form" onSubmit={(event) => void handleCreateActivity(event)}>
               <h2>{t("createFormTitle", { ns: "activities" })}</h2>
@@ -653,6 +693,17 @@ export function ProjectDetailPage() {
                   value={scheduledDate}
                   onChange={(event) => setScheduledDate(event.target.value)}
                 />
+              </label>
+              <label>
+                {t("categoryLabel", { ns: "activities" })}
+                <select value={category} onChange={(event) => setCategory(event.target.value as ActivityCategory | "")}>
+                  <option value="">{t("categoryNone", { ns: "activities" })}</option>
+                  {ACTIVITY_CATEGORIES.map((value) => (
+                    <option key={value} value={value}>
+                      {translateStatus(t, "activities", "category", value)}
+                    </option>
+                  ))}
+                </select>
               </label>
               <label>
                 {t("referenceImageLabel", { ns: "activities" })}
@@ -681,14 +732,23 @@ export function ProjectDetailPage() {
 
           {project.activities.length === 0 ? (
             <p>{t("empty", { ns: "activities" })}</p>
+          ) : filteredActivities.length === 0 ? (
+            <p>{t("noCategoryResults", { ns: "activities" })}</p>
           ) : (
             <ul className="card-list">
-              {project.activities.map((activity) => (
+              {filteredActivities.map((activity) => (
                 <li key={activity.id} className="card">
                   <div className="card-header">
                     <span className="card-title">{activity.title}</span>
-                    <span className={activityStatusBadgeClassName(activity.status)}>
-                      {translateStatus(t, "common", "activityStatus", activity.status)}
+                    <span className="card-header-badges">
+                      <span className={activityStatusBadgeClassName(activity.status)}>
+                        {translateStatus(t, "common", "activityStatus", activity.status)}
+                      </span>
+                      {activity.category && (
+                        <span className="status-badge status-badge--muted">
+                          {translateStatus(t, "activities", "category", activity.category)}
+                        </span>
+                      )}
                     </span>
                   </div>
                   {activity.description && <p className="card-description">{activity.description}</p>}
@@ -790,6 +850,25 @@ export function ProjectDetailPage() {
                             setActivityEditForm({ ...activityEditForm, scheduledDate: event.target.value })
                           }
                         />
+                      </label>
+                      <label>
+                        {t("categoryLabel", { ns: "activities" })}
+                        <select
+                          value={activityEditForm.category}
+                          onChange={(event) =>
+                            setActivityEditForm({
+                              ...activityEditForm,
+                              category: event.target.value as ActivityCategory | "",
+                            })
+                          }
+                        >
+                          <option value="">{t("categoryNone", { ns: "activities" })}</option>
+                          {ACTIVITY_CATEGORIES.map((value) => (
+                            <option key={value} value={value}>
+                              {translateStatus(t, "activities", "category", value)}
+                            </option>
+                          ))}
+                        </select>
                       </label>
                       <label>
                         {t("referenceImageLabel", { ns: "activities" })}

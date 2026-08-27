@@ -262,8 +262,15 @@ export function MyActivityCard({ activity, onActivityUpdated }: MyActivityCardPr
 
       <div className="card-header">
         <span className="card-title">{activity.title}</span>
-        <span className={activityStatusBadgeClassName(activity.status)}>
-          {translateStatus(t, "common", "activityStatus", activity.status)}
+        <span className="card-header-badges">
+          <span className={activityStatusBadgeClassName(activity.status)}>
+            {translateStatus(t, "common", "activityStatus", activity.status)}
+          </span>
+          {activity.category && (
+            <span className="status-badge status-badge--muted">
+              {translateStatus(t, "activities", "category", activity.category)}
+            </span>
+          )}
         </span>
       </div>
 

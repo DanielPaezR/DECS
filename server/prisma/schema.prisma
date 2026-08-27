@@ -77,6 +77,21 @@ enum ActivityStatus {
   OMITIDA
 }
 
+// Zona de la casa a la que corresponde una actividad — opcional a proposito
+// (Activity.category es nullable, sin default): no todas las actividades
+// son de una zona especifica de una vivienda (ej. trabajo comercial, o
+// trabajo que abarca varias zonas a la vez).
+enum ActivityCategory {
+  COCINA
+  SALA
+  CUARTO_PRINCIPAL
+  CUARTO_SECUNDARIO
+  BANIO
+  EXTERIOR
+  GARAJE
+  OTRO
+}
+
 enum EvidenceStatus {
   PENDIENTE
   APROBADA
@@ -404,6 +419,10 @@ model Activity {
   referenceImagePublicId String?
   // Null = imagen (todo lo subido antes de esta migracion) o sin archivo.
   referenceMediaType     MediaType?
+
+  // Zona de la casa (ver ActivityCategory) — opcional, sin default: no toda
+  // actividad corresponde a una zona especifica de una vivienda.
+  category ActivityCategory?
 
   // Se completan solo cuando status pasa a OMITIDA (ver PATCH /skip). No se
   // limpian automaticamente si despues se reprograma (vuelve a PENDIENTE) —
