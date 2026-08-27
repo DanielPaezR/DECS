@@ -18,5 +18,6 @@
   "assignedAtLabel": "Asignada el",
   "returnedAtLabel": "Devuelta el",
   "returnButton": "Marcar devuelta",
-  "returning": "Guardando..."
+  "returning": "Guardando...",
+  "pendingTransferBadge": "Transferencia pendiente a {{name}}"
 }

@@ -4,16 +4,23 @@ import { useTranslation } from "react-i18next";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { PageHeader } from "../components/PageHeader";
+import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
 import { TOOL_INCIDENT_TYPES } from "../types/inventory";
-import type { ToolAssignment, ToolIncidentType } from "../types/inventory";
+import type { ToolAssignment, ToolIncidentType, ToolTransferRequest } from "../types/inventory";
+import type { User } from "../types/auth";
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
 
+function formatDateTime(iso: string): string {
+  return new Date(iso).toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
 export function MyToolsPage() {
   const { t } = useTranslation(["myTools", "common"]);
+  const { user } = useAuth();
 
   const [assignments, setAssignments] = useState<ToolAssignment[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -25,6 +32,16 @@ export function MyToolsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [reportedIds, setReportedIds] = useState<Set<string>>(new Set());
+
+  const [workers, setWorkers] = useState<User[]>([]);
+  const [transferringId, setTransferringId] = useState<string | null>(null);
+  const [transferToUserId, setTransferToUserId] = useState("");
+  const [isTransferSubmitting, setIsTransferSubmitting] = useState(false);
+  const [transferSubmitError, setTransferSubmitError] = useState<string | null>(null);
+
+  const [transferRequests, setTransferRequests] = useState<ToolTransferRequest[] | null>(null);
+  const [resolvingRequestId, setResolvingRequestId] = useState<string | null>(null);
+  const [resolveError, setResolveError] = useState<string | null>(null);
 
   async function loadAssignments() {
     setIsLoading(true);
@@ -39,16 +56,78 @@ export function MyToolsPage() {
     }
   }
 
+  async function loadTransferRequests() {
+    try {
+      const response = await apiClient.get<{ requests: ToolTransferRequest[] }>("/tool-assignments/transfer-requests/mine");
+      setTransferRequests(response.data.requests);
+    } catch {
+      // Sin bloque de error dedicado: si falla, la seccion simplemente no
+      // muestra nada, el error real (si lo hay) ya se ve via loadError.
+    }
+  }
+
+  async function loadWorkers() {
+    try {
+      const response = await apiClient.get<{ users: User[] }>("/auth/users");
+      setWorkers(response.data.users.filter((w) => w.role === "TRABAJADOR_CAMPO" && w.isActive && w.id !== user?.id));
+    } catch {
+      // El select de destino queda vacio; no bloquea el resto de la pagina.
+    }
+  }
+
   useEffect(() => {
     void loadAssignments();
+    void loadTransferRequests();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    void loadWorkers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   function openReportForm(assignmentId: string) {
     setReportingId(assignmentId);
     setIncidentType("DANIO");
     setDescription("");
     setSubmitError(null);
+  }
+
+  function openTransferForm(assignmentId: string) {
+    setTransferringId(assignmentId);
+    setTransferToUserId("");
+    setTransferSubmitError(null);
+  }
+
+  async function handleTransferSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!transferringId) {
+      return;
+    }
+    setTransferSubmitError(null);
+    setIsTransferSubmitting(true);
+    try {
+      await apiClient.post(`/tool-assignments/${transferringId}/transfer-requests`, { toUserId: transferToUserId });
+      setTransferringId(null);
+      await Promise.all([loadAssignments(), loadTransferRequests()]);
+    } catch (error) {
+      setTransferSubmitError(translateApiError(t, error));
+    } finally {
+      setIsTransferSubmitting(false);
+    }
+  }
+
+  async function handleResolveTransfer(requestId: string, approved: boolean) {
+    setResolveError(null);
+    setResolvingRequestId(requestId);
+    try {
+      await apiClient.patch(`/tool-assignments/transfer-requests/${requestId}/resolve`, { approved });
+      await Promise.all([loadAssignments(), loadTransferRequests()]);
+    } catch (error) {
+      setResolveError(translateApiError(t, error));
+    } finally {
+      setResolvingRequestId(null);
+    }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -106,11 +185,58 @@ export function MyToolsPage() {
                   <p className="card-description">{t("reportSent", { ns: "myTools" })}</p>
                 )}
 
+                {assignment.pendingTransferRequest && (
+                  <p className="card-description">
+                    {t("transferPending", { ns: "myTools", name: assignment.pendingTransferRequest.toUser.name })}
+                  </p>
+                )}
+
                 <div className="card-actions">
                   <button type="button" onClick={() => openReportForm(assignment.id)}>
                     {t("reportButton", { ns: "myTools" })}
                   </button>
+                  {!assignment.pendingTransferRequest && (
+                    <button type="button" onClick={() => openTransferForm(assignment.id)}>
+                      {t("transferButton", { ns: "myTools" })}
+                    </button>
+                  )}
                 </div>
+
+                {transferringId === assignment.id && (
+                  <form className="inline-form" onSubmit={(event) => void handleTransferSubmit(event)}>
+                    <h2>{t("transferFormTitle", { ns: "myTools" })}</h2>
+                    <label>
+                      {t("transferToLabel", { ns: "myTools" })}
+                      <select
+                        value={transferToUserId}
+                        onChange={(event) => setTransferToUserId(event.target.value)}
+                        required
+                      >
+                        <option value="">{t("transferToPlaceholder", { ns: "myTools" })}</option>
+                        {workers.map((worker) => (
+                          <option key={worker.id} value={worker.id}>
+                            {worker.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {transferSubmitError && (
+                      <p className="form-error" role="alert">
+                        {transferSubmitError}
+                      </p>
+                    )}
+                    <div className="form-actions">
+                      <button type="submit" disabled={isTransferSubmitting}>
+                        {isTransferSubmitting
+                          ? t("transferSubmitting", { ns: "myTools" })
+                          : t("transferSubmit", { ns: "myTools" })}
+                      </button>
+                      <button type="button" onClick={() => setTransferringId(null)}>
+                        {t("actions.cancel", { ns: "common" })}
+                      </button>
+                    </div>
+                  </form>
+                )}
 
                 {reportingId === assignment.id && (
                   <form className="inline-form" onSubmit={(event) => void handleSubmit(event)}>
@@ -153,6 +279,61 @@ export function MyToolsPage() {
             ))}
           </ul>
         ))}
+
+      {transferRequests && transferRequests.length > 0 && (
+        <section className="my-tools-transfer-requests">
+          <h2>{t("transferRequestsTitle", { ns: "myTools" })}</h2>
+
+          {resolveError && (
+            <p className="form-error" role="alert">
+              {resolveError}
+            </p>
+          )}
+
+          <ul className="card-list">
+            {transferRequests.map((request) => {
+              const isReceived = request.toUserId === user?.id;
+              return (
+                <li key={request.id} className="card">
+                  <div className="card-header">
+                    <span className="card-title">{request.toolAssignment.item.name}</span>
+                    <span className="status-badge">
+                      {translateStatus(t, "myTools", "transferStatus", request.status)}
+                    </span>
+                  </div>
+                  <span className="card-meta">
+                    {isReceived
+                      ? t("transferFromLabel", { ns: "myTools", name: request.fromUser.name })
+                      : t("transferToSummaryLabel", { ns: "myTools", name: request.toUser.name })}
+                  </span>
+                  <span className="card-meta">
+                    {t("transferRequestedAtLabel", { ns: "myTools" })}: {formatDateTime(request.requestedAt)}
+                  </span>
+
+                  {isReceived && request.status === "PENDIENTE" && (
+                    <div className="card-actions">
+                      <button
+                        type="button"
+                        onClick={() => void handleResolveTransfer(request.id, true)}
+                        disabled={resolvingRequestId === request.id}
+                      >
+                        {t("transferApprove", { ns: "myTools" })}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleResolveTransfer(request.id, false)}
+                        disabled={resolvingRequestId === request.id}
+                      >
+                        {t("transferReject", { ns: "myTools" })}
+                      </button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

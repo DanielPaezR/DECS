@@ -42,6 +42,12 @@ enum MaterialRequestStatus {
   ENTREGADA
 }
 
+enum ToolTransferStatus {
+  PENDIENTE
+  APROBADA
+  RECHAZADA
+}
+
 enum ToolIncidentType {
   DANIO
   PERDIDA
@@ -300,6 +306,8 @@ model User {
   materialRequests          MaterialRequest[]        @relation("MaterialRequestRequestedBy")
   resolvedMaterialRequests  MaterialRequest[]        @relation("MaterialRequestResolvedBy")
   toolIncidentReports       ToolIncidentReport[]     @relation("ToolIncidentReportedBy")
+  toolTransferRequestsFrom  ToolTransferRequest[]    @relation("ToolTransferRequestFromUser")
+  toolTransferRequestsTo    ToolTransferRequest[]    @relation("ToolTransferRequestToUser")
   agendaEvents              AgendaEvent[]            @relation("AgendaEventCreatedBy")
   agendaEventParticipations AgendaEventParticipant[] @relation("AgendaEventParticipantUser")
 
@@ -905,7 +913,8 @@ model ToolAssignment {
   // foto del momento de la entrega, no el estado actual.
   condition String?
 
-  incidentReports ToolIncidentReport[]
+  incidentReports  ToolIncidentReport[]
+  transferRequests ToolTransferRequest[]
 
   @@index([itemId])
   @@index([userId])
@@ -972,6 +981,37 @@ model ToolIncidentReport {
 
   @@index([toolAssignmentId])
   @@map("tool_incident_reports")
+}
+
+// Solicitud del trabajador que tiene una herramienta a cargo para
+// transferirsela a otro — no es efectiva hasta que quien la recibe la
+// aprueba (ver tool-assignments.service.ts::resolveToolTransferRequest).
+// Al aprobarse, cierra el ToolAssignment original (returnedAt) y crea uno
+// nuevo para el receptor, igual que una devolucion+asignacion normal pero
+// en una sola operacion atomica.
+model ToolTransferRequest {
+  id String @id @default(cuid())
+
+  toolAssignmentId String
+  toolAssignment   ToolAssignment @relation(fields: [toolAssignmentId], references: [id], onDelete: Cascade)
+
+  fromUserId String
+  fromUser   User   @relation("ToolTransferRequestFromUser", fields: [fromUserId], references: [id])
+
+  toUserId String
+  toUser   User   @relation("ToolTransferRequestToUser", fields: [toUserId], references: [id])
+
+  status ToolTransferStatus @default(PENDIENTE)
+
+  requestedAt    DateTime  @default(now())
+  resolvedAt     DateTime?
+  resolutionNote String?
+
+  @@index([toolAssignmentId])
+  @@index([fromUserId])
+  @@index([toUserId])
+  @@index([status])
+  @@map("tool_transfer_requests")
 }
 
 // Flota de la empresa (Fase 3, Modulo 3.3) — mismo patron de acceso que

@@ -26,3 +26,13 @@ toolAssignmentsRouter.patch(
   authorize(...INVENTORY_ROLES),
   toolAssignmentsController.returnAssignment,
 );
+
+// Transferencia entre trabajadores: sin authorize a nivel de ruta, el
+// service decide (quien tiene la herramienta a cargo puede pedirla, solo
+// quien la recibe puede resolverla) — mismo criterio que /mine arriba.
+toolAssignmentsRouter.post(
+  "/:assignmentId/transfer-requests",
+  toolAssignmentsController.requestTransfer,
+);
+toolAssignmentsRouter.get("/transfer-requests/mine", toolAssignmentsController.listMyTransferRequests);
+toolAssignmentsRouter.patch("/transfer-requests/:id/resolve", toolAssignmentsController.resolveTransfer);

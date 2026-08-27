@@ -18,5 +18,16 @@ export const createToolAssignmentSchema = z.object({
   condition: z.string().trim().optional(),
 });
 
+export const createToolTransferRequestSchema = z.object({
+  toUserId: z.string().min(1),
+});
+
+export const resolveToolTransferRequestSchema = z.object({
+  approved: z.boolean(),
+  note: z.string().trim().optional(),
+});
+
 export type ListToolAssignmentsQuery = z.infer<typeof listToolAssignmentsQuerySchema>;
 export type CreateToolAssignmentInput = z.infer<typeof createToolAssignmentSchema>;
+export type CreateToolTransferRequestInput = z.infer<typeof createToolTransferRequestSchema>;
+export type ResolveToolTransferRequestInput = z.infer<typeof resolveToolTransferRequestSchema>;

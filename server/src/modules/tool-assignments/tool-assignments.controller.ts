@@ -1,7 +1,12 @@
 import type { Request, Response } from "express";
 import { asyncHandler } from "../../utils/asyncHandler";
 import * as toolAssignmentsService from "./tool-assignments.service";
-import { createToolAssignmentSchema, listToolAssignmentsQuerySchema } from "./tool-assignments.validators";
+import {
+  createToolAssignmentSchema,
+  createToolTransferRequestSchema,
+  listToolAssignmentsQuerySchema,
+  resolveToolTransferRequestSchema,
+} from "./tool-assignments.validators";
 
 export const list = asyncHandler(async (req: Request, res: Response) => {
   const filters = listToolAssignmentsQuerySchema.parse(req.query);
@@ -23,4 +28,21 @@ export const create = asyncHandler(async (req: Request, res: Response) => {
 export const returnAssignment = asyncHandler(async (req: Request, res: Response) => {
   const assignment = await toolAssignmentsService.returnToolAssignment(req.params.assignmentId);
   res.json({ assignment });
+});
+
+export const requestTransfer = asyncHandler(async (req: Request, res: Response) => {
+  const input = createToolTransferRequestSchema.parse(req.body);
+  const request = await toolAssignmentsService.requestToolTransfer(req.user!, req.params.assignmentId, input);
+  res.status(201).json({ request });
+});
+
+export const listMyTransferRequests = asyncHandler(async (req: Request, res: Response) => {
+  const requests = await toolAssignmentsService.listMyToolTransferRequests(req.user!.id);
+  res.json({ requests });
+});
+
+export const resolveTransfer = asyncHandler(async (req: Request, res: Response) => {
+  const input = resolveToolTransferRequestSchema.parse(req.body);
+  const request = await toolAssignmentsService.resolveToolTransferRequest(req.user!, req.params.id, input);
+  res.json({ request });
 });

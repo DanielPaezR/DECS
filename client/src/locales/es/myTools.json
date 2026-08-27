@@ -8,5 +8,23 @@
   "descriptionLabel": "Descripción",
   "submit": "Enviar reporte",
   "submitting": "Enviando...",
-  "reportSent": "Reporte enviado — el Mercaderista lo va a revisar."
+  "reportSent": "Reporte enviado — el Mercaderista lo va a revisar.",
+  "transferButton": "Transferir",
+  "transferPending": "Transferencia pendiente de aprobación de {{name}}",
+  "transferFormTitle": "Transferir herramienta",
+  "transferToLabel": "Transferir a",
+  "transferToPlaceholder": "Selecciona un trabajador",
+  "transferSubmit": "Enviar solicitud",
+  "transferSubmitting": "Enviando...",
+  "transferRequestsTitle": "Solicitudes de transferencia",
+  "transferFromLabel": "De: {{name}}",
+  "transferToSummaryLabel": "Para: {{name}}",
+  "transferRequestedAtLabel": "Solicitada el",
+  "transferApprove": "Aceptar",
+  "transferReject": "Rechazar",
+  "transferStatus": {
+    "PENDIENTE": "Pendiente",
+    "APROBADA": "Aprobada",
+    "RECHAZADA": "Rechazada"
+  }
 }

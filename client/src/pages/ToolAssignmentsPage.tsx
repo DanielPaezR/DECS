@@ -215,6 +215,15 @@ export function ToolAssignmentsPage() {
                 )}
                 {assignment.condition && <p className="card-description">{assignment.condition}</p>}
 
+                {assignment.pendingTransferRequest && (
+                  <span className="status-badge status-badge--warning">
+                    {t("pendingTransferBadge", {
+                      ns: "toolAssignments",
+                      name: assignment.pendingTransferRequest.toUser.name,
+                    })}
+                  </span>
+                )}
+
                 {!assignment.returnedAt && (
                   <div className="card-actions">
                     <button

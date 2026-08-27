@@ -788,6 +788,10 @@ button {
   margin-bottom: 32px;
 }
 
+.my-tools-transfer-requests {
+  margin-top: 32px;
+}
+
 .team-hours-entries {
   display: flex;
   flex-direction: column;

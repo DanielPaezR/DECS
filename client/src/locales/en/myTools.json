@@ -8,5 +8,23 @@
   "descriptionLabel": "Description",
   "submit": "Send report",
   "submitting": "Sending...",
-  "reportSent": "Report sent — the merchandiser will review it."
+  "reportSent": "Report sent — the merchandiser will review it.",
+  "transferButton": "Transfer",
+  "transferPending": "Transfer pending approval from {{name}}",
+  "transferFormTitle": "Transfer tool",
+  "transferToLabel": "Transfer to",
+  "transferToPlaceholder": "Select a worker",
+  "transferSubmit": "Send request",
+  "transferSubmitting": "Sending...",
+  "transferRequestsTitle": "Transfer requests",
+  "transferFromLabel": "From: {{name}}",
+  "transferToSummaryLabel": "To: {{name}}",
+  "transferRequestedAtLabel": "Requested on",
+  "transferApprove": "Accept",
+  "transferReject": "Reject",
+  "transferStatus": {
+    "PENDIENTE": "Pending",
+    "APROBADA": "Approved",
+    "RECHAZADA": "Rejected"
+  }
 }

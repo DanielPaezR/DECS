@@ -18,5 +18,6 @@
   "assignedAtLabel": "Asigná dia",
   "returnedAtLabel": "Debolví dia",
   "returnButton": "Marka komo debolví",
-  "returning": "Ta warda..."
+  "returning": "Ta warda...",
+  "pendingTransferBadge": "Transferensia pendiente pa {{name}}"
 }

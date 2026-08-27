@@ -35,6 +35,16 @@ export interface MaterialRequest {
   createdAt: string;
 }
 
+export const TOOL_TRANSFER_STATUSES = ["PENDIENTE", "APROBADA", "RECHAZADA"] as const;
+export type ToolTransferStatus = (typeof TOOL_TRANSFER_STATUSES)[number];
+
+export interface PendingToolTransferRequest {
+  id: string;
+  toUserId: string;
+  toUser: { id: string; name: string };
+  requestedAt: string;
+}
+
 export interface ToolAssignment {
   id: string;
   itemId: string;
@@ -44,6 +54,25 @@ export interface ToolAssignment {
   assignedAt: string;
   returnedAt: string | null;
   condition: string | null;
+  pendingTransferRequest: PendingToolTransferRequest | null;
+}
+
+export interface ToolTransferRequest {
+  id: string;
+  toolAssignmentId: string;
+  toolAssignment: {
+    id: string;
+    returnedAt: string | null;
+    item: { id: string; name: string; unit: string; type: InventoryItemType };
+  };
+  fromUserId: string;
+  fromUser: { id: string; name: string };
+  toUserId: string;
+  toUser: { id: string; name: string };
+  status: ToolTransferStatus;
+  requestedAt: string;
+  resolvedAt: string | null;
+  resolutionNote: string | null;
 }
 
 export const TOOL_INCIDENT_TYPES = ["DANIO", "PERDIDA"] as const;
