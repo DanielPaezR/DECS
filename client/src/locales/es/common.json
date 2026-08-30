@@ -32,6 +32,18 @@
     "light": "Claro",
     "dark": "Oscuro"
   },
+  "calendar": {
+    "weekdaysShort": ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"],
+    "weekdaysLong": ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"],
+    "monthsShort": ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"],
+    "monthsLong": [
+      "enero", "febrero", "marzo", "abril", "mayo", "junio",
+      "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"
+    ],
+    "dayMonthShort": "{{day}} {{month}}",
+    "monthYear": "{{month}} {{year}}",
+    "weekdayDayMonth": "{{weekday}} {{day}} de {{month}}"
+  },
   "roles": {
     "GERENTE": "Gerente",
     "ADMINISTRADOR": "Administrador",

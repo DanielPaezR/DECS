@@ -1,5 +1,5 @@
 {
-  "title": "Agenda",
+  "title": "Activities",
   "sharedNote": "Administrator and General Manager see every event, no exceptions. A Supervisor or Field Worker only sees events they created or was added to as a participant.",
   "createButton": "New event",
   "createForDayButton": "New event on this day",
@@ -18,7 +18,10 @@
   "dayPanel": {
     "empty": "No events or scheduled activities on this day.",
     "activitiesTitle": "Activities",
-    "eventsTitle": "Events"
+    "eventsTitle": "Events",
+    "statusFilterLabel": "Status",
+    "statusFilterAll": "All",
+    "noActivitiesForStatus": "No activities match this status"
   },
   "filters": {
     "userLabel": "Worker",

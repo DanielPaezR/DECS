@@ -32,6 +32,18 @@
     "light": "Kla",
     "dark": "Skur"
   },
+  "calendar": {
+    "weekdaysShort": ["dom", "lun", "mar", "ras", "hue", "bie", "sab"],
+    "weekdaysLong": ["diadomingo", "dialuna", "diamars", "diarason", "diahuebs", "diabierna", "diasabra"],
+    "monthsShort": ["jan", "feb", "mar", "apr", "mei", "jun", "jul", "oug", "sep", "okt", "nov", "des"],
+    "monthsLong": [
+      "januari", "febrüari", "mart", "aprel", "mei", "juni",
+      "juli", "ougùstùs", "sèptèmber", "òktober", "novèmber", "desèmber"
+    ],
+    "dayMonthShort": "{{day}} {{month}}",
+    "monthYear": "{{month}} {{year}}",
+    "weekdayDayMonth": "{{weekday}} {{day}} di {{month}}"
+  },
   "roles": {
     "GERENTE": "Gerente",
     "ADMINISTRADOR": "Administradó",

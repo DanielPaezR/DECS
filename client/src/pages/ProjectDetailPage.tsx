@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
+import { ActivityCreateForm } from "../components/ActivityCreateForm";
 import { AssignWorkersPanel } from "../components/AssignWorkersPanel";
 import { ClientPicker } from "../components/ClientPicker";
 import { ConfirmDialog } from "../components/ConfirmDialog";
@@ -90,7 +91,7 @@ function activityStatusBadgeClassName(status: Activity["status"]): string {
 }
 
 export function ProjectDetailPage() {
-  const { t } = useTranslation(["projects", "activities", "clients", "common"]);
+  const { t } = useTranslation(["projects", "activities", "clients", "payments", "common"]);
   const { user } = useAuth();
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
@@ -100,18 +101,11 @@ export function ProjectDetailPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [scheduledDate, setScheduledDate] = useState("");
-  const [category, setCategory] = useState<ActivityCategory | "">("");
-  const [referenceImage, setReferenceImage] = useState<File | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Filtro de solo lectura sobre project.activities (ya cargadas completas
   // en un solo GET /projects/:id) — mismo patron que el filtro de estado de
   // ProjectsListPage, no hace falta un roundtrip nuevo al backend.
   const [categoryFilter, setCategoryFilter] = useState<ActivityCategory | "">("");
-  const [formError, setFormError] = useState<string | null>(null);
 
   const [isProjectEditOpen, setIsProjectEditOpen] = useState(false);
   const [projectEditForm, setProjectEditForm] = useState<ProjectEditFormState | null>(null);
@@ -119,6 +113,7 @@ export function ProjectDetailPage() {
   const [projectEditError, setProjectEditError] = useState<string | null>(null);
 
   const [isProjectDeleteOpen, setIsProjectDeleteOpen] = useState(false);
+  const [isPaymentFormOpen, setIsPaymentFormOpen] = useState(false);
   const [isDeletingProject, setIsDeletingProject] = useState(false);
   const [projectDeleteError, setProjectDeleteError] = useState<string | null>(null);
 
@@ -168,47 +163,6 @@ export function ProjectDetailPage() {
       ? project.activities.filter((activity) => activity.category === categoryFilter)
       : project.activities
     : [];
-
-  function handleReferenceImageChange(event: ChangeEvent<HTMLInputElement>) {
-    setReferenceImage(event.target.files?.[0] ?? null);
-  }
-
-  async function handleCreateActivity(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!projectId) {
-      return;
-    }
-    setFormError(null);
-    setIsSubmitting(true);
-    try {
-      const formData = new FormData();
-      formData.append("title", title);
-      if (description) {
-        formData.append("description", description);
-      }
-      if (scheduledDate) {
-        formData.append("scheduledDate", new Date(scheduledDate).toISOString());
-      }
-      if (category) {
-        formData.append("category", category);
-      }
-      if (referenceImage) {
-        formData.append("referenceImage", referenceImage);
-      }
-      await apiClient.post(`/projects/${projectId}/activities`, formData);
-      setTitle("");
-      setDescription("");
-      setScheduledDate("");
-      setCategory("");
-      setReferenceImage(null);
-      setIsFormOpen(false);
-      await loadProject(projectId);
-    } catch (error) {
-      setFormError(translateApiError(t, error));
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
 
   function openProjectEdit() {
     if (!project) {
@@ -367,6 +321,11 @@ export function ProjectDetailPage() {
             {canManage && (
               <button type="button" onClick={openProjectEdit}>
                 {t("actions.edit", { ns: "common" })}
+              </button>
+            )}
+            {canDeleteProject && Boolean(project.clientId) && (
+              <button type="button" onClick={() => setIsPaymentFormOpen((open) => !open)}>
+                {t("addButton", { ns: "payments" })}
               </button>
             )}
             {canDeleteProject && <ExportReportButtons type="project" id={projectId} />}
@@ -675,59 +634,15 @@ export function ProjectDetailPage() {
             </label>
           )}
 
-          {canManage && isFormOpen && (
-            <form className="inline-form" onSubmit={(event) => void handleCreateActivity(event)}>
-              <h2>{t("createFormTitle", { ns: "activities" })}</h2>
-              <label>
-                {t("titleLabel", { ns: "activities" })}
-                <input value={title} onChange={(event) => setTitle(event.target.value)} required minLength={2} />
-              </label>
-              <label>
-                {t("descriptionLabel", { ns: "activities" })}
-                <textarea value={description} onChange={(event) => setDescription(event.target.value)} />
-              </label>
-              <label>
-                {t("scheduledDateLabel", { ns: "activities" })}
-                <input
-                  type="datetime-local"
-                  value={scheduledDate}
-                  onChange={(event) => setScheduledDate(event.target.value)}
-                />
-              </label>
-              <label>
-                {t("categoryLabel", { ns: "activities" })}
-                <select value={category} onChange={(event) => setCategory(event.target.value as ActivityCategory | "")}>
-                  <option value="">{t("categoryNone", { ns: "activities" })}</option>
-                  {ACTIVITY_CATEGORIES.map((value) => (
-                    <option key={value} value={value}>
-                      {translateStatus(t, "activities", "category", value)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                {t("referenceImageLabel", { ns: "activities" })}
-                <input type="file" accept="image/*,video/*" onChange={handleReferenceImageChange} />
-              </label>
-              {referenceImage && <MediaFilePreview file={referenceImage} />}
-              {/* PENDIENTE: campo de materiales necesarios para esta actividad
-                  (items del catálogo de inventario + cantidad estimada) — depende
-                  del modulo de inventario, que se esta construyendo aparte.
-                  No implementar todavia. */}
-              {formError && (
-                <p className="form-error" role="alert">
-                  {formError}
-                </p>
-              )}
-              <div className="form-actions">
-                <button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? t("submitting", { ns: "activities" }) : t("submit", { ns: "activities" })}
-                </button>
-                <button type="button" onClick={() => setIsFormOpen(false)}>
-                  {t("actions.cancel", { ns: "common" })}
-                </button>
-              </div>
-            </form>
+          {canManage && isFormOpen && projectId && (
+            <ActivityCreateForm
+              projectId={projectId}
+              onCreated={async () => {
+                setIsFormOpen(false);
+                await loadProject(projectId);
+              }}
+              onCancel={() => setIsFormOpen(false)}
+            />
           )}
 
           {project.activities.length === 0 ? (
@@ -909,6 +824,8 @@ export function ProjectDetailPage() {
             <ProjectPaymentsSection
               projectId={projectId}
               hasClient={Boolean(project.clientId)}
+              isFormOpen={isPaymentFormOpen}
+              onFormOpenChange={setIsPaymentFormOpen}
               onClientLinked={async () => {
                 await loadProject(projectId);
               }}

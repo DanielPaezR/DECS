@@ -1,21 +1,26 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Navigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { Camera, CheckCircle2, ChevronLeft, ChevronRight, Clock, Flame, Users, X } from "lucide-react";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
+import { ActivityCreateForm } from "../components/ActivityCreateForm";
 import { AgendaActivityCard } from "../components/AgendaActivityCard";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { FilterBar } from "../components/FilterBar";
 import { MyActivityCard } from "../components/MyActivityCard";
 import { PageHeader } from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
+import { translateStatus } from "../i18n/statusLabel";
+import { monthLong, monthShort, weekdayLong, weekdayShort } from "../i18n/calendarLabels";
 import { isManagerRole, isTopManagerRole } from "../types/auth";
 import type { User } from "../types/auth";
 import { AGENDA_EVENT_TYPES } from "../types/agenda";
 import type { AgendaEvent, AgendaEventType } from "../types/agenda";
-import type { Activity } from "../types/activity";
+import { ACTIVITY_STATUSES } from "../types/activity";
+import type { Activity, ActivityStatus } from "../types/activity";
+import type { Feature } from "../types/permissions";
 
 type Period = "week" | "month";
 
@@ -101,8 +106,15 @@ type AgendaEntry =
   | { kind: "activity"; sortAt: Date; activity: Activity };
 
 export function AgendaPage() {
-  const { t } = useTranslation(["agenda", "activities", "common"]);
-  const { user } = useAuth();
+  const { t } = useTranslation(["agenda", "activities", "reports", "common"]);
+  const { user, permissions } = useAuth();
+  const navigate = useNavigate();
+
+  // Mismo criterio que Layout.tsx: null (todavia no cargo) no oculta nada,
+  // para no parpadear ni esconder el link por un error de red pasajero.
+  function hasFeature(feature: Feature): boolean {
+    return permissions === null || permissions[feature];
+  }
 
   const canManageAgenda = Boolean(user && isManagerRole(user.role));
   const canViewAgenda = Boolean(user && (isManagerRole(user.role) || user.role === "TRABAJADOR_CAMPO"));
@@ -137,12 +149,18 @@ export function AgendaPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  const [isActivityFormOpen, setIsActivityFormOpen] = useState(false);
+
+  // Filtro de estado sobre las actividades del dia seleccionado — solo de
+  // lectura sobre lo ya cargado, se resetea cada vez que se elige otro dia.
+  const [dayActivityStatusFilter, setDayActivityStatusFilter] = useState<ActivityStatus | "">("");
+
   const [eventToDelete, setEventToDelete] = useState<AgendaEvent | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const gridDays = period === "week" ? getWeekDays(refDate) : getMonthGridDays(refDate);
-  const weekdayLabels = gridDays.slice(0, 7).map((day) => day.toLocaleDateString(undefined, { weekday: "short" }));
+  const weekdayLabels = gridDays.slice(0, 7).map((day) => weekdayShort(t, day));
   const from = gridDays[0];
   const lastGridDay = gridDays[gridDays.length - 1];
   const to = new Date(lastGridDay.getFullYear(), lastGridDay.getMonth(), lastGridDay.getDate(), 23, 59, 59, 999);
@@ -249,9 +267,12 @@ export function AgendaPage() {
   const selectedDayEvents = selectedDayEntries
     .filter((entry): entry is Extract<AgendaEntry, { kind: "event" }> => entry.kind === "event")
     .map((entry) => entry.event);
-  const selectedDayActivities = selectedDayEntries
+  const selectedDayActivitiesAll = selectedDayEntries
     .filter((entry): entry is Extract<AgendaEntry, { kind: "activity" }> => entry.kind === "activity")
     .map((entry) => entry.activity);
+  const selectedDayActivities = dayActivityStatusFilter
+    ? selectedDayActivitiesAll.filter((activity) => activity.status === dayActivityStatusFilter)
+    : selectedDayActivitiesAll;
 
   // Agrupa las actividades del dia por proyecto — mas facil de leer cuando
   // hay varias, y da contexto aunque haya una sola.
@@ -292,6 +313,11 @@ export function AgendaPage() {
   function changePeriod(next: Period) {
     setSelectedDay(null);
     setPeriod(next);
+  }
+
+  function selectDay(day: Date) {
+    setDayActivityStatusFilter("");
+    setSelectedDay(day);
   }
 
   function canEditEvent(event: AgendaEvent): boolean {
@@ -401,6 +427,16 @@ export function AgendaPage() {
             {t("createButton", { ns: "agenda" })}
           </button>
         )}
+        {canManageAgenda && (
+          <button type="button" onClick={() => setIsActivityFormOpen(true)}>
+            {t("createButton", { ns: "activities" })}
+          </button>
+        )}
+        {isTopManagerRole(user.role) && hasFeature("REPORTES") && (
+          <button type="button" onClick={() => navigate("/reports/activities")}>
+            {t("activitiesReport.title", { ns: "reports" })}
+          </button>
+        )}
       </PageHeader>
 
       <p className="agenda-shared-note">{t("sharedNote", { ns: "agenda" })}</p>
@@ -486,8 +522,8 @@ export function AgendaPage() {
 
         <span className="agenda-range-label">
           {period === "week"
-            ? `${gridDays[0].toLocaleDateString(undefined, { day: "numeric", month: "short" })} – ${gridDays[6].toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`
-            : refDate.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
+            ? `${t("calendar.dayMonthShort", { ns: "common", day: gridDays[0].getDate(), month: monthShort(t, gridDays[0]) })} – ${t("calendar.dayMonthShort", { ns: "common", day: gridDays[6].getDate(), month: monthShort(t, gridDays[6]) })}, ${gridDays[6].getFullYear()}`
+            : t("calendar.monthYear", { ns: "common", month: monthLong(t, refDate), year: refDate.getFullYear() })}
         </span>
       </div>
 
@@ -552,7 +588,7 @@ export function AgendaPage() {
                 .join(" ");
 
               return (
-                <button type="button" key={key} className={classNames} onClick={() => setSelectedDay(day)}>
+                <button type="button" key={key} className={classNames} onClick={() => selectDay(day)}>
                   <span className="agenda-calendar-day-number">{day.getDate()}</span>
                   {dayEntries.length > 0 && <span className="agenda-calendar-day-count">{dayEntries.length}</span>}
                 </button>
@@ -563,37 +599,55 @@ export function AgendaPage() {
       )}
 
       {selectedDay && (
-        <div className="modal-overlay" role="presentation" onClick={() => setSelectedDay(null)}>
-          <div
-            className="modal-panel agenda-day-panel"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="agenda-day-panel-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="agenda-day-panel-header">
-              <h2 id="agenda-day-panel-title">
-                {selectedDay.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}
-              </h2>
-              <button type="button" onClick={() => setSelectedDay(null)} aria-label={t("actions.close", { ns: "common" })}>
-                <X size={20} aria-hidden="true" />
-              </button>
-            </div>
+        <section className="agenda-day-panel" aria-labelledby="agenda-day-panel-title">
+          <div className="agenda-day-panel-header">
+            <h2 id="agenda-day-panel-title">
+              {t("calendar.weekdayDayMonth", {
+                ns: "common",
+                weekday: weekdayLong(t, selectedDay),
+                day: selectedDay.getDate(),
+                month: monthLong(t, selectedDay),
+              })}
+            </h2>
+            <button type="button" onClick={() => setSelectedDay(null)} aria-label={t("actions.close", { ns: "common" })}>
+              <X size={20} aria-hidden="true" />
+            </button>
+          </div>
 
-            {canManageAgenda && (
-              <button type="button" className="agenda-day-panel-create" onClick={() => openCreateForm(selectedDay)}>
-                {t("createForDayButton", { ns: "agenda" })}
-              </button>
-            )}
+          {canManageAgenda && (
+            <button type="button" className="agenda-day-panel-create" onClick={() => openCreateForm(selectedDay)}>
+              {t("createForDayButton", { ns: "agenda" })}
+            </button>
+          )}
 
-            {selectedDayEvents.length === 0 && selectedDayActivities.length === 0 ? (
-              <p>{t("dayPanel.empty", { ns: "agenda" })}</p>
-            ) : (
-              <>
-                {selectedDayActivities.length > 0 && (
-                  <section className="agenda-day-section">
+          {selectedDayEvents.length === 0 && selectedDayActivitiesAll.length === 0 ? (
+            <p>{t("dayPanel.empty", { ns: "agenda" })}</p>
+          ) : (
+            <>
+              {selectedDayActivitiesAll.length > 0 && (
+                <section className="agenda-day-section">
+                  <div className="agenda-day-section-header">
                     <h3 className="agenda-day-section-title">{t("dayPanel.activitiesTitle", { ns: "agenda" })}</h3>
-                    {activityGroupsByProject.map((group) => (
+                    <label className="agenda-day-status-filter">
+                      {t("dayPanel.statusFilterLabel", { ns: "agenda" })}
+                      <select
+                        value={dayActivityStatusFilter}
+                        onChange={(event) => setDayActivityStatusFilter(event.target.value as ActivityStatus | "")}
+                      >
+                        <option value="">{t("dayPanel.statusFilterAll", { ns: "agenda" })}</option>
+                        {ACTIVITY_STATUSES.map((status) => (
+                          <option key={status} value={status}>
+                            {translateStatus(t, "common", "activityStatus", status)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+
+                  {selectedDayActivities.length === 0 ? (
+                    <p>{t("dayPanel.noActivitiesForStatus", { ns: "agenda" })}</p>
+                  ) : (
+                    activityGroupsByProject.map((group) => (
                       <div key={group.project.id} className="agenda-project-group">
                         <h4 className="agenda-project-group-title">{group.project.name}</h4>
                         <ul className="card-list">
@@ -610,83 +664,97 @@ export function AgendaPage() {
                           )}
                         </ul>
                       </div>
-                    ))}
-                  </section>
-                )}
+                    ))
+                  )}
+                </section>
+              )}
 
-                {selectedDayEvents.length > 0 && (
-                  <section className="agenda-day-section">
-                    <h3 className="agenda-day-section-title">{t("dayPanel.eventsTitle", { ns: "agenda" })}</h3>
-                    <ul className="card-list">
-                      {selectedDayEvents.map((event) => (
-                        <li key={event.id} className="card agenda-entry-card">
-                          <div className="card-header">
-                            <span className="card-title">
-                              <Users size={16} aria-hidden="true" className="agenda-entry-icon" />
-                              {event.title}
-                            </span>
-                            <span className={`agenda-type-badge agenda-type-badge--${event.type}`}>
-                              {t(`type.${event.type}`, { ns: "agenda" })}
-                            </span>
-                          </div>
-                          <span className="card-meta">
-                            {new Date(event.startAt).toLocaleTimeString(undefined, {
+              {selectedDayEvents.length > 0 && (
+                <section className="agenda-day-section">
+                  <h3 className="agenda-day-section-title">{t("dayPanel.eventsTitle", { ns: "agenda" })}</h3>
+                  <ul className="card-list">
+                    {selectedDayEvents.map((event) => (
+                      <li key={event.id} className="card agenda-entry-card">
+                        <div className="card-header">
+                          <span className="card-title">
+                            <Users size={16} aria-hidden="true" className="agenda-entry-icon" />
+                            {event.title}
+                          </span>
+                          <span className={`agenda-type-badge agenda-type-badge--${event.type}`}>
+                            {t(`type.${event.type}`, { ns: "agenda" })}
+                          </span>
+                        </div>
+                        <span className="card-meta">
+                          {new Date(event.startAt).toLocaleTimeString(undefined, {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                          {event.endAt &&
+                            ` – ${new Date(event.endAt).toLocaleTimeString(undefined, {
                               hour: "2-digit",
                               minute: "2-digit",
-                            })}
-                            {event.endAt &&
-                              ` – ${new Date(event.endAt).toLocaleTimeString(undefined, {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })}`}
-                          </span>
-                          <span className="card-meta">
-                            {t("createdByLabel", { ns: "agenda" })}: {event.createdBy.name}
-                          </span>
-                          {event.description && <p className="card-description">{event.description}</p>}
+                            })}`}
+                        </span>
+                        <span className="card-meta">
+                          {t("createdByLabel", { ns: "agenda" })}: {event.createdBy.name}
+                        </span>
+                        {event.description && <p className="card-description">{event.description}</p>}
 
-                          {event.participants.length > 0 && (
-                            <div className="agenda-participant-list">
-                              {event.participants.map((participant) =>
-                                participant.photoUrl ? (
-                                  <img
-                                    key={participant.id}
-                                    src={participant.photoUrl}
-                                    alt={participant.name}
-                                    title={participant.name}
-                                    className="agenda-participant-avatar"
-                                  />
-                                ) : (
-                                  <span
-                                    key={participant.id}
-                                    title={participant.name}
-                                    className="agenda-participant-avatar agenda-participant-avatar--placeholder"
-                                  >
-                                    {participant.name.charAt(0).toUpperCase()}
-                                  </span>
-                                ),
-                              )}
-                            </div>
-                          )}
+                        {event.participants.length > 0 && (
+                          <div className="agenda-participant-list">
+                            {event.participants.map((participant) =>
+                              participant.photoUrl ? (
+                                <img
+                                  key={participant.id}
+                                  src={participant.photoUrl}
+                                  alt={participant.name}
+                                  title={participant.name}
+                                  className="agenda-participant-avatar"
+                                />
+                              ) : (
+                                <span
+                                  key={participant.id}
+                                  title={participant.name}
+                                  className="agenda-participant-avatar agenda-participant-avatar--placeholder"
+                                >
+                                  {participant.name.charAt(0).toUpperCase()}
+                                </span>
+                              ),
+                            )}
+                          </div>
+                        )}
 
-                          {canEditEvent(event) && (
-                            <div className="card-actions">
-                              <button type="button" onClick={() => openEditForm(event)}>
-                                {t("actions.edit", { ns: "common" })}
-                              </button>
-                              <button type="button" className="danger-button" onClick={() => confirmDelete(event)}>
-                                {t("actions.delete", { ns: "common" })}
-                              </button>
-                            </div>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                )}
-              </>
-            )}
-          </div>
+                        {canEditEvent(event) && (
+                          <div className="card-actions">
+                            <button type="button" onClick={() => openEditForm(event)}>
+                              {t("actions.edit", { ns: "common" })}
+                            </button>
+                            <button type="button" className="danger-button" onClick={() => confirmDelete(event)}>
+                              {t("actions.delete", { ns: "common" })}
+                            </button>
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </>
+          )}
+        </section>
+      )}
+
+      {isActivityFormOpen && (
+        <div className="modal-overlay" role="presentation" onClick={() => setIsActivityFormOpen(false)}>
+          <ActivityCreateForm
+            className="modal-panel agenda-form-panel inline-form"
+            initialScheduledDate={toLocalInputValue(selectedDay ?? new Date())}
+            onCreated={async () => {
+              setIsActivityFormOpen(false);
+              await loadAgenda();
+            }}
+            onCancel={() => setIsActivityFormOpen(false)}
+          />
         </div>
       )}
 

@@ -1,5 +1,5 @@
 {
-  "title": "Agenda",
+  "title": "Actividades",
   "sharedNote": "Administrador y Gerente ven todos los eventos, sin excepción. Un Supervisor o Trabajador solo ve los eventos que creó o en los que fue agregado como participante.",
   "createButton": "Nuevo evento",
   "createForDayButton": "Nuevo evento este día",
@@ -18,7 +18,10 @@
   "dayPanel": {
     "empty": "No hay eventos ni actividades programadas este día.",
     "activitiesTitle": "Actividades",
-    "eventsTitle": "Eventos"
+    "eventsTitle": "Eventos",
+    "statusFilterLabel": "Estado",
+    "statusFilterAll": "Todos",
+    "noActivitiesForStatus": "Ninguna actividad coincide con este estado"
   },
   "filters": {
     "userLabel": "Trabajador",

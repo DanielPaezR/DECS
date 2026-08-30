@@ -5,7 +5,14 @@ export const createActivitySchema = z.object({
   title: z.string().min(2),
   description: z.string().optional(),
   scheduledDate: z.coerce.date().optional(),
-  assignedUserIds: z.array(z.string()).optional(),
+  // El body viene de multipart/form-data (mediaUpload): con un solo
+  // assignedUserIds, multer/append-field entrega un string suelto en vez de
+  // un array de un elemento — el preprocess normaliza ambos casos antes de
+  // validar como array.
+  assignedUserIds: z.preprocess(
+    (value) => (typeof value === "string" ? [value] : value),
+    z.array(z.string()).optional(),
+  ),
   // Zona de la casa — opcional, no toda actividad es de una zona especifica.
   category: z.nativeEnum(ActivityCategory).optional(),
 });
