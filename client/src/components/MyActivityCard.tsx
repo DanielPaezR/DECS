@@ -180,14 +180,16 @@ export function MyActivityCard({ activity, onActivityUpdated }: MyActivityCardPr
       setUploadError(t("errors.api.IMAGE_REQUIRED", { ns: "common" }));
       return;
     }
+    if (!uploadDescription.trim()) {
+      setUploadError(t("mine.descriptionRequired", { ns: "activities" }));
+      return;
+    }
 
     setIsUploading(true);
     try {
       const formData = new FormData();
       formData.append("image", selectedFile);
-      if (uploadDescription) {
-        formData.append("description", uploadDescription);
-      }
+      formData.append("description", uploadDescription);
       await apiClient.post(`/activities/${activity.id}/evidences`, formData);
 
       setSelectedFile(null);
@@ -414,6 +416,8 @@ export function MyActivityCard({ activity, onActivityUpdated }: MyActivityCardPr
               value={uploadDescription}
               onChange={(event) => setUploadDescription(event.target.value)}
               maxLength={500}
+              required
+              minLength={1}
             />
           </label>
           {uploadError && (

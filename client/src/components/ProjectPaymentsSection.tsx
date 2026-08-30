@@ -25,10 +25,21 @@ function todayDateInputValue(): string {
 interface ProjectPaymentsSectionProps {
   projectId: string;
   hasClient: boolean;
+  // El botón "Registrar pago" vive en el header de acciones del proyecto
+  // (ver ProjectDetailPage), junto a Editar/Exportar — el estado del
+  // formulario se controla desde ahí en vez de manejarse local a la sección.
+  isFormOpen: boolean;
+  onFormOpenChange: (open: boolean) => void;
   onClientLinked: () => Promise<void>;
 }
 
-export function ProjectPaymentsSection({ projectId, hasClient, onClientLinked }: ProjectPaymentsSectionProps) {
+export function ProjectPaymentsSection({
+  projectId,
+  hasClient,
+  isFormOpen,
+  onFormOpenChange,
+  onClientLinked,
+}: ProjectPaymentsSectionProps) {
   const { t } = useTranslation(["payments", "common"]);
   const { user } = useAuth();
 
@@ -37,7 +48,6 @@ export function ProjectPaymentsSection({ projectId, hasClient, onClientLinked }:
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [isFormOpen, setIsFormOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const [paymentDate, setPaymentDate] = useState(todayDateInputValue());
   const [method, setMethod] = useState<string>("EFECTIVO");
@@ -94,7 +104,7 @@ export function ProjectPaymentsSection({ projectId, hasClient, onClientLinked }:
         notes: notes || undefined,
       });
       resetForm();
-      setIsFormOpen(false);
+      onFormOpenChange(false);
       await loadPayments();
     } catch (error) {
       setFormError(translateApiError(t, error));
@@ -140,11 +150,6 @@ export function ProjectPaymentsSection({ projectId, hasClient, onClientLinked }:
     <section className="project-payments-section">
       <div className="page-header">
         <h2 className="section-label">{t("sectionTitle", { ns: "payments" })}</h2>
-        {hasClient && user && isTopManagerRole(user.role) && (
-          <button type="button" onClick={() => setIsFormOpen((open) => !open)}>
-            {t("addButton", { ns: "payments" })}
-          </button>
-        )}
       </div>
 
       {!isLoading && !loadError && (
@@ -223,7 +228,7 @@ export function ProjectPaymentsSection({ projectId, hasClient, onClientLinked }:
             <button type="submit" disabled={isSubmitting}>
               {isSubmitting ? t("addSubmitting", { ns: "payments" }) : t("addSubmit", { ns: "payments" })}
             </button>
-            <button type="button" onClick={() => setIsFormOpen(false)}>
+            <button type="button" onClick={() => onFormOpenChange(false)}>
               {t("actions.cancel", { ns: "common" })}
             </button>
           </div>

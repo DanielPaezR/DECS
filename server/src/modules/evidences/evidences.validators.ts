@@ -2,7 +2,7 @@ import { z } from "zod";
 import { EvidenceStatus } from "@prisma/client";
 
 export const uploadEvidenceSchema = z.object({
-  description: z.string().max(500).optional(),
+  description: z.string().trim().min(1, "La descripción es obligatoria").max(500),
 });
 
 export const reviewEvidenceSchema = z.object({
