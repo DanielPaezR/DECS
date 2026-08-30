@@ -58,6 +58,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!cancelled) {
           setUser(me.data.user);
           void i18n.changeLanguage(me.data.user.locale.toLowerCase());
+          // Cubre sesiones largas (token silenciosamente refrescado sin un
+          // login explicito de por medio) — sin esto, un usuario que nunca
+          // vuelve a loguearse a mano jamas (re)suscribe su push aunque su
+          // suscripcion original se haya invalidado. Ver tambien login() mas
+          // abajo, mismo llamado.
+          void subscribeToPushIfPossible();
         }
         const perms = await fetchOwnPermissions();
         if (!cancelled) {
@@ -92,11 +98,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void i18n.changeLanguage(data.user.locale.toLowerCase());
 
     // No intrusivo: no bloquea el login si el permiso se niega o el
-    // navegador no soporta push. Solo aplica a TRABAJADOR_CAMPO, que es
-    // quien necesita el recordatorio de marcado.
-    if (data.user.role === "TRABAJADOR_CAMPO") {
-      void subscribeToPushIfPossible();
-    }
+    // navegador no soporta push. Antes solo aplicaba a TRABAJADOR_CAMPO
+    // (recordatorio de marcado) — ahora se suscribe cualquier rol, porque
+    // ADMINISTRADOR/GERENTE/SUPERVISOR tambien reciben push (evidencias,
+    // actividades omitidas, chat) y antes nunca llegaban a tener una
+    // PushSubscription: esas notificaciones se resolvian en el vacio.
+    void subscribeToPushIfPossible();
 
     setPermissions(await fetchOwnPermissions());
   }

@@ -1,4 +1,4 @@
-import { Role } from "@prisma/client";
+import { ActivityStatus, Role } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
@@ -8,6 +8,7 @@ import * as paymentsService from "../payments/payments.service";
 import * as payrollService from "../payroll/payroll.service";
 import * as authService from "../auth/auth.service";
 import { getSummary } from "../time-entries/time-entries.service";
+import * as reportsService from "./reports.service";
 import {
   formatCurrencyForReport,
   formatDateForReport,
@@ -16,7 +17,7 @@ import {
   type ReportDocument,
 } from "./reportDocument";
 import { renderWorkerReportPdf, type WorkerResumeReportData } from "./workerResumePdf";
-import type { ExportReportQuery } from "./reports.validators";
+import type { ActivitiesReportQuery, ExportReportQuery } from "./reports.validators";
 
 type AuthUser = { id: string; role: Role };
 
@@ -317,6 +318,55 @@ async function buildClientReport(clientId: string): Promise<ReportDocument> {
         ]),
       },
     ],
+  };
+}
+
+const ACTIVITY_STATUS_LABELS: Record<ActivityStatus, string> = {
+  PENDIENTE: "Pendiente",
+  EN_PROGRESO: "En progreso",
+  COMPLETADA: "Completada",
+  CANCELADA: "Cancelada",
+  OMITIDA: "Omitida",
+};
+
+// Una sola seccion, columnas identicas a las visibles en
+// ActivitiesReportPage/ActivityReportRow — el pedido es exportar
+// exactamente lo que se ve en pantalla con los filtros aplicados, no un
+// dump completo de todos los campos (evidencias, categoria, etc. quedan
+// afuera del Excel a proposito, esos siguen viendose solo en la pantalla).
+async function buildActivitiesReportDocument(query: ActivitiesReportQuery): Promise<ReportDocument> {
+  const activities = await reportsService.getActivitiesReport(query);
+
+  return {
+    title: "Reporte de actividades",
+    subtitle: `${activities.length} actividad(es) con los filtros aplicados`,
+    generatedAt: new Date(),
+    summary: [{ label: "Total de actividades", value: String(activities.length) }],
+    sections: [
+      {
+        title: "Actividades",
+        columns: ["Título", "Proyecto", "Trabajador(es)", "Estado", "Descripción", "Fecha"],
+        rows: activities.map((activity) => [
+          activity.title,
+          activity.project?.name ?? "—",
+          activity.assignments.map((assignment) => assignment.user.name).join(", ") || "—",
+          ACTIVITY_STATUS_LABELS[activity.status],
+          activity.description ?? "—",
+          formatDateForReport(activity.scheduledDate),
+        ]),
+      },
+    ],
+  };
+}
+
+export async function generateActivitiesReportExport(query: ActivitiesReportQuery): Promise<GeneratedReportFile> {
+  const doc = await buildActivitiesReportDocument(query);
+  const buffer = await renderReportXlsx(doc);
+
+  return {
+    buffer,
+    filename: `${slugify(doc.title)}.xlsx`,
+    contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   };
 }
 

@@ -13,4 +13,5 @@ reportsRouter.use(authenticate, authorize(Role.ADMINISTRADOR, Role.GERENTE), req
 
 reportsRouter.get("/performance", reportsController.getPerformance);
 reportsRouter.get("/activities", reportsController.getActivities);
+reportsRouter.get("/activities/export", reportsController.exportActivities);
 reportsRouter.get("/export", reportsController.exportReport);

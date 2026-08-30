@@ -9,6 +9,7 @@ import {
 } from "../../config/storage";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
+import { sendPushToUser } from "../../utils/push";
 
 type AuthUser = { id: string; role: Role };
 
@@ -28,7 +29,7 @@ const evidenceInclude = {
 async function ensureActivityAccess(user: AuthUser, activityId: string) {
   const activity = await prisma.activity.findUnique({
     where: { id: activityId },
-    include: { assignments: true },
+    include: { assignments: true, project: { select: { name: true } } },
   });
 
   if (!activity) {
@@ -85,7 +86,7 @@ export async function uploadEvidence(
   file: Express.Multer.File,
   description?: string,
 ) {
-  await ensureActivityAccess(user, activityId);
+  const activity = await ensureActivityAccess(user, activityId);
   ensureMediaWithinSizeLimit(file);
 
   const isVideo = isVideoMimeType(file.mimetype);
@@ -94,7 +95,7 @@ export async function uploadEvidence(
     resourceType: isVideo ? "video" : "image",
   });
 
-  return prisma.evidence.create({
+  const evidence = await prisma.evidence.create({
     data: {
       activityId,
       uploadedById: user.id,
@@ -105,6 +106,34 @@ export async function uploadEvidence(
     },
     include: evidenceInclude,
   });
+
+  // Fire-and-forget, mismo criterio que emergencies.service.ts::assignWorker:
+  // subir una evidencia debe sentirse rapido para el trabajador en el
+  // campo, no esperar el push de cada manager antes de responder.
+  notifyManagersOfNewEvidence(activity.title, activity.project.name).catch((error) => {
+    console.error(`No se pudo notificar la nueva evidencia de la actividad ${activityId}:`, error);
+  });
+
+  return evidence;
+}
+
+async function notifyManagersOfNewEvidence(activityTitle: string, projectName: string) {
+  const managers = await prisma.user.findMany({
+    where: { role: { in: [Role.ADMINISTRADOR, Role.GERENTE, Role.SUPERVISOR] }, isActive: true },
+    select: { id: true },
+  });
+
+  await Promise.all(
+    managers.map((manager) =>
+      sendPushToUser(manager.id, {
+        title: "Nueva evidencia pendiente de revisión",
+        body: `${activityTitle} — ${projectName}`,
+        url: "/evidences",
+      }).catch((error) => {
+        console.error(`No se pudo notificar al usuario ${manager.id} de la nueva evidencia:`, error);
+      }),
+    ),
+  );
 }
 
 export async function reviewEvidence(
@@ -113,12 +142,15 @@ export async function reviewEvidence(
   status: EvidenceStatus,
   reviewComment?: string,
 ) {
-  const evidence = await prisma.evidence.findUnique({ where: { id: evidenceId } });
+  const evidence = await prisma.evidence.findUnique({
+    where: { id: evidenceId },
+    include: { activity: { select: { title: true } } },
+  });
   if (!evidence) {
     throw ApiError.notFound(ErrorCode.EVIDENCE_NOT_FOUND, "Evidencia no encontrada");
   }
 
-  return prisma.evidence.update({
+  const updated = await prisma.evidence.update({
     where: { id: evidenceId },
     data: {
       status,
@@ -128,6 +160,18 @@ export async function reviewEvidence(
     },
     include: evidenceInclude,
   });
+
+  // Fire-and-forget, mismo criterio que notifyManagersOfNewEvidence arriba.
+  const statusLabel = status === EvidenceStatus.APROBADA ? "aprobada" : "rechazada";
+  sendPushToUser(evidence.uploadedById, {
+    title: `Tu evidencia fue ${statusLabel}`,
+    body: reviewComment ? `"${evidence.activity.title}" — ${reviewComment}` : `"${evidence.activity.title}"`,
+    url: "/agenda",
+  }).catch((error) => {
+    console.error(`No se pudo notificar al usuario ${evidence.uploadedById} de la revision de su evidencia:`, error);
+  });
+
+  return updated;
 }
 
 /** El autor puede borrar su evidencia solo mientras siga PENDIENTE; Administrador/Gerente pueden borrar cualquiera. */

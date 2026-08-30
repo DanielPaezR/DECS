@@ -27,3 +27,14 @@ export const exportReport = asyncHandler(async (req: Request, res: Response) => 
   res.setHeader("Content-Disposition", `attachment; filename="${file.filename}"`);
   res.send(file.buffer);
 });
+
+// Excel con los mismos filtros que GET /activities, no el pipeline
+// generico de arriba (ese es por id de una sola entidad — proyecto,
+// trabajador o cliente — no por un conjunto filtrado).
+export const exportActivities = asyncHandler(async (req: Request, res: Response) => {
+  const query = activitiesReportQuerySchema.parse(req.query);
+  const file = await reportsExportService.generateActivitiesReportExport(query);
+  res.setHeader("Content-Type", file.contentType);
+  res.setHeader("Content-Disposition", `attachment; filename="${file.filename}"`);
+  res.send(file.buffer);
+});

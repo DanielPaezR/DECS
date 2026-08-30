@@ -33,11 +33,22 @@ async function blobErrorToMessage(t: TFunction, error: unknown): Promise<string>
   return translateErrorCode(t, undefined);
 }
 
+/** Crea un <a download> efimero apuntando a un blob: URL, sin pasar por el
+ * filesystem del servidor en ningun momento. */
+function triggerBlobDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
 /**
- * Descarga directa del archivo (Content-Disposition: attachment) — crea un
- * <a download> efimero apuntando a un blob: URL, sin pasar por el
- * filesystem del servidor en ningun momento. Devuelve null si la descarga
- * arrancó bien, o un mensaje de error ya traducido si falló.
+ * Descarga directa del archivo (Content-Disposition: attachment). Devuelve
+ * null si la descarga arrancó bien, o un mensaje de error ya traducido si falló.
  */
 export async function downloadReportExport(
   t: TFunction,
@@ -50,16 +61,37 @@ export async function downloadReportExport(
       params: { type, id, format },
       responseType: "blob",
     });
+    triggerBlobDownload(response.data, extractFilename(response.headers["content-disposition"], `reporte.${format}`));
+    return null;
+  } catch (error) {
+    return blobErrorToMessage(t, error);
+  }
+}
 
-    const filename = extractFilename(response.headers["content-disposition"], `reporte.${format}`);
-    const url = URL.createObjectURL(response.data);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+export interface ActivitiesReportExportFilters {
+  from?: string;
+  to?: string;
+  projectId?: string;
+  workerId?: string;
+  status?: string;
+}
+
+/**
+ * Excel del reporte de actividades con los mismos filtros aplicados en
+ * pantalla (ver GET /reports/activities/export) — no es id-based como
+ * downloadReportExport de arriba, es el mismo conjunto de query params que
+ * ActivitiesReportPage ya usa para cargar la lista.
+ */
+export async function downloadActivitiesReportExport(
+  t: TFunction,
+  filters: ActivitiesReportExportFilters,
+): Promise<string | null> {
+  try {
+    const response = await apiClient.get<Blob>("/reports/activities/export", {
+      params: filters,
+      responseType: "blob",
+    });
+    triggerBlobDownload(response.data, extractFilename(response.headers["content-disposition"], "reporte-de-actividades.xlsx"));
     return null;
   } catch (error) {
     return blobErrorToMessage(t, error);

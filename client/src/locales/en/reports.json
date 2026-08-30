@@ -53,6 +53,16 @@
     "empty": "No activities for these filters",
     "evidenceSummary": "{{approved}} approved, {{rejected}} rejected, {{pending}} pending",
     "completedOn": "Completed on {{date}}",
-    "noEvidences": "No evidence"
+    "noEvidences": "No evidence",
+    "exportExcelButton": "Export Excel",
+    "exportingExcel": "Exporting...",
+    "columns": {
+      "title": "Title",
+      "project": "Project",
+      "worker": "Worker(s)",
+      "status": "Status",
+      "description": "Description",
+      "scheduledDate": "Date"
+    }
   }
 }

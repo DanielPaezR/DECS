@@ -53,6 +53,16 @@
     "empty": "No tin aktividat pa e filternan aki",
     "evidenceSummary": "{{approved}} aprobá, {{rejected}} rechasá, {{pending}} pendiente",
     "completedOn": "Kompletá dia {{date}}",
-    "noEvidences": "Sin evidensia"
+    "noEvidences": "Sin evidensia",
+    "exportExcelButton": "Eksportá Excel",
+    "exportingExcel": "Ta eksportá...",
+    "columns": {
+      "title": "Título",
+      "project": "Proyekto",
+      "worker": "Trahadó(nan)",
+      "status": "Estado",
+      "description": "Deskripshon",
+      "scheduledDate": "Fecha"
+    }
   }
 }

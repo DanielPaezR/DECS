@@ -1037,33 +1037,35 @@ button {
   border-color: var(--btn-bg);
 }
 
-/* Fila expandible del reporte de actividades: el resumen colapsado es un
-   <button> de ancho completo (toda la tarjeta es clicable, no solo un
-   icono chico) que revela .report-activity-detail debajo al abrirse. */
-.report-activity-toggle {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  width: 100%;
-  padding: 0;
-  border: none;
-  background: transparent;
-  text-align: left;
-  position: relative;
+/* Fila expandible del reporte de actividades: toda la fila es clicable
+   (no solo un icono chico) y revela .report-activity-detail-row debajo al
+   abrirse — igual que .report-table, pero con overrides puntuales para el
+   contenido largo (descripcion, detalle de evidencias). */
+.report-activity-toggle-row {
+  cursor: pointer;
 }
 
-.report-activity-chevron {
-  position: absolute;
-  top: 2px;
-  right: 0;
+.report-activity-toggle-row:hover td {
+  background: var(--bg-subtle);
+}
+
+.report-activity-chevron-cell {
   color: var(--text);
+  text-align: center;
+}
+
+.report-table-cell--wrap {
+  white-space: normal;
+  max-width: 320px;
+}
+
+.report-activity-detail-row td {
+  white-space: normal;
+  background: var(--bg-subtle);
 }
 
 .report-activity-detail {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
+  padding: 4px 0;
 }
 
 /* Tabla de desglose (ej. reportes de rendimiento por trabajador/proyecto) —
@@ -1725,8 +1727,8 @@ a.card-title:hover {
 }
 
 .agenda-range-label {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 22px;
+  font-weight: 700;
   color: var(--text-h);
   text-transform: capitalize;
 }
@@ -1794,10 +1796,16 @@ a.card-title:hover {
   color: var(--btn-text);
 }
 
+/* Ya no es un modal (ver AgendaPage.tsx): carga debajo del calendario, en
+   el flujo normal de la pagina, con su propia tarjeta en vez de heredar
+   fondo/borde de .modal-panel. */
 .agenda-day-panel {
-  max-width: 560px;
-  max-height: 85vh;
-  overflow-y: auto;
+  display: block;
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-subtle);
 }
 
 .agenda-day-panel-header {
@@ -1853,6 +1861,30 @@ a.card-title:hover {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text);
+}
+
+.agenda-day-section-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+}
+
+.agenda-day-section-header .agenda-day-section-title {
+  margin-bottom: 0;
+}
+
+.agenda-day-status-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  text-transform: none;
+  letter-spacing: normal;
 }
 
 .agenda-project-group {

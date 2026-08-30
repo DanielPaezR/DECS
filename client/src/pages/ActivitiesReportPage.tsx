@@ -14,6 +14,7 @@ import { ACTIVITY_STATUSES } from "../types/activity";
 import type { ActivityStatus } from "../types/activity";
 import type { ActivityReportItem } from "../types/activityReport";
 import type { Project } from "../types/project";
+import { downloadActivitiesReportExport } from "../utils/reportExport";
 
 function toStartOfDayIso(dateStr: string): string {
   return `${dateStr}T00:00:00.000Z`;
@@ -45,6 +46,34 @@ export function ActivitiesReportPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  // Mismos filtros para la carga en pantalla y el export — el export debe
+  // traer exactamente lo que se ve filtrado en ese momento, no todo sin filtrar.
+  function currentFilterParams() {
+    return {
+      from: from ? toStartOfDayIso(from) : undefined,
+      to: to ? toEndOfDayIso(to) : undefined,
+      projectId: projectId || undefined,
+      workerId: workerId || undefined,
+      status: status || undefined,
+    };
+  }
+
+  async function handleExport() {
+    setExportError(null);
+    setIsExporting(true);
+    try {
+      const error = await downloadActivitiesReportExport(t, currentFilterParams());
+      if (error) {
+        setExportError(error);
+      }
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
   async function loadFilterOptions() {
     setFiltersError(null);
     try {
@@ -64,13 +93,7 @@ export function ActivitiesReportPage() {
     setLoadError(null);
     try {
       const response = await apiClient.get<{ activities: ActivityReportItem[] }>("/reports/activities", {
-        params: {
-          from: from ? toStartOfDayIso(from) : undefined,
-          to: to ? toEndOfDayIso(to) : undefined,
-          projectId: projectId || undefined,
-          workerId: workerId || undefined,
-          status: status || undefined,
-        },
+        params: currentFilterParams(),
       });
       setActivities(response.data.activities);
     } catch (error) {
@@ -108,7 +131,19 @@ export function ActivitiesReportPage() {
 
   return (
     <div className="activities-report-page">
-      <PageHeader title={t("activitiesReport.title", { ns: "reports" })} />
+      <PageHeader title={t("activitiesReport.title", { ns: "reports" })}>
+        <button type="button" onClick={() => void handleExport()} disabled={isExporting}>
+          {isExporting
+            ? t("activitiesReport.exportingExcel", { ns: "reports" })
+            : t("activitiesReport.exportExcelButton", { ns: "reports" })}
+        </button>
+      </PageHeader>
+
+      {exportError && (
+        <p className="form-error" role="alert">
+          {exportError}
+        </p>
+      )}
 
       <nav className="report-subnav">
         <NavLink to="/reports/performance" className={reportsSubNavClassName}>
@@ -183,11 +218,26 @@ export function ActivitiesReportPage() {
         (activities.length === 0 ? (
           <p>{t("activitiesReport.empty", { ns: "reports" })}</p>
         ) : (
-          <ul className="card-list">
-            {activities.map((activity) => (
-              <ActivityReportRow key={activity.id} activity={activity} />
-            ))}
-          </ul>
+          <div className="report-table-wrapper">
+            <table className="report-table">
+              <thead>
+                <tr>
+                  <th>{t("activitiesReport.columns.title", { ns: "reports" })}</th>
+                  <th>{t("activitiesReport.columns.project", { ns: "reports" })}</th>
+                  <th>{t("activitiesReport.columns.worker", { ns: "reports" })}</th>
+                  <th>{t("activitiesReport.columns.status", { ns: "reports" })}</th>
+                  <th>{t("activitiesReport.columns.description", { ns: "reports" })}</th>
+                  <th>{t("activitiesReport.columns.scheduledDate", { ns: "reports" })}</th>
+                  <th aria-hidden="true"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {activities.map((activity) => (
+                  <ActivityReportRow key={activity.id} activity={activity} />
+                ))}
+              </tbody>
+            </table>
+          </div>
         ))}
     </div>
   );
