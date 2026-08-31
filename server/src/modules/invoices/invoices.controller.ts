@@ -25,18 +25,18 @@ export const upload = asyncHandler(async (req: Request, res: Response) => {
     throw ApiError.badRequest(ErrorCode.FILE_REQUIRED, "Falta el archivo (campo 'file')");
   }
   const projectId = req.params.projectId ?? uploadInvoiceBodySchema.parse(req.body).projectId;
-  const invoice = await invoicesService.uploadInvoice(req.user!.id, projectId, req.file);
+  const invoice = await invoicesService.uploadInvoice(req.user!, projectId, req.file);
   res.status(201).json({ invoice });
 });
 
 export const approve = asyncHandler(async (req: Request, res: Response) => {
-  const invoice = await invoicesService.approveInvoice(req.user!.id, req.params.invoiceId);
+  const invoice = await invoicesService.approveInvoice(req.user!, req.params.invoiceId);
   res.json({ invoice });
 });
 
 export const returnInvoice = asyncHandler(async (req: Request, res: Response) => {
   const { comment } = returnInvoiceSchema.parse(req.body);
-  const invoice = await invoicesService.returnInvoice(req.user!.id, req.params.invoiceId, comment);
+  const invoice = await invoicesService.returnInvoice(req.user!, req.params.invoiceId, comment);
   res.json({ invoice });
 });
 
@@ -44,6 +44,6 @@ export const resubmit = asyncHandler(async (req: Request, res: Response) => {
   if (!req.file) {
     throw ApiError.badRequest(ErrorCode.FILE_REQUIRED, "Falta el archivo (campo 'file')");
   }
-  const invoice = await invoicesService.resubmitInvoice(req.params.invoiceId, req.file);
+  const invoice = await invoicesService.resubmitInvoice(req.user!, req.params.invoiceId, req.file);
   res.json({ invoice });
 });

@@ -1,8 +1,25 @@
-import { InvoiceStatus } from "@prisma/client";
+import { InvoiceStatus, Role } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { deleteInvoiceFile, uploadInvoiceFile } from "../../config/storage";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
+
+type AuthUser = { id: string; role: Role };
+
+// Restriccion de dinero: solo Administrador/Gerente (Supervisor conserva
+// solo lectura, mismo criterio que ya aplicaba invoices.routes.ts). Antes de
+// este chequeo, invoices.service.ts era el UNICO modulo de subida de
+// archivos sin ninguna verificacion de rol propia (evidencias/documentos/
+// vehiculos si la tienen) -- el authorize(...ADMIN_ROLES) de la ruta era el
+// unico punto de enforcement, sin nada que lo respalde si algun dia se rompe
+// o se borra por error.
+const ADMIN_ROLES: Role[] = [Role.ADMINISTRADOR, Role.GERENTE];
+
+function ensureCanManageInvoices(actor: AuthUser) {
+  if (!ADMIN_ROLES.includes(actor.role)) {
+    throw ApiError.forbidden();
+  }
+}
 
 const invoiceInclude = {
   uploadedBy: { select: { id: true, name: true } },
@@ -68,7 +85,8 @@ export async function listAll(filters: {
   });
 }
 
-export async function uploadInvoice(userId: string, projectId: string, file: Express.Multer.File) {
+export async function uploadInvoice(actor: AuthUser, projectId: string, file: Express.Multer.File) {
+  ensureCanManageInvoices(actor);
   await ensureProjectExists(projectId);
 
   const uploaded = await uploadInvoiceFile(file.buffer);
@@ -76,7 +94,7 @@ export async function uploadInvoice(userId: string, projectId: string, file: Exp
   return prisma.invoice.create({
     data: {
       projectId,
-      uploadedById: userId,
+      uploadedById: actor.id,
       fileUrl: uploaded.url,
       filePublicId: uploaded.publicId,
     },
@@ -84,7 +102,8 @@ export async function uploadInvoice(userId: string, projectId: string, file: Exp
   });
 }
 
-export async function approveInvoice(reviewerId: string, invoiceId: string) {
+export async function approveInvoice(actor: AuthUser, invoiceId: string) {
+  ensureCanManageInvoices(actor);
   const invoice = await getInvoiceOrThrow(invoiceId);
 
   if (invoice.status !== InvoiceStatus.PENDIENTE_REVISION) {
@@ -99,14 +118,15 @@ export async function approveInvoice(reviewerId: string, invoiceId: string) {
     data: {
       status: InvoiceStatus.APROBADA,
       reviewComment: null,
-      reviewedById: reviewerId,
+      reviewedById: actor.id,
       reviewedAt: new Date(),
     },
     include: invoiceInclude,
   });
 }
 
-export async function returnInvoice(reviewerId: string, invoiceId: string, comment: string) {
+export async function returnInvoice(actor: AuthUser, invoiceId: string, comment: string) {
+  ensureCanManageInvoices(actor);
   const invoice = await getInvoiceOrThrow(invoiceId);
 
   if (invoice.status !== InvoiceStatus.PENDIENTE_REVISION) {
@@ -121,7 +141,7 @@ export async function returnInvoice(reviewerId: string, invoiceId: string, comme
     data: {
       status: InvoiceStatus.DEVUELTA,
       reviewComment: comment,
-      reviewedById: reviewerId,
+      reviewedById: actor.id,
       reviewedAt: new Date(),
     },
     include: invoiceInclude,
@@ -131,7 +151,8 @@ export async function returnInvoice(reviewerId: string, invoiceId: string, comme
 /** Supervisor resube el PDF corregido de una factura DEVUELTA: reemplaza el
  * archivo (borra el anterior de Cloudinary, best-effort) y reinicia el ciclo
  * de revision — vuelve a PENDIENTE_REVISION, limpia el comentario anterior. */
-export async function resubmitInvoice(invoiceId: string, file: Express.Multer.File) {
+export async function resubmitInvoice(actor: AuthUser, invoiceId: string, file: Express.Multer.File) {
+  ensureCanManageInvoices(actor);
   const invoice = await getInvoiceOrThrow(invoiceId);
 
   if (invoice.status !== InvoiceStatus.DEVUELTA) {

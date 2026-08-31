@@ -138,6 +138,69 @@ export async function deleteImage(publicId: string, resourceType: "image" | "vid
   await cloudinary.uploader.destroy(publicId, { resource_type: resourceType, invalidate: true });
 }
 
+/**
+ * "Magic bytes" (primeros bytes reales del archivo) por mimetype. El
+ * fileFilter de multer (arriba) solo valida el Content-Type que declara el
+ * cliente en el multipart — un campo que el propio cliente controla, no algo
+ * que se derive del contenido — asi que alguien puede mandar cualquier
+ * archivo (ej. un .html con <script>) declarando Content-Type: application/pdf
+ * y pasa ese filtro igual. Para imagenes (resource_type "image") esto importa
+ * menos: Cloudinary transcodifica/reprocesa el archivo al subirlo, lo que en
+ * la practica neutraliza contenido malicioso disfrazado de imagen. Pero
+ * facturas y documentos de trabajador se suben como resource_type "raw" (ver
+ * uploadInvoiceFile/uploadDocumentFile) — Cloudinary los sirve tal cual, byte
+ * por byte, sin sanitizar nada — asi que ahi la validacion de contenido real
+ * es la unica defensa contra ese disfraz.
+ */
+function matchesPdfSignature(buffer: Buffer): boolean {
+  return buffer.length >= 5 && buffer.subarray(0, 5).toString("latin1") === "%PDF-";
+}
+
+function matchesJpegSignature(buffer: Buffer): boolean {
+  return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+}
+
+function matchesPngSignature(buffer: Buffer): boolean {
+  const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  return buffer.length >= PNG_SIGNATURE.length && PNG_SIGNATURE.every((byte, i) => buffer[i] === byte);
+}
+
+function matchesWebpSignature(buffer: Buffer): boolean {
+  return (
+    buffer.length >= 12 &&
+    buffer.subarray(0, 4).toString("latin1") === "RIFF" &&
+    buffer.subarray(8, 12).toString("latin1") === "WEBP"
+  );
+}
+
+const SIGNATURE_CHECK_BY_MIME: Record<string, (buffer: Buffer) => boolean> = {
+  "application/pdf": matchesPdfSignature,
+  "image/jpeg": matchesJpegSignature,
+  "image/png": matchesPngSignature,
+  "image/webp": matchesWebpSignature,
+};
+
+/**
+ * Verifica que los bytes reales del archivo coincidan con el mimetype
+ * declarado. Se llama solo desde uploadInvoiceFile/uploadDocumentFile (los
+ * dos puntos de subida resource_type "raw"), no desde uploadImage: ahi
+ * Cloudinary ya hace ese trabajo de sanitizacion via transcodificacion. Si el
+ * mimetype no esta en el mapa (no deberia pasar — multer ya lo habria
+ * rechazado antes por fileFilter), no bloquea: no es su responsabilidad
+ * duplicar esa validacion, solo la de detectar un disfraz entre los tipos
+ * permitidos.
+ */
+export function ensureFileContentMatchesDeclaredType(buffer: Buffer, mimetype: string): void {
+  const matchesSignature = SIGNATURE_CHECK_BY_MIME[mimetype];
+  if (matchesSignature && !matchesSignature(buffer)) {
+    throw new ApiError(
+      400,
+      ErrorCode.UNSUPPORTED_FILE_TYPE,
+      "El contenido del archivo no coincide con el tipo declarado",
+    );
+  }
+}
+
 export const INVOICES_FOLDER = "decs/invoices";
 
 const ALLOWED_INVOICE_MIME_TYPES = new Set(["application/pdf"]);
@@ -165,6 +228,7 @@ export const invoiceUpload = multer({
  * uploadDocumentFile/DOCUMENT_MIME_TO_FORMAT — invoiceUpload ya valida PDF
  * unicamente, no hace falta un mapa de mimetype a formato). */
 export function uploadInvoiceFile(buffer: Buffer): Promise<UploadedImage> {
+  ensureFileContentMatchesDeclaredType(buffer, "application/pdf");
   return new Promise((resolve, reject) => {
     const uploadStream = cloudinary.uploader.upload_stream(
       { folder: INVOICES_FOLDER, resource_type: "raw", format: "pdf" },
@@ -228,6 +292,7 @@ const DOCUMENT_MIME_TO_FORMAT: Record<string, string> = {
  * que la URL resultante sirva el Content-Type correcto (ver comentario de
  * DOCUMENT_MIME_TO_FORMAT). */
 export function uploadDocumentFile(buffer: Buffer, mimetype: string): Promise<UploadedDocumentFile> {
+  ensureFileContentMatchesDeclaredType(buffer, mimetype);
   return new Promise((resolve, reject) => {
     const format = DOCUMENT_MIME_TO_FORMAT[mimetype];
     const uploadStream = cloudinary.uploader.upload_stream(

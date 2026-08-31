@@ -81,10 +81,35 @@ describe("invoices — ciclo de revision", () => {
 // (permissions.service.ts) — sin habilitarla explicito (como haria un
 // GERENTE via /permissions), requireFeature(Feature.FACTURAS) ya bloquea
 // TODO /api/invoices/* para un Supervisor, y ninguno de los tests de abajo
-// estaria probando lo que dice probar (que authorize(ADMIN_ROLES) es el
-// unico punto que bloquea escritura, no la seccion en si). Por eso cada test
-// le otorga la seccion primero, igual que lo haria un Gerente real.
-describe("invoices — SUPERVISOR con la seccion habilitada queda en solo lectura (unico punto de enforcement: la ruta)", () => {
+// estaria probando lo que dice probar (que authorize(ADMIN_ROLES) bloquea
+// escritura, no la seccion en si). Por eso cada test le otorga la seccion
+// primero, igual que lo haria un Gerente real. La ruta ya NO es el unico
+// punto de enforcement de escritura -- invoices.service.ts tambien valida el
+// rol (ver invoices.service.test.ts), esto sigue probando el comportamiento
+// end-to-end via HTTP.
+describe("invoices — el contenido real del archivo debe coincidir con el Content-Type declarado", () => {
+  it("rechaza un HTML con script disfrazado de application/pdf (raw en Cloudinary, sin sanitizar)", async () => {
+    const manager = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
+    const project = await createTestProject({ createdById: manager.user.id });
+
+    const res = await request(app)
+      .post("/api/invoices")
+      .set(...authHeader(manager.accessToken))
+      .field("projectId", project.id)
+      .attach("file", Buffer.from("<html><script>alert(document.cookie)</script></html>"), {
+        filename: "factura.pdf",
+        contentType: "application/pdf",
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.errorCode).toBe("UNSUPPORTED_FILE_TYPE");
+
+    const invoiceCount = await prisma.invoice.count({ where: { projectId: project.id } });
+    expect(invoiceCount).toBe(0);
+  });
+});
+
+describe("invoices — SUPERVISOR con la seccion habilitada queda en solo lectura", () => {
   it("SUPERVISOR recibe 403 al intentar subir una factura", async () => {
     const manager = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
     const project = await createTestProject({ createdById: manager.user.id });

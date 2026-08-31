@@ -512,9 +512,19 @@ export async function changeOwnPassword(userId: string, input: ChangePasswordInp
   await prisma.user.update({ where: { id: userId }, data: { passwordHash } });
 }
 
-/** ADMINISTRADOR/GERENTE-only: restablece la contraseña de cualquier usuario
+/**
+ * ADMINISTRADOR/GERENTE-only: restablece la contraseña de cualquier usuario
  * sin pedir la actual (para cuando se le olvido la suya). Mismo hash/costo
- * que createUser y changeOwnPassword. */
+ * que createUser y changeOwnPassword.
+ *
+ * A diferencia de changeOwnPassword, ESTE flujo si revoca todos los refresh
+ * tokens activos del usuario: el escenario tipico de un reset hecho por un
+ * Administrador/Gerente es una cuenta potencialmente comprometida (alguien
+ * mas tiene la contraseña vieja), no un simple olvido del propio dueño en su
+ * propio dispositivo — sin esto, un atacante con un refresh token robado
+ * seguia con acceso hasta que ese token expirara solo (hasta 30 dias por
+ * default) incluso despues de que el Administrador ya "arreglo" la cuenta.
+ */
 export async function resetUserPassword(actor: AuthUser, userId: string, input: ResetUserPasswordInput): Promise<void> {
   await ensureCanManageTarget(actor, userId);
 
@@ -524,7 +534,13 @@ export async function resetUserPassword(actor: AuthUser, userId: string, input: 
   }
 
   const passwordHash = await bcrypt.hash(input.newPassword, 12);
-  await prisma.user.update({ where: { id: userId }, data: { passwordHash } });
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: userId }, data: { passwordHash } }),
+    prisma.refreshToken.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    }),
+  ]);
 }
 
 /**
