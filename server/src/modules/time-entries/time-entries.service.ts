@@ -3,7 +3,7 @@ import { prisma } from "../../config/prisma";
 import * as settingsService from "../settings/settings.service";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
-import { arubaDayRangeUtc, arubaStartOfTodayUtc, haversineDistanceMeters } from "../../utils/geo";
+import { arubaDateKey, arubaDayRangeUtc, arubaStartOfTodayUtc, haversineDistanceMeters } from "../../utils/geo";
 import type { AutoCheckInput, CreateTimeEntryInput, SummaryQuery, UpdateTimeEntryInput } from "./time-entries.validators";
 
 type AuthUser = { id: string; role: Role };
@@ -290,12 +290,19 @@ export function walkClosedSessions(entries: { type: PunchType; timestamp: Date }
   openEntradaAt: Date | null;
   openLunchAt: Date | null;
   sessionLunchMinutesSoFar: number;
+  // Minutos netos de cada sesion cerrada, agrupados por el dia calendario de
+  // Aruba en que abrio (ENTRADA) esa sesion — una sesion que cruza medianoche
+  // pertenece integra al dia en que empezo. Lo que se hace con esto (aplicar
+  // standardDailyMinutes por dia, ver getSummary) es responsabilidad de quien
+  // llama, igual que netMinutes/lunchMinutes ya lo eran.
+  netMinutesByDay: Map<string, number>;
 } {
   let openEntradaAt: Date | null = null;
   let openLunchAt: Date | null = null;
   let sessionLunchMinutes = 0;
   let netMinutes = 0;
   let lunchMinutes = 0;
+  const netMinutesByDay = new Map<string, number>();
 
   for (const entry of entries) {
     if (entry.type === PunchType.ENTRADA) {
@@ -310,13 +317,16 @@ export function walkClosedSessions(entries: { type: PunchType; timestamp: Date }
       openLunchAt = null;
     } else if (entry.type === PunchType.SALIDA && openEntradaAt) {
       const grossMinutes = (entry.timestamp.getTime() - openEntradaAt.getTime()) / 60000;
-      netMinutes += Math.max(0, grossMinutes - sessionLunchMinutes);
+      const sessionNetMinutes = Math.max(0, grossMinutes - sessionLunchMinutes);
+      netMinutes += sessionNetMinutes;
+      const dayKey = arubaDateKey(openEntradaAt);
+      netMinutesByDay.set(dayKey, (netMinutesByDay.get(dayKey) ?? 0) + sessionNetMinutes);
       openEntradaAt = null;
       sessionLunchMinutes = 0;
     }
   }
 
-  return { netMinutes, lunchMinutes, openEntradaAt, openLunchAt, sessionLunchMinutesSoFar: sessionLunchMinutes };
+  return { netMinutes, lunchMinutes, openEntradaAt, openLunchAt, sessionLunchMinutesSoFar: sessionLunchMinutes, netMinutesByDay };
 }
 
 /**
@@ -387,11 +397,27 @@ export async function getSummary(filters: SummaryQuery): Promise<UserDaySummary[
   }
 
   for (const bucket of byUser.values()) {
-    const { netMinutes, lunchMinutes, openEntradaAt, openLunchAt } = walkClosedSessions(bucket.entries);
+    const { netMinutes, lunchMinutes, openEntradaAt, openLunchAt, netMinutesByDay } = walkClosedSessions(
+      bucket.entries,
+    );
     bucket.totalMinutes = netMinutes;
     bucket.lunchMinutes = lunchMinutes;
-    bucket.normalMinutes = Math.min(netMinutes, settings.standardDailyMinutes);
-    bucket.overtimeMinutes = Math.max(0, netMinutes - settings.standardDailyMinutes);
+
+    // standardDailyMinutes es un umbral POR DIA calendario, no sobre el rango
+    // completo — sumar todo el rango y recien ahi restar el umbral una sola
+    // vez clasificaria como "extra" el trabajo normal de varios dias juntos
+    // (ej. 10 dias de 8h = 4800 min => 4320 min mal contados como extra).
+    // Se aplica el umbral dia por dia y se suman los normales/extra de cada
+    // uno para el total del bucket.
+    let normalMinutes = 0;
+    let overtimeMinutes = 0;
+    for (const dayNetMinutes of netMinutesByDay.values()) {
+      normalMinutes += Math.min(dayNetMinutes, settings.standardDailyMinutes);
+      overtimeMinutes += Math.max(0, dayNetMinutes - settings.standardDailyMinutes);
+    }
+    bucket.normalMinutes = normalMinutes;
+    bucket.overtimeMinutes = overtimeMinutes;
+
     bucket.hasOpenEntry = openEntradaAt !== null;
     bucket.hasOpenLunch = openLunchAt !== null;
   }

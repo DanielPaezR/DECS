@@ -15,5 +15,8 @@
     "sourceMap": true
   },
   "include": ["src"],
-  "exclude": ["node_modules", "dist"]
+  // Los *.test.ts (y su import de ../../../tests/factories, fuera de
+  // rootDir) no se compilan al build de produccion -- vitest los transpila
+  // el solo (esbuild) al correr, sin pasar por este tsconfig.
+  "exclude": ["node_modules", "dist", "**/*.test.ts"]
 }

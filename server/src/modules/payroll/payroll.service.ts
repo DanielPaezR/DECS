@@ -174,12 +174,40 @@ export async function listPayroll(query: ListPayrollQuery) {
 }
 
 export async function markPayrollPaid(id: string) {
-  const run = await prisma.payrollRun.findUnique({ where: { id }, select: { id: true, status: true } });
+  const run = await prisma.payrollRun.findUnique({
+    where: { id },
+    select: { id: true, status: true, userId: true, periodStart: true, periodEnd: true },
+  });
   if (!run) {
     throw ApiError.notFound(ErrorCode.PAYROLL_RUN_NOT_FOUND, "Liquidación no encontrada");
   }
   if (run.status === PayrollStatus.PAGADA) {
     throw ApiError.conflict(ErrorCode.PAYROLL_RUN_ALREADY_PAID, "Esta liquidación ya está marcada como pagada");
+  }
+
+  // Puede existir mas de una corrida BORRADOR para el mismo (userId,
+  // periodStart, periodEnd) -- se permite regenerar libremente mientras no
+  // este pagada (ver comentario de PayrollStatus en schema.prisma) -- pero
+  // solo UNA de esas corridas hermanas puede llegar a PAGADA. Sin este
+  // chequeo, dos corridas BORRADOR del mismo periodo podian marcarse pagadas
+  // una despues de la otra sin ningun error: doble pago real. El indice
+  // unico parcial (migracion add_payroll_run_paid_period_unique_index)
+  // cierra el caso de carrera; esto da un error legible en el caso
+  // secuencial, mas comun.
+  const paidSibling = await prisma.payrollRun.findFirst({
+    where: {
+      userId: run.userId,
+      periodStart: run.periodStart,
+      periodEnd: run.periodEnd,
+      status: PayrollStatus.PAGADA,
+    },
+    select: { id: true },
+  });
+  if (paidSibling) {
+    throw ApiError.conflict(
+      ErrorCode.PAYROLL_PERIOD_ALREADY_PAID,
+      "Ya existe una liquidación pagada para este trabajador en este período exacto",
+    );
   }
 
   return prisma.payrollRun.update({

@@ -2,12 +2,13 @@ import { Router } from "express";
 import { Feature, Role } from "@prisma/client";
 import { authenticate, authorize } from "../../middleware/auth.middleware";
 import { requireFeature } from "../../middleware/requireFeature.middleware";
+import { loginRateLimiter } from "../../middleware/rateLimit.middleware";
 import { documentUpload, imageUpload } from "../../config/storage";
 import * as authController from "./auth.controller";
 
 export const authRouter = Router();
 
-authRouter.post("/login", authController.login);
+authRouter.post("/login", loginRateLimiter, authController.login);
 authRouter.post("/refresh", authController.refresh);
 authRouter.post("/logout", authController.logout);
 authRouter.get("/me", authenticate, authController.me);

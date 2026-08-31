@@ -1,0 +1,15 @@
+-- Indice unico PARCIAL (solo sobre las filas con status = 'PAGADA'): impide
+-- que dos PayrollRun para el mismo (userId, periodStart, periodEnd) terminen
+-- ambas pagadas -- el bug real era que markPayrollPaid() solo miraba el run
+-- individual, nunca si ya existia un hermano PAGADA del mismo periodo exacto
+-- (se permite regenerar un periodo libremente mientras siga en BORRADOR, por
+-- diseno -- ver comentario del enum PayrollStatus en schema.prisma -- asi que
+-- el indice no puede ser un @@unique comun sobre las tres columnas).
+--
+-- No se modela como @@unique en schema.prisma porque el DSL de Prisma no
+-- soporta indices parciales (WHERE) -- requiere SQL crudo. La verificacion en
+-- markPayrollPaid() (payroll.service.ts) dispara primero con un mensaje
+-- legible en el caso secuencial; este indice es el que cierra el caso de
+-- carrera real (dos requests concurrentes marcando pagadas dos corridas
+-- distintas del mismo periodo al mismo tiempo).
+CREATE UNIQUE INDEX "payroll_runs_unique_paid_period" ON "payroll_runs"("userId", "periodStart", "periodEnd") WHERE "status" = 'PAGADA';

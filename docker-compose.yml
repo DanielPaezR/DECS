@@ -37,5 +37,29 @@ services:
       postgres:
         condition: service_healthy
 
+  # Postgres aparte para la suite de tests (server/.env.test), separado del
+  # postgres de desarrollo para que correr los tests nunca toque datos de
+  # desarrollo local — cada test run trunca todas las tablas (ver
+  # server/tests/setup.ts). Puerto 5434 en el host (ni 5432 nativo, ni 5433 del
+  # postgres de desarrollo).
+  postgres_test:
+    image: postgres:16
+    container_name: proyecto_daniel_postgres_test
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app_password
+      POSTGRES_DB: app_test
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres_test_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
 volumes:
   postgres_data:
+  postgres_test_data:

@@ -17,6 +17,12 @@ export const env = {
   jwtAccessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN ?? "15m",
   jwtRefreshExpiresInDays: Number(process.env.JWT_REFRESH_EXPIRES_IN_DAYS ?? 30),
   corsOrigin: process.env.CORS_ORIGIN ?? "http://localhost:5173",
+  // Rate limiting de /api/auth/login (defensa contra fuerza bruta /
+  // credential stuffing). Configurable por env solo para poder acortar la
+  // ventana en tests (ver server/.env.test) sin tocar el default de
+  // producción (10 intentos / 15 min por IP).
+  loginRateLimitWindowMs: Number(process.env.LOGIN_RATE_LIMIT_WINDOW_MS ?? 15 * 60 * 1000),
+  loginRateLimitMax: Number(process.env.LOGIN_RATE_LIMIT_MAX ?? 10),
   vapidPublicKey: required("VAPID_PUBLIC_KEY"),
   vapidPrivateKey: required("VAPID_PRIVATE_KEY"),
   vapidSubject: required("VAPID_SUBJECT"),
