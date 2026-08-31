@@ -568,7 +568,7 @@ export function AgendaPage() {
       )}
 
       {!isLoading && !loadError && (
-        <div className="agenda-calendar">
+        <div className="agenda-calendar notranslate" translate="no">
           <div className="agenda-calendar-weekdays">
             {weekdayLabels.map((label, index) => (
               <span key={`${label}-${index}`}>{label}</span>

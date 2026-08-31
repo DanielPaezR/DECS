@@ -2,6 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- Evita que Chrome ofrezca/aplique traduccion automatica — abreviaturas
+         cortas fuera de contexto (ej. "vie" de viernes) a veces las traduce
+         solas sin que el usuario lo pida. No es 100% infalible (el usuario
+         puede tener la traduccion forzada en su navegador), pero es la
+         defensa estandar. Ver tambien notranslate en App.tsx/AgendaPage.tsx. -->
+    <meta name="google" content="notranslate" />
     <script>
       // Aplica el data-theme guardado ANTES de que se cargue el CSS/React,
       // para que el primer paint ya salga con el tema correcto (sin esto,
@@ -28,7 +34,7 @@
     <title>DECS - Gestión</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root" class="notranslate" translate="no"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
