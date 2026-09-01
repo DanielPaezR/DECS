@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  server:
+    name: Server (env check, typecheck, tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    services:
+      # Mismo servicio que docker-compose.yml (postgres_test): imagen,
+      # credenciales y puerto de host (5434) identicos, para que
+      # server/.env.test (ya versionado, solo valores dummy) funcione tal
+      # cual sin overrides de variables en el workflow.
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app_password
+          POSTGRES_DB: app_test
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U app -d app_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - run: npm ci
+
+      # Chequeo especifico contra el incidente del 2026-09-01: un
+      # required(...) nuevo en env.ts sin documentar en .env.example habria
+      # roto el arranque en Railway sin que nada lo detectara antes del
+      # deploy. No puede ver las variables reales de Railway, solo la
+      # consistencia interna del repo -- ver el comentario del script.
+      - name: Verificar que .env.example documenta todo lo que env.ts exige
+        run: npm run check-env-example
+
+      - name: Typecheck (build de produccion)
+        run: npm run typecheck
+
+      - name: Typecheck (tests)
+        run: npm run test:typecheck
+
+      - name: Migrar el Postgres de test
+        run: npm run db:test:migrate
+
+      - name: Suite completa de tests (Vitest + Postgres real del servicio)
+        run: npm test
+
+  client:
+    name: Client (typecheck, lint)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - run: npm ci
+
+      # tsc -p tsconfig.app.json (tsc --noEmit suelto es un no-op aca: la
+      # raiz del proyecto es un archivo "solution" con files: [] que solo
+      # referencia a tsconfig.app.json/tsconfig.node.json).
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint (oxlint)
+        run: npm run lint

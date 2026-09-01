@@ -82,10 +82,15 @@ async function handleJoin(
   try {
     // Valida contra la DB, nunca confiando en lo que mande el cliente:
     // Administrador/Gerente/Supervisor siempre pueden, Trabajador de Campo
-    // solo si tiene alguna actividad asignada en ese proyecto.
+    // solo si tiene alguna actividad asignada en ese proyecto. Mismo
+    // ErrorCode que el REST equivalente (ensureCanAccessProjectChat, ver
+    // chat.service.ts) para la misma condicion de "sin acceso" -- antes este
+    // devolvia FORBIDDEN_ROLE mientras REST devolvia PROJECT_NOT_FOUND para
+    // exactamente el mismo chequeo (canAccessProject), una inconsistencia
+    // entre transportes sin ninguna razon real.
     const allowed = await canAccessProject(socket.data.user, projectId);
     if (!allowed) {
-      ack?.({ ok: false, error: ErrorCode.FORBIDDEN_ROLE });
+      ack?.({ ok: false, error: ErrorCode.PROJECT_NOT_FOUND });
       return;
     }
 
@@ -134,11 +139,11 @@ async function handleMessageSend(
   }
 
   const room = roomName(projectId);
-  // El permiso ya se valido al hacer join: si el socket no esta en la sala,
-  // no se le deja mandar mensajes ahi (evita que mande projectId arbitrarios
-  // sin haber pasado por el chequeo de acceso).
+  // Primer filtro barato (sin ir a la DB): si el socket nunca hizo join a
+  // esta sala, ni se molesta en revalidar -- evita que mande projectId
+  // arbitrarios sin haber pasado nunca por el chequeo de acceso.
   if (!socket.rooms.has(room)) {
-    ack?.({ ok: false, error: ErrorCode.FORBIDDEN_ROLE });
+    ack?.({ ok: false, error: ErrorCode.PROJECT_NOT_FOUND });
     return;
   }
 
@@ -149,6 +154,23 @@ async function handleMessageSend(
   }
 
   try {
+    // El permiso NO se da por hecho solo por seguir en la sala: el acceso se
+    // revalida contra la DB en cada mensaje, no solo al hacer join. Sin esto,
+    // a un Trabajador de Campo al que le quitan la actividad asignada en este
+    // proyecto le seguia funcionando el chat mientras no reconectara (el
+    // socket se quedaba "adentro" de la sala indefinidamente) -- ahora pierde
+    // el acceso de inmediato en el primer mensaje que intente mandar despues.
+    const stillAllowed = await canAccessProject(socket.data.user, projectId);
+    if (!stillAllowed) {
+      // Ya que se detecto que perdio el acceso, sacarlo de la sala tambien:
+      // si se queda "adentro" sigue recibiendo los mensajes nuevos en vivo
+      // (io.to(room).emit) aunque ya no pueda escribir, mismo problema del
+      // lado de lectura.
+      void socket.leave(room);
+      ack?.({ ok: false, error: ErrorCode.PROJECT_NOT_FOUND });
+      return;
+    }
+
     const message = await chatService.createMessage(socket.data.user.id, projectId, parsed.data.content);
     // Se emite tambien al propio remitente (no socket.to), para que su UI se
     // actualice por el mismo canal que todos los demas.

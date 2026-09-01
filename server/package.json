@@ -15,8 +15,10 @@
     "prisma:seed": "tsx prisma/seed.ts",
     "test": "dotenv -e .env.test -- vitest run",
     "test:watch": "dotenv -e .env.test -- vitest",
+    "typecheck": "tsc --noEmit",
     "test:typecheck": "tsc -p tsconfig.test.json",
-    "db:test:migrate": "dotenv -e .env.test -- prisma migrate deploy"
+    "db:test:migrate": "dotenv -e .env.test -- prisma migrate deploy",
+    "check-env-example": "node scripts/check-env-example.mjs"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -56,6 +58,7 @@
     "@types/web-push": "^3.6.4",
     "dotenv-cli": "^11.0.0",
     "prisma": "^6.2.1",
+    "socket.io-client": "^4.8.3",
     "supertest": "^7.2.2",
     "tsx": "^4.19.2",
     "typescript": "^5.7.3",
