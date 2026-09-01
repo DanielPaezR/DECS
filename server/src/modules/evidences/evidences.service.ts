@@ -1,12 +1,10 @@
 import { EvidenceStatus, MediaType, Role } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import {
-  buildSignedDeliveryUrl,
   deleteImage,
   ensureMediaWithinSizeLimit,
   EVIDENCES_FOLDER,
   isVideoMimeType,
-  SIGNED_URL_DURATION_SECONDS,
   uploadImage,
 } from "../../config/storage";
 import { ApiError } from "../../utils/ApiError";
@@ -27,30 +25,6 @@ const evidenceInclude = {
   uploadedBy: { select: { id: true, name: true } },
   reviewedBy: { select: { id: true, name: true } },
 } as const;
-
-/**
- * Reemplaza imageUrl por una URL firmada fresca antes de devolver la
- * evidencia en cualquier response — la fila en base ya no sirve el archivo
- * directo (access_mode: authenticated, ver uploadEvidence/storage.ts), asi
- * que el valor persistido es solo referencia. Evidencias sin imagePublicId
- * (sembradas antes de la migracion a Cloudinary) conservan su imageUrl tal
- * cual: nunca se subieron como authenticated, siguen siendo publicas.
- */
-function withSignedUrl<T extends { imageUrl: string; imagePublicId: string | null; mediaType: MediaType | null }>(
-  evidence: T,
-): T {
-  if (!evidence.imagePublicId) {
-    return evidence;
-  }
-  return {
-    ...evidence,
-    imageUrl: buildSignedDeliveryUrl(
-      evidence.imagePublicId,
-      evidence.mediaType === MediaType.VIDEO ? "video" : "image",
-      SIGNED_URL_DURATION_SECONDS.evidence,
-    ),
-  };
-}
 
 async function ensureActivityAccess(user: AuthUser, activityId: string) {
   const activity = await prisma.activity.findUnique({
@@ -77,13 +51,11 @@ async function ensureActivityAccess(user: AuthUser, activityId: string) {
 export async function listForActivity(user: AuthUser, activityId: string) {
   await ensureActivityAccess(user, activityId);
 
-  const evidences = await prisma.evidence.findMany({
+  return prisma.evidence.findMany({
     where: { activityId },
     include: evidenceInclude,
     orderBy: { createdAt: "desc" },
   });
-
-  return evidences.map(withSignedUrl);
 }
 
 /** Listado global para Administrador/Gerente/Supervisor: base de la cola de revisión y del dashboard. */
@@ -92,7 +64,7 @@ export async function listEvidences(filters: {
   projectId?: string;
   activityId?: string;
 }) {
-  const evidences = await prisma.evidence.findMany({
+  return prisma.evidence.findMany({
     where: {
       ...(filters.status ? { status: filters.status } : {}),
       ...(filters.activityId ? { activityId: filters.activityId } : {}),
@@ -106,8 +78,6 @@ export async function listEvidences(filters: {
     },
     orderBy: { createdAt: "desc" },
   });
-
-  return evidences.map(withSignedUrl);
 }
 
 export async function uploadEvidence(
@@ -123,7 +93,6 @@ export async function uploadEvidence(
   const uploaded = await uploadImage(file.buffer, {
     folder: EVIDENCES_FOLDER,
     resourceType: isVideo ? "video" : "image",
-    authenticated: true,
   });
 
   const evidence = await prisma.evidence.create({
@@ -145,7 +114,7 @@ export async function uploadEvidence(
     console.error(`No se pudo notificar la nueva evidencia de la actividad ${activityId}:`, error);
   });
 
-  return withSignedUrl(evidence);
+  return evidence;
 }
 
 async function notifyManagersOfNewEvidence(activityTitle: string, projectName: string) {
@@ -202,7 +171,7 @@ export async function reviewEvidence(
     console.error(`No se pudo notificar al usuario ${evidence.uploadedById} de la revision de su evidencia:`, error);
   });
 
-  return withSignedUrl(updated);
+  return updated;
 }
 
 /** El autor puede borrar su evidencia solo mientras siga PENDIENTE; Administrador/Gerente pueden borrar cualquiera. */

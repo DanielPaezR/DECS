@@ -29,11 +29,4 @@ export const env = {
   cloudinaryCloudName: required("CLOUDINARY_CLOUD_NAME"),
   cloudinaryApiKey: required("CLOUDINARY_API_KEY"),
   cloudinaryApiSecret: required("CLOUDINARY_API_SECRET"),
-  // Clave de "Token-based authentication" de Cloudinary (Settings →
-  // Security, no es el api_secret) — la usan las URLs firmadas con
-  // expiración de documentos/facturas/evidencias (ver
-  // config/storage.ts::buildSignedDeliveryUrl). Hay que generarla en el
-  // dashboard de Cloudinary y habilitar esa opción; sin eso, Cloudinary
-  // rechaza el token aunque el código lo genere bien.
-  cloudinaryAuthTokenKey: required("CLOUDINARY_AUTH_TOKEN_KEY"),
 };

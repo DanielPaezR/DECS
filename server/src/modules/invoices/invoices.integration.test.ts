@@ -77,34 +77,6 @@ describe("invoices — ciclo de revision", () => {
   });
 });
 
-describe("invoices — fileUrl servida como URL firmada con expiración (access_mode: authenticated)", () => {
-  it("el listado devuelve fileUrl firmada (con token), no la URL cruda guardada en base", async () => {
-    const manager = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
-    const project = await createTestProject({ createdById: manager.user.id });
-    await createInvoice(project.id, manager.user.id);
-
-    const res = await request(app).get("/api/invoices").set(...authHeader(manager.accessToken));
-
-    expect(res.status).toBe(200);
-    expect(res.body.invoices).toHaveLength(1);
-    expect(res.body.invoices[0].fileUrl).toContain("__cld_token__=");
-    expect(res.body.invoices[0].fileUrl).not.toBe("https://example.com/fake.pdf");
-  });
-
-  it("aprobar una factura tambien devuelve fileUrl ya firmada en la respuesta", async () => {
-    const manager = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
-    const project = await createTestProject({ createdById: manager.user.id });
-    const invoice = await createInvoice(project.id, manager.user.id);
-
-    const res = await request(app)
-      .patch(`/api/invoices/${invoice.id}/approve`)
-      .set(...authHeader(manager.accessToken));
-
-    expect(res.status).toBe(200);
-    expect(res.body.invoice.fileUrl).toContain("__cld_token__=");
-  });
-});
-
 // El default de ROLE_FEATURE_DEFAULTS para SUPERVISOR es FACTURAS: false
 // (permissions.service.ts) — sin habilitarla explicito (como haria un
 // GERENTE via /permissions), requireFeature(Feature.FACTURAS) ya bloquea

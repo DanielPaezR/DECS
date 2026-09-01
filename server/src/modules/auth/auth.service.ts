@@ -4,11 +4,8 @@ import type { Locale } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { env } from "../../config/env";
 import {
-  buildSignedDeliveryUrl,
   deleteDocumentFile,
   deleteImage,
-  DOCUMENT_MIME_TO_FORMAT,
-  SIGNED_URL_DURATION_SECONDS,
   uploadDocumentFile,
   uploadImage,
   USER_PROFILE_PHOTOS_FOLDER,
@@ -740,28 +737,6 @@ function ensureDocumentAccess(requester: AuthUser, targetUserId: string) {
   }
 }
 
-/**
- * Reemplaza fileUrl por una URL firmada fresca antes de devolver el
- * documento en cualquier response — mismo criterio que withSignedUrl en
- * evidences.service.ts/invoices.service.ts. mimeType es nullable (documentos
- * sembrados antes de esta migracion no lo tienen); sin el no hay forma de
- * saber el "format" que Cloudinary espera para esa URL firmada, asi que esos
- * documentos legacy conservan su fileUrl tal cual (nunca se subieron como
- * authenticated de todas formas).
- */
-function withSignedUrl<T extends { fileUrl: string; filePublicId: string; mimeType: string | null }>(
-  document: T,
-): T {
-  const format = document.mimeType ? DOCUMENT_MIME_TO_FORMAT[document.mimeType] : undefined;
-  if (!format) {
-    return document;
-  }
-  return {
-    ...document,
-    fileUrl: buildSignedDeliveryUrl(document.filePublicId, "raw", SIGNED_URL_DURATION_SECONDS.workerDocument, format),
-  };
-}
-
 export async function uploadWorkerDocument(
   requester: AuthUser,
   targetUserId: string,
@@ -777,7 +752,7 @@ export async function uploadWorkerDocument(
 
   const uploaded = await uploadDocumentFile(file.buffer, file.mimetype);
 
-  const document = await prisma.workerDocument.create({
+  return prisma.workerDocument.create({
     data: {
       userId: targetUserId,
       label: input.label,
@@ -789,20 +764,16 @@ export async function uploadWorkerDocument(
     },
     include: workerDocumentInclude,
   });
-
-  return withSignedUrl(document);
 }
 
 export async function listWorkerDocuments(requester: AuthUser, targetUserId: string) {
   ensureDocumentAccess(requester, targetUserId);
 
-  const documents = await prisma.workerDocument.findMany({
+  return prisma.workerDocument.findMany({
     where: { userId: targetUserId },
     include: workerDocumentInclude,
     orderBy: { createdAt: "desc" },
   });
-
-  return documents.map(withSignedUrl);
 }
 
 /** Borrar: Administrador/Gerente siempre pueden (cualquier documento), o

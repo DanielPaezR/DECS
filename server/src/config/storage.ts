@@ -1,9 +1,4 @@
-import {
-  v2 as cloudinary,
-  type ConfigOptions,
-  type UploadApiErrorResponse,
-  type UploadApiResponse,
-} from "cloudinary";
+import { v2 as cloudinary, type UploadApiErrorResponse, type UploadApiResponse } from "cloudinary";
 import multer from "multer";
 import { env } from "./env";
 import { ApiError } from "../utils/ApiError";
@@ -21,14 +16,6 @@ cloudinary.config({
   cloud_name: env.cloudinaryCloudName,
   api_key: env.cloudinaryApiKey,
   api_secret: env.cloudinaryApiSecret,
-  // auth_token.key es una clave DISTINTA del api_secret (ver env.ts) — la
-  // requiere el SDK para poder firmar cualquier auth_token, incluso cuando
-  // buildSignedDeliveryUrl la pasa "de nuevo" per-call: el merge interno del
-  // SDK (config().auth_token + options.auth_token) necesita encontrar "key"
-  // en algun lado, y el unico lugar sensato es la config global. El tipo
-  // AuthTokenApiOptions exige "acl" tambien, pero eso solo aplica al generar
-  // un token puntual (auth_token.js), no a la config global — de ahi el cast.
-  auth_token: { key: env.cloudinaryAuthTokenKey } as ConfigOptions["auth_token"],
 });
 
 export const EVIDENCES_FOLDER = "decs/evidences";
@@ -110,45 +97,6 @@ export interface UploadedImage {
 }
 
 /**
- * Duracion (en segundos) del token de las URLs firmadas por categoria — ver
- * buildSignedDeliveryUrl. Documentos de trabajador (cedulas) y facturas usan
- * la ventana mas corta por ser lo mas sensible; evidencias usa una mas larga
- * porque se revisan mas seguido en el flujo normal (un manager puede volver
- * a mirar la misma evidencia varias veces durante una revision).
- */
-export const SIGNED_URL_DURATION_SECONDS = {
-  evidence: 60 * 60,
-  invoice: 10 * 60,
-  workerDocument: 10 * 60,
-} as const;
-
-/**
- * Genera una URL de entrega firmada y con expiracion para un asset marcado
- * como access_mode: "authenticated" (ver uploadImage/uploadInvoiceFile/
- * uploadDocumentFile mas abajo) — sigue funcionando igual en <img src>/
- * <iframe src> (es una URL http normal), pero el token (sign_url + auth_token)
- * expira solo y no se puede adivinar ni reusar despues de vencido. Se llama
- * SIEMPRE al servir una respuesta (listar/obtener), nunca se persiste: la
- * base solo guarda el public_id, la URL que viaja en cada response es
- * generada fresca en ese momento (computo local con el api_secret
- * configurado, no pega contra la red de Cloudinary).
- */
-export function buildSignedDeliveryUrl(
-  publicId: string,
-  resourceType: "image" | "video" | "raw",
-  durationSeconds: number,
-  format?: string,
-): string {
-  return cloudinary.url(publicId, {
-    resource_type: resourceType,
-    secure: true,
-    sign_url: true,
-    auth_token: { duration: durationSeconds },
-    ...(format ? { format } : {}),
-  });
-}
-
-/**
  * Sube un buffer (nunca toca disco) a Cloudinary. "folder" separa evidencias
  * de imagenes de referencia de actividades (u otro tipo que se agregue mas
  * adelante) dentro de la misma cuenta. "publicId" fijo es solo para el seed
@@ -156,22 +104,16 @@ export function buildSignedDeliveryUrl(
  * las subidas reales de usuarios usan un public_id autogenerado. "resourceType"
  * default "image" (todos los llamadores existentes); evidencias/referencia de
  * actividad lo pasan explicito segun el mimetype recibido (ver isVideoMimeType).
- * "authenticated": true restringe el acceso (access_mode) para que la URL
- * publica de Cloudinary NO sirva el archivo directo — solo evidencias la usa
- * hoy (ver evidences.service.ts); el resto (imagen de referencia de
- * actividad, foto de perfil, foto de incidente de vehiculo) sigue publico
- * como antes, no estaba en el alcance de este cambio.
  */
 export function uploadImage(
   buffer: Buffer,
-  options: { folder: string; publicId?: string; resourceType?: "image" | "video"; authenticated?: boolean },
+  options: { folder: string; publicId?: string; resourceType?: "image" | "video" },
 ): Promise<UploadedImage> {
   return new Promise((resolve, reject) => {
     const uploadStream = cloudinary.uploader.upload_stream(
       {
         folder: options.folder,
         resource_type: options.resourceType ?? "image",
-        ...(options.authenticated ? { access_mode: "authenticated" } : {}),
         ...(options.publicId ? { public_id: options.publicId, overwrite: true } : {}),
       },
       (error?: UploadApiErrorResponse, result?: UploadApiResponse) => {
@@ -289,7 +231,7 @@ export function uploadInvoiceFile(buffer: Buffer): Promise<UploadedImage> {
   ensureFileContentMatchesDeclaredType(buffer, "application/pdf");
   return new Promise((resolve, reject) => {
     const uploadStream = cloudinary.uploader.upload_stream(
-      { folder: INVOICES_FOLDER, resource_type: "raw", format: "pdf", access_mode: "authenticated" },
+      { folder: INVOICES_FOLDER, resource_type: "raw", format: "pdf" },
       (error?: UploadApiErrorResponse, result?: UploadApiResponse) => {
         if (error || !result) {
           reject(error ?? new Error("Cloudinary no devolvió resultado al subir la factura"));
@@ -336,7 +278,7 @@ export interface UploadedDocumentFile extends UploadedImage {
  * (fuerza descarga), lo que rompe mostrarlo en un <iframe>. Mapear el
  * mimetype a la extension esperada por Cloudinary evita eso — con format
  * seteado, sirve el Content-Type correcto y lo deja embeber inline. */
-export const DOCUMENT_MIME_TO_FORMAT: Record<string, string> = {
+const DOCUMENT_MIME_TO_FORMAT: Record<string, string> = {
   "application/pdf": "pdf",
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -354,12 +296,7 @@ export function uploadDocumentFile(buffer: Buffer, mimetype: string): Promise<Up
   return new Promise((resolve, reject) => {
     const format = DOCUMENT_MIME_TO_FORMAT[mimetype];
     const uploadStream = cloudinary.uploader.upload_stream(
-      {
-        folder: WORKER_DOCUMENTS_FOLDER,
-        resource_type: "raw",
-        access_mode: "authenticated",
-        ...(format ? { format } : {}),
-      },
+      { folder: WORKER_DOCUMENTS_FOLDER, resource_type: "raw", ...(format ? { format } : {}) },
       (error?: UploadApiErrorResponse, result?: UploadApiResponse) => {
         if (error || !result) {
           reject(error ?? new Error("Cloudinary no devolvió resultado al subir el documento"));

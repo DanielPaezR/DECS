@@ -123,7 +123,6 @@ que lee el servidor:
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Sí | Push notifications. Generar con `npx web-push generate-vapid-keys` (dentro de `server/`). La clave pública también va en `client/.env`/`.env.production` como `VITE_VAPID_PUBLIC_KEY` — **debe ser exactamente el mismo par**. |
 | `VAPID_SUBJECT` | Sí | `mailto:` o `https:` de contacto, requerido por el estándar VAPID (no es secreto). |
 | `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | Sí | Almacenamiento de evidencias fotográficas. Sacar del dashboard de Cloudinary (Settings → API Keys). |
-| `CLOUDINARY_AUTH_TOKEN_KEY` | Sí | URLs firmadas con expiración corta para documentos de trabajador, facturas y evidencias (`config/storage.ts::buildSignedDeliveryUrl`). **Distinta** del `API_SECRET` de arriba: hay que habilitar "Token-based authentication" en el dashboard de Cloudinary (Settings → Security) y generarla ahí — sin eso habilitado, Cloudinary rechaza las URLs firmadas aunque el código las genere bien. |
 
 `SEED_JEFE_EMAIL` / `SEED_JEFE_PASSWORD` solo se usan al correr manualmente
 `npm run prisma:seed` (por ejemplo desde la shell de Railway la primera vez).

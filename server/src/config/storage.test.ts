@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSignedDeliveryUrl, ensureFileContentMatchesDeclaredType } from "./storage";
+import { ensureFileContentMatchesDeclaredType } from "./storage";
 
 const REAL_PDF_HEADER = Buffer.from("%PDF-1.4\n%âãÏÓ\n1 0 obj", "latin1");
 const REAL_JPEG_HEADER = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
@@ -42,41 +42,5 @@ describe("ensureFileContentMatchesDeclaredType — magic bytes reales vs. Conten
 
   it("un mimetype no reconocido no revienta (deja pasar — el fileFilter de multer ya lo habria rechazado antes)", () => {
     expect(() => ensureFileContentMatchesDeclaredType(HTML_WITH_SCRIPT, "application/unknown")).not.toThrow();
-  });
-});
-
-describe("buildSignedDeliveryUrl — URLs firmadas con expiración para assets authenticated", () => {
-  it("genera una URL https con el token de Cloudinary (__cld_token__) y sin reventar por falta de auth_token.key", () => {
-    const url = buildSignedDeliveryUrl("decs/evidences/abc123", "image", 3600);
-    expect(url).toMatch(/^https:\/\//);
-    expect(url).toContain("__cld_token__=");
-    expect(url).toContain("exp=");
-  });
-
-  it("una duracion mas larga produce un exp mayor en el token", () => {
-    const shortUrl = buildSignedDeliveryUrl("decs/evidences/abc123", "image", 60);
-    const longUrl = buildSignedDeliveryUrl("decs/evidences/abc123", "image", 3600);
-
-    const shortExp = Number(/exp=(\d+)/.exec(shortUrl)?.[1]);
-    const longExp = Number(/exp=(\d+)/.exec(longUrl)?.[1]);
-
-    expect(longExp).toBeGreaterThan(shortExp);
-  });
-
-  it("incluye el resource_type en la ruta de la URL (raw para facturas/documentos, no image)", () => {
-    const url = buildSignedDeliveryUrl("decs/invoices/xyz", "raw", 600, "pdf");
-    expect(url).toContain("/raw/");
-    expect(url).not.toContain("/image/");
-  });
-
-  it("dos public_id distintos con la misma duracion producen tokens (hmac) distintos", () => {
-    const urlA = buildSignedDeliveryUrl("decs/evidences/a", "image", 3600);
-    const urlB = buildSignedDeliveryUrl("decs/evidences/b", "image", 3600);
-
-    const hmacA = /hmac=([a-f0-9]+)/.exec(urlA)?.[1];
-    const hmacB = /hmac=([a-f0-9]+)/.exec(urlB)?.[1];
-
-    expect(hmacA).toBeTruthy();
-    expect(hmacA).not.toEqual(hmacB);
   });
 });
