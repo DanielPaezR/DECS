@@ -107,7 +107,22 @@ export async function getProject(user: AuthUser, projectId: string) {
   return { ...project, unreadMessageCount: unreadCounts.get(project.id) ?? 0 };
 }
 
+/** Sin este chequeo, un clientId inexistente dejaba que la violacion de FK
+ * de Postgres (projects_clientId_fkey) llegara sin traducir hasta el
+ * cliente como un 500 -- mismo criterio que vehicles.service.ts::
+ * ensureAssignedUserExists para assignedToId. */
+async function ensureClientExists(clientId: string | null | undefined) {
+  if (!clientId) {
+    return;
+  }
+  const client = await prisma.client.findUnique({ where: { id: clientId }, select: { id: true } });
+  if (!client) {
+    throw ApiError.badRequest(ErrorCode.CLIENT_NOT_FOUND, "El cliente indicado no existe");
+  }
+}
+
 export async function createProject(creatorId: string, input: CreateProjectInput) {
+  await ensureClientExists(input.clientId);
   return prisma.project.create({
     data: { ...input, createdById: creatorId },
   });
@@ -115,6 +130,9 @@ export async function createProject(creatorId: string, input: CreateProjectInput
 
 export async function updateProject(projectId: string, input: UpdateProjectInput) {
   await ensureProjectExists(projectId);
+  if (input.clientId !== undefined) {
+    await ensureClientExists(input.clientId);
+  }
   return prisma.project.update({ where: { id: projectId }, data: input });
 }
 

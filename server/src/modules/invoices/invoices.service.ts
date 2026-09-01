@@ -1,6 +1,11 @@
 import { InvoiceStatus, Role } from "@prisma/client";
 import { prisma } from "../../config/prisma";
-import { deleteInvoiceFile, uploadInvoiceFile } from "../../config/storage";
+import {
+  buildSignedDeliveryUrl,
+  deleteInvoiceFile,
+  SIGNED_URL_DURATION_SECONDS,
+  uploadInvoiceFile,
+} from "../../config/storage";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
 
@@ -41,14 +46,30 @@ async function getInvoiceOrThrow(invoiceId: string) {
   return invoice;
 }
 
+/**
+ * Reemplaza fileUrl por una URL firmada fresca antes de devolver la factura
+ * en cualquier response — igual criterio que withSignedUrl en
+ * evidences.service.ts, pero sin fallback: toda factura tiene filePublicId
+ * (campo no nullable, a diferencia de Evidence.imagePublicId), asi que
+ * siempre se sube como access_mode: authenticated.
+ */
+function withSignedUrl<T extends { fileUrl: string; filePublicId: string }>(invoice: T): T {
+  return {
+    ...invoice,
+    fileUrl: buildSignedDeliveryUrl(invoice.filePublicId, "raw", SIGNED_URL_DURATION_SECONDS.invoice, "pdf"),
+  };
+}
+
 export async function listForProject(projectId: string) {
   await ensureProjectExists(projectId);
 
-  return prisma.invoice.findMany({
+  const invoices = await prisma.invoice.findMany({
     where: { projectId },
     include: invoiceInclude,
     orderBy: { createdAt: "desc" },
   });
+
+  return invoices.map(withSignedUrl);
 }
 
 /** Listado centralizado: todas las facturas de todos los proyectos,
@@ -63,7 +84,7 @@ export async function listAll(filters: {
   uploadedFrom?: Date;
   uploadedTo?: Date;
 }) {
-  return prisma.invoice.findMany({
+  const invoices = await prisma.invoice.findMany({
     where: {
       ...(filters.status ? { status: filters.status } : {}),
       ...(filters.projectId ? { projectId: filters.projectId } : {}),
@@ -83,6 +104,8 @@ export async function listAll(filters: {
     },
     orderBy: { createdAt: "asc" },
   });
+
+  return invoices.map(withSignedUrl);
 }
 
 export async function uploadInvoice(actor: AuthUser, projectId: string, file: Express.Multer.File) {
@@ -91,7 +114,7 @@ export async function uploadInvoice(actor: AuthUser, projectId: string, file: Ex
 
   const uploaded = await uploadInvoiceFile(file.buffer);
 
-  return prisma.invoice.create({
+  const invoice = await prisma.invoice.create({
     data: {
       projectId,
       uploadedById: actor.id,
@@ -100,6 +123,8 @@ export async function uploadInvoice(actor: AuthUser, projectId: string, file: Ex
     },
     include: invoiceInclude,
   });
+
+  return withSignedUrl(invoice);
 }
 
 export async function approveInvoice(actor: AuthUser, invoiceId: string) {
@@ -113,7 +138,7 @@ export async function approveInvoice(actor: AuthUser, invoiceId: string) {
     );
   }
 
-  return prisma.invoice.update({
+  const updated = await prisma.invoice.update({
     where: { id: invoiceId },
     data: {
       status: InvoiceStatus.APROBADA,
@@ -123,6 +148,8 @@ export async function approveInvoice(actor: AuthUser, invoiceId: string) {
     },
     include: invoiceInclude,
   });
+
+  return withSignedUrl(updated);
 }
 
 export async function returnInvoice(actor: AuthUser, invoiceId: string, comment: string) {
@@ -136,7 +163,7 @@ export async function returnInvoice(actor: AuthUser, invoiceId: string, comment:
     );
   }
 
-  return prisma.invoice.update({
+  const updated = await prisma.invoice.update({
     where: { id: invoiceId },
     data: {
       status: InvoiceStatus.DEVUELTA,
@@ -146,6 +173,8 @@ export async function returnInvoice(actor: AuthUser, invoiceId: string, comment:
     },
     include: invoiceInclude,
   });
+
+  return withSignedUrl(updated);
 }
 
 /** Supervisor resube el PDF corregido de una factura DEVUELTA: reemplaza el
@@ -183,5 +212,5 @@ export async function resubmitInvoice(actor: AuthUser, invoiceId: string, file: 
     console.error(`No se pudo borrar la factura anterior de Cloudinary (public_id ${invoice.filePublicId}):`, error);
   }
 
-  return updated;
+  return withSignedUrl(updated);
 }

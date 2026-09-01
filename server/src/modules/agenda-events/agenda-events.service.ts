@@ -26,7 +26,10 @@ async function resolveParticipantIds(participantIds: string[] | undefined) {
     return ids;
   }
 
-  const existing = await prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true } });
+  // isActive: true -- mismo criterio que chat.service.ts::getProjectChatRecipientIds:
+  // un usuario desactivado no debe quedar agregado a nada nuevo, aunque su id
+  // siga siendo valido en la base (historial existente no se toca por esto).
+  const existing = await prisma.user.findMany({ where: { id: { in: ids }, isActive: true }, select: { id: true } });
   if (existing.length !== ids.length) {
     throw ApiError.badRequest(ErrorCode.AGENDA_EVENT_INVALID_PARTICIPANT, "Uno o mas participantes no existen");
   }

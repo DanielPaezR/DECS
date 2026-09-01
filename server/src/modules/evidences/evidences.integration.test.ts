@@ -5,13 +5,18 @@ import { app } from "../../app";
 import { prisma } from "../../config/prisma";
 import { authHeader, createAndLoginUser, createTestActivity, createTestProject, createTestUser } from "../../../tests/factories";
 
-async function createEvidence(activityId: string, uploadedById: string, status: EvidenceStatus = EvidenceStatus.PENDIENTE) {
+async function createEvidence(
+  activityId: string,
+  uploadedById: string,
+  status: EvidenceStatus = EvidenceStatus.PENDIENTE,
+  imagePublicId: string | null = null, // sin public_id -> deleteEvidence no intenta tocar Cloudinary
+) {
   return prisma.evidence.create({
     data: {
       activityId,
       uploadedById,
       imageUrl: "https://example.com/fake.jpg",
-      imagePublicId: null, // sin public_id -> deleteEvidence no intenta tocar Cloudinary
+      imagePublicId,
       status,
     },
   });
@@ -137,5 +142,39 @@ describe("evidences — borrado (autorizacion delegada al service, sin authorize
       .set(...authHeader(manager.accessToken));
 
     expect(res.status).toBe(204);
+  });
+});
+
+describe("evidences — imageUrl servida como URL firmada con expiración (access_mode: authenticated)", () => {
+  it("una evidencia con imagePublicId devuelve imageUrl firmada (con token), no la URL cruda guardada en base", async () => {
+    const manager = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
+    const project = await createTestProject({ createdById: manager.user.id });
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    const activity = await createTestActivity({ projectId: project.id, assignedUserIds: [worker.user.id] });
+    await createEvidence(activity.id, worker.user.id, EvidenceStatus.PENDIENTE, "decs/evidences/fake-public-id");
+
+    const res = await request(app)
+      .get(`/api/activities/${activity.id}/evidences`)
+      .set(...authHeader(worker.accessToken));
+
+    expect(res.status).toBe(200);
+    expect(res.body.evidences).toHaveLength(1);
+    expect(res.body.evidences[0].imageUrl).toContain("__cld_token__=");
+    expect(res.body.evidences[0].imageUrl).not.toBe("https://example.com/fake.jpg");
+  });
+
+  it("una evidencia sembrada antes de la migración a Cloudinary (sin imagePublicId) conserva su imageUrl original", async () => {
+    const manager = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
+    const project = await createTestProject({ createdById: manager.user.id });
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    const activity = await createTestActivity({ projectId: project.id, assignedUserIds: [worker.user.id] });
+    await createEvidence(activity.id, worker.user.id, EvidenceStatus.PENDIENTE, null);
+
+    const res = await request(app)
+      .get(`/api/activities/${activity.id}/evidences`)
+      .set(...authHeader(worker.accessToken));
+
+    expect(res.status).toBe(200);
+    expect(res.body.evidences[0].imageUrl).toBe("https://example.com/fake.jpg");
   });
 });

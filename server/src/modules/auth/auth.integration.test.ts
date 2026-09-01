@@ -2,6 +2,7 @@ import { Role } from "@prisma/client";
 import { describe, expect, it } from "vitest";
 import request from "supertest";
 import { app } from "../../app";
+import { prisma } from "../../config/prisma";
 import { authHeader, createAndLoginUser, createTestUser, loginAs } from "../../../tests/factories";
 
 describe("auth — login / sesion", () => {
@@ -157,5 +158,51 @@ describe("auth — documentos de trabajador (autorizacion delegada al service, s
       .set(...authHeader(actor.accessToken));
 
     expect(res.status).toBe(200);
+  });
+});
+
+describe("auth — fileUrl de documentos servida como URL firmada con expiración (access_mode: authenticated)", () => {
+  it("un documento con filePublicId + mimeType conocido devuelve fileUrl firmada (con token), no la URL cruda guardada en base", async () => {
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    await prisma.workerDocument.create({
+      data: {
+        userId: worker.user.id,
+        label: "Cédula",
+        fileUrl: "https://example.com/fake-cedula.jpg",
+        filePublicId: "decs/worker-documents/fake-public-id",
+        mimeType: "image/jpeg",
+        uploadedById: worker.user.id,
+      },
+    });
+
+    const res = await request(app)
+      .get(`/api/auth/users/${worker.user.id}/documents`)
+      .set(...authHeader(worker.accessToken));
+
+    expect(res.status).toBe(200);
+    expect(res.body.documents).toHaveLength(1);
+    expect(res.body.documents[0].fileUrl).toContain("__cld_token__=");
+    expect(res.body.documents[0].fileUrl).not.toBe("https://example.com/fake-cedula.jpg");
+  });
+
+  it("un documento sembrado antes de la migración (sin mimeType) conserva su fileUrl original, no hay formato para firmar", async () => {
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    await prisma.workerDocument.create({
+      data: {
+        userId: worker.user.id,
+        label: "Cédula",
+        fileUrl: "https://example.com/fake-cedula-legacy.jpg",
+        filePublicId: "decs/worker-documents/legacy-public-id",
+        mimeType: null,
+        uploadedById: worker.user.id,
+      },
+    });
+
+    const res = await request(app)
+      .get(`/api/auth/users/${worker.user.id}/documents`)
+      .set(...authHeader(worker.accessToken));
+
+    expect(res.status).toBe(200);
+    expect(res.body.documents[0].fileUrl).toBe("https://example.com/fake-cedula-legacy.jpg");
   });
 });
