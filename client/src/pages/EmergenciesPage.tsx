@@ -349,17 +349,25 @@ export function EmergenciesPage() {
                         {t("markInProgressButton", { ns: "emergencies" })}
                       </button>
                     )}
-                    <button
-                      type="button"
-                      className="danger-button"
-                      onClick={() => {
-                        setEmergencyToResolve(emergency);
-                        setResolutionNote("");
-                        setResolveError(null);
-                      }}
-                    >
-                      {t("resolveButton", { ns: "emergencies" })}
-                    </button>
+                    {/* Resolver exige que ya tenga datos de asignacion (ver
+                        RESOLVABLE_STATUSES en emergencies.service.ts) — el
+                        backend rechaza intentar resolver una REPORTADA sin
+                        asignar, asi que el boton ni siquiera se muestra en
+                        ese estado en vez de dejar que el manager lo toque y
+                        reciba un error. */}
+                    {(emergency.status === "ASIGNADA" || emergency.status === "EN_PROGRESO") && (
+                      <button
+                        type="button"
+                        className="danger-button"
+                        onClick={() => {
+                          setEmergencyToResolve(emergency);
+                          setResolutionNote("");
+                          setResolveError(null);
+                        }}
+                      >
+                        {t("resolveButton", { ns: "emergencies" })}
+                      </button>
+                    )}
                   </div>
                 )}
 

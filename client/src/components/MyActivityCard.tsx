@@ -1,3 +1,4 @@
+import axios from "axios";
 import { useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import {
@@ -5,22 +6,26 @@ import {
   Camera,
   CheckCircle2,
   ClipboardCheck,
+  Clock,
   Hammer,
   Images,
   ImageIcon,
   MapPin,
   MessageCircle,
   Play,
+  RotateCw,
   SkipForward,
+  Trash2,
   Wrench,
   Zap,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { translateApiError } from "../api/apiError";
+import { translateApiError, translateErrorCode } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import { useOfflineEvidenceQueue } from "../hooks/useOfflineEvidenceQueue";
 import { translateStatus } from "../i18n/statusLabel";
 import type { Activity, ActivityStatus } from "../types/activity";
 import type { Evidence } from "../types/evidence";
@@ -105,6 +110,9 @@ export function MyActivityCard({ activity, onActivityUpdated }: MyActivityCardPr
   const [evidencesError, setEvidencesError] = useState<string | null>(null);
 
   const [lightboxMedia, setLightboxMedia] = useState<LightboxMedia | null>(null);
+
+  const { pendingEvidences, enqueue: enqueueOfflineEvidence, discard: discardOfflineEvidence, retry: retryOfflineEvidence } =
+    useOfflineEvidenceQueue(activity.id);
 
   const nextStatus = nextStatusFor(activity.status);
   const isSkippable = SKIPPABLE_STATUSES.includes(activity.status);
@@ -210,7 +218,20 @@ export function MyActivityCard({ activity, onActivityUpdated }: MyActivityCardPr
         _count: { evidences: (activity._count?.evidences ?? 0) + 1 },
       });
     } catch (error) {
-      setUploadError(translateApiError(t, error));
+      // Sin respuesta del servidor (offline, DNS, timeout) — no es un
+      // rechazo real, es falta de conexion: se guarda en IndexedDB en vez
+      // de mostrar un error, y se sube sola cuando vuelva la señal (ver
+      // evidenceQueue.ts / Layout.tsx). Un 4xx/5xx real (validacion,
+      // permisos, etc.) SI tiene response y sigue mostrandose como error.
+      if (axios.isAxiosError(error) && !error.response) {
+        await enqueueOfflineEvidence(selectedFile, uploadDescription);
+        setSelectedFile(null);
+        setUploadDescription("");
+        setIsUploadFormOpen(false);
+        setIsEvidencesOpen(true);
+      } else {
+        setUploadError(translateApiError(t, error));
+      }
     } finally {
       setIsUploading(false);
     }
@@ -352,7 +373,13 @@ export function MyActivityCard({ activity, onActivityUpdated }: MyActivityCardPr
           <span>
             {isEvidencesOpen
               ? t("mine.hideEvidencesButton", { ns: "activities" })
-              : t("mine.viewEvidencesButton", { ns: "activities", count: activity._count?.evidences ?? 0 })}
+              : pendingEvidences.length > 0
+                ? t("mine.viewEvidencesButtonWithPending", {
+                    ns: "activities",
+                    count: activity._count?.evidences ?? 0,
+                    pendingCount: pendingEvidences.length,
+                  })
+                : t("mine.viewEvidencesButton", { ns: "activities", count: activity._count?.evidences ?? 0 })}
           </span>
         </button>
         {isSkippable && (
@@ -440,6 +467,39 @@ export function MyActivityCard({ activity, onActivityUpdated }: MyActivityCardPr
 
       {isEvidencesOpen && (
         <div className="evidence-list">
+          {pendingEvidences.map((pending) => (
+            <div key={pending.id} className="evidence-row evidence-row--pending">
+              <MediaFilePreview file={pending.file} />
+              <span className={`status-badge ${pending.status === "failed" ? "status-badge--danger" : "status-badge--warning"}`}>
+                <Clock size={14} aria-hidden="true" />
+                {pending.status === "failed"
+                  ? t("mine.pendingUploadFailed", { ns: "activities" })
+                  : t("mine.pendingUpload", { ns: "activities" })}
+              </span>
+              {pending.status === "failed" && (
+                <>
+                  <p className="form-error" role="alert">
+                    {translateErrorCode(t, pending.lastErrorCode)}
+                  </p>
+                  <div className="evidence-pending-actions">
+                    <button type="button" onClick={() => void retryOfflineEvidence(pending.id)}>
+                      <RotateCw size={16} aria-hidden="true" />
+                      {t("mine.pendingUploadRetryButton", { ns: "activities" })}
+                    </button>
+                    <button
+                      type="button"
+                      className="evidence-remove-button"
+                      onClick={() => void discardOfflineEvidence(pending.id)}
+                    >
+                      <Trash2 size={16} aria-hidden="true" />
+                      {t("mine.pendingUploadDiscardButton", { ns: "activities" })}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          ))}
+
           {isLoadingEvidences && <p className="page-loading">{t("loading", { ns: "common" })}</p>}
           {!isLoadingEvidences && evidencesError && (
             <p className="form-error" role="alert">
@@ -449,7 +509,7 @@ export function MyActivityCard({ activity, onActivityUpdated }: MyActivityCardPr
           {!isLoadingEvidences &&
             !evidencesError &&
             evidences &&
-            (evidences.length === 0 ? (
+            (evidences.length === 0 && pendingEvidences.length === 0 ? (
               <p>{t("mine.noEvidences", { ns: "activities" })}</p>
             ) : (
               evidences.map((evidence) => (

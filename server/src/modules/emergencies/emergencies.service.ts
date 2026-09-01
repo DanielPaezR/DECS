@@ -32,6 +32,29 @@ async function getEmergencyOrThrow(emergencyId: string) {
   return emergency;
 }
 
+/**
+ * Flujo esperado: ADMINISTRADOR/GERENTE/SUPERVISOR crea la emergencia y la
+ * asigna directo (REPORTADA -> ASIGNADA es automatico en assignWorker, no
+ * hace falta un paso previo de "reportar sin asignar"), la marca
+ * EN_PROGRESO cuando corresponde, y la resuelve al final. RESUELTA es
+ * terminal a proposito: antes no habia ninguna validacion aca, lo que
+ * permitia resolver sin haber asignado a nadie, "resolver" dos veces, y
+ * reabrir (PATCH status=EN_PROGRESO) una ya resuelta dejando
+ * resolvedAt/resolutionNote de la resolucion anterior — un registro
+ * inconsistente.
+ *
+ * ASIGNADA no aparece como target de ninguna transicion manual: solo se
+ * fija automaticamente al asignar (ver assignWorker), nunca a mano via PATCH.
+ */
+const MANUAL_STATUS_TRANSITIONS: Partial<Record<EmergencyStatus, EmergencyStatus[]>> = {
+  [EmergencyStatus.ASIGNADA]: [EmergencyStatus.EN_PROGRESO],
+};
+
+// Resolver exige que la emergencia ya tenga "datos de asignacion" (paso por
+// ASIGNADA en algun momento) — no se puede resolver algo recien reportado
+// que todavia no se le encargo a nadie.
+const RESOLVABLE_STATUSES: EmergencyStatus[] = [EmergencyStatus.ASIGNADA, EmergencyStatus.EN_PROGRESO];
+
 export async function createEmergency(reporterId: string, input: CreateEmergencyInput) {
   if (input.projectId) {
     await ensureProjectExists(input.projectId);
@@ -69,7 +92,17 @@ export async function listMyEmergencies(userId: string) {
 }
 
 export async function updateEmergency(emergencyId: string, input: UpdateEmergencyInput) {
-  await getEmergencyOrThrow(emergencyId);
+  const existing = await getEmergencyOrThrow(emergencyId);
+
+  if (input.status !== undefined && input.status !== existing.status) {
+    const allowedTargets = MANUAL_STATUS_TRANSITIONS[existing.status] ?? [];
+    if (!allowedTargets.includes(input.status)) {
+      throw ApiError.forbidden(
+        ErrorCode.INVALID_EMERGENCY_TRANSITION,
+        `No se puede pasar de ${existing.status} a ${input.status}`,
+      );
+    }
+  }
 
   if (input.projectId) {
     await ensureProjectExists(input.projectId);
@@ -99,6 +132,13 @@ export async function updateEmergency(emergencyId: string, input: UpdateEmergenc
  */
 export async function assignWorker(emergencyId: string, input: AssignEmergencyInput) {
   const emergency = await getEmergencyOrThrow(emergencyId);
+
+  if (emergency.status === EmergencyStatus.RESUELTA) {
+    throw ApiError.forbidden(
+      ErrorCode.INVALID_EMERGENCY_TRANSITION,
+      "No se puede asignar a una emergencia ya resuelta",
+    );
+  }
 
   const worker = await prisma.user.findUnique({ where: { id: input.userId } });
   if (!worker) {
@@ -137,7 +177,9 @@ export async function assignWorker(emergencyId: string, input: AssignEmergencyIn
     {
       title: "Emergencia asignada",
       body: `${emergency.title}: ${emergency.description}${locationSuffix}`,
-      url: "/emergencies/mine",
+      // Ruta real del cliente es "/my-emergencies" (ver App.tsx) -- "/emergencies/mine"
+      // no existe como ruta, el service worker terminaba abriendo el home.
+      url: "/my-emergencies",
     },
     { urgency: "high" },
   ).catch((error) => {
@@ -149,9 +191,20 @@ export async function assignWorker(emergencyId: string, input: AssignEmergencyIn
 
 /** Resuelve la emergencia: resolvedAt siempre se fija en este mismo paso,
  * junto con el status — nunca se setea uno sin el otro (ver comentario en
- * el schema). resolutionNote es opcional: puede resolverse sin explicar nada. */
+ * el schema). resolutionNote es opcional: puede resolverse sin explicar nada.
+ * Exige ASIGNADA o EN_PROGRESO (ver RESOLVABLE_STATUSES): ni una recien
+ * reportada sin asignar, ni una ya resuelta (terminal), pueden resolverse. */
 export async function resolveEmergency(emergencyId: string, input: ResolveEmergencyInput) {
-  await getEmergencyOrThrow(emergencyId);
+  const existing = await getEmergencyOrThrow(emergencyId);
+
+  if (!RESOLVABLE_STATUSES.includes(existing.status)) {
+    throw ApiError.forbidden(
+      ErrorCode.INVALID_EMERGENCY_TRANSITION,
+      existing.status === EmergencyStatus.RESUELTA
+        ? "Esta emergencia ya fue resuelta"
+        : "No se puede resolver una emergencia que todavía no fue asignada",
+    );
+  }
 
   return prisma.emergency.update({
     where: { id: emergencyId },

@@ -47,5 +47,10 @@
     "saving": "Guardando..."
   },
   "deleteTitle": "Eliminar evento",
-  "deleteMessage": "¿Seguro que quieres eliminar \"{{title}}\"? Esta acción no se puede deshacer."
+  "deleteMessage": "¿Seguro que quieres eliminar \"{{title}}\"? Esta acción no se puede deshacer.",
+  "emergencyAlert": {
+    "title_one": "Tenés {{count}} emergencia asignada sin resolver",
+    "title_other": "Tenés {{count}} emergencias asignadas sin resolver",
+    "viewButton": "Ver mis emergencias"
+  }
 }

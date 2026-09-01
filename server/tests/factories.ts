@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { Feature, Role } from "@prisma/client";
+import { Feature, InventoryItemType, Role } from "@prisma/client";
 import type { Application } from "express";
 import request from "supertest";
 import { prisma } from "../src/config/prisma";
@@ -20,13 +20,20 @@ interface CreateUserOptions {
 /** Crea un usuario directo via Prisma (mismo costo de bcrypt que auth.service.ts: 12). */
 export async function createTestUser(options: CreateUserOptions = {}) {
   userCounter += 1;
+  // Capturado ANTES del primer await: llamadas concurrentes (ej.
+  // Promise.all de varios createTestUser/createAndLoginUser en un test de
+  // carrera) incrementan userCounter de forma sincronica sin problema, pero
+  // si se interpola la variable compartida directamente mas abajo (despues
+  // del await de bcrypt.hash), todas podrian leer el mismo valor final --
+  // duplicando el email y rompiendo con un unique constraint.
+  const counter = userCounter;
   const password = options.password ?? DEFAULT_PASSWORD;
   const passwordHash = await bcrypt.hash(password, 12);
 
   const user = await prisma.user.create({
     data: {
-      name: options.name ?? `Usuario de prueba ${userCounter}`,
-      email: options.email ?? `test-user-${userCounter}@example.com`,
+      name: options.name ?? `Usuario de prueba ${counter}`,
+      email: options.email ?? `test-user-${counter}@example.com`,
       passwordHash,
       role: options.role ?? Role.TRABAJADOR_CAMPO,
       isActive: options.isActive ?? true,
@@ -97,6 +104,24 @@ interface CreateActivityOptions {
   projectId: string;
   title?: string;
   assignedUserIds?: string[];
+}
+
+interface CreateInventoryItemOptions {
+  name?: string;
+  type?: InventoryItemType;
+  unit?: string;
+  stockQuantity?: number;
+}
+
+export async function createInventoryItem(options: CreateInventoryItemOptions = {}) {
+  return prisma.inventoryItem.create({
+    data: {
+      name: options.name ?? `Item de prueba ${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      type: options.type ?? InventoryItemType.HERRAMIENTA,
+      unit: options.unit ?? "unidad",
+      stockQuantity: options.stockQuantity ?? 0,
+    },
+  });
 }
 
 export async function createTestActivity(options: CreateActivityOptions) {

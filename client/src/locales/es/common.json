@@ -60,6 +60,8 @@
     "clients": "Clientes",
     "myHours": "Horas",
     "myEmergencies": "Mis emergencias",
+    "unresolvedEmergenciesCount_one": "{{count}} emergencia sin resolver",
+    "unresolvedEmergenciesCount_other": "{{count}} emergencias sin resolver",
     "evidences": "Evidencias",
     "emergencies": "Emergencias",
     "invoices": "Facturas",
@@ -183,7 +185,8 @@
       "NO_OPEN_LUNCH": "No tienes un almuerzo abierto para finalizar",
       "NO_OPEN_ENTRY_FOR_LUNCH": "No tienes una entrada abierta para marcar almuerzo",
       "CANNOT_EXIT_DURING_LUNCH": "Debes finalizar tu almuerzo antes de marcar salida",
-      "FEATURE_ACCESS_DENIED": "No tienes acceso a esta sección. Contacta al Gerente."
+      "FEATURE_ACCESS_DENIED": "No tienes acceso a esta sección. Contacta al Gerente.",
+      "INVALID_EMERGENCY_TRANSITION": "Esa acción no está permitida para el estado actual de la emergencia"
     }
   }
 }

@@ -48,6 +48,23 @@ async function ensurePlateAvailable(plate: string, excludeVehicleId?: string) {
   }
 }
 
+/** Sin este chequeo, asignar un assignedToId inexistente dejaba que la
+ * violacion de FK de Postgres (vehicles_assignedToId_fkey) llegara sin
+ * traducir hasta el cliente como un 500 -- mismo criterio que el resto del
+ * modulo (ensurePlateAvailable, deleteVehicle) de dar un error claro antes
+ * de tocar la DB. No se exige un rol especifico para assignedToId (un
+ * vehiculo puede asignarse a cualquier usuario, incluido uso compartido de
+ * oficina segun el comentario existente en vehicles.validators.ts).*/
+async function ensureAssignedUserExists(userId: string | null | undefined) {
+  if (!userId) {
+    return;
+  }
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
+  if (!user) {
+    throw ApiError.badRequest(ErrorCode.USER_NOT_FOUND, "El usuario a asignar no existe");
+  }
+}
+
 /** Dueño del vehiculo (assignedToId === self), o gestion — mismo criterio
  * que ToolIncidentReport.createToolIncidentReport, sin Mercaderista (ver
  * MANAGERS de este archivo). */
@@ -72,6 +89,7 @@ export async function listMyVehicles(userId: string) {
 
 export async function createVehicle(input: CreateVehicleInput) {
   await ensurePlateAvailable(input.plate);
+  await ensureAssignedUserExists(input.assignedToId);
   return prisma.vehicle.create({ data: input, include: vehicleInclude });
 }
 
@@ -79,6 +97,9 @@ export async function updateVehicle(vehicleId: string, input: UpdateVehicleInput
   await getVehicleOrThrow(vehicleId);
   if (input.plate) {
     await ensurePlateAvailable(input.plate, vehicleId);
+  }
+  if (input.assignedToId !== undefined) {
+    await ensureAssignedUserExists(input.assignedToId);
   }
   return prisma.vehicle.update({ where: { id: vehicleId }, data: input, include: vehicleInclude });
 }

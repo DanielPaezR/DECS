@@ -1,9 +1,12 @@
-import { useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, ChevronUp, LogOut, Menu, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../context/AuthContext";
 import { useGeofenceCheck } from "../hooks/useGeofenceCheck";
+import { useMyUnresolvedEmergencies } from "../hooks/useMyUnresolvedEmergencies";
+import { flushEvidenceQueue } from "../offline/evidenceQueue";
 import { isInventoryRole, isManagerRole, isTimeTrackingRole, isTopManagerRole } from "../types/auth";
 import type { Feature } from "../types/permissions";
 import { LanguageIconSwitcher } from "./LanguageIconSwitcher";
@@ -16,6 +19,7 @@ function navLinkClassName({ isActive }: { isActive: boolean }) {
 export function Layout() {
   const { t } = useTranslation();
   const { user, permissions, logout } = useAuth();
+  const location = useLocation();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   // Colapsado por defecto cada vez que se abre el drawer (ver openDrawer) —
   // no debe "recordar" el estado expandido de una apertura anterior.
@@ -23,9 +27,46 @@ export function Layout() {
 
   useGeofenceCheck();
 
+  // Cola offline de evidencias (ver offline/evidenceQueue.ts): Layout es el
+  // unico componente montado en TODA la app autenticada (como
+  // useGeofenceCheck arriba), asi que es el lugar natural para reintentar
+  // apenas vuelve la señal, sin importar en que pantalla este el trabajador
+  // — no hace falta que vuelva justo a la actividad donde quedo la foto
+  // pendiente. El listener de "message" reacciona al aviso que manda el
+  // service worker cuando dispara Background Sync (ver sw.ts) — solo un
+  // empujon extra donde el navegador lo soporta, el evento "online" ya
+  // cubre el caso general por su cuenta.
+  useEffect(() => {
+    void flushEvidenceQueue();
+    window.addEventListener("online", flushEvidenceQueue);
+
+    function handleServiceWorkerMessage(event: MessageEvent) {
+      if ((event.data as { type?: string } | undefined)?.type === "flush-evidence-queue") {
+        void flushEvidenceQueue();
+      }
+    }
+    navigator.serviceWorker?.addEventListener("message", handleServiceWorkerMessage);
+
+    return () => {
+      window.removeEventListener("online", flushEvidenceQueue);
+      navigator.serviceWorker?.removeEventListener("message", handleServiceWorkerMessage);
+    };
+  }, []);
+
+  // Solo TRABAJADOR_CAMPO puede quedar asignado a una emergencia (ver
+  // USER_NOT_FIELD_WORKER en emergencies.service.ts) — para Supervisor
+  // (que tambien ve el link "Mis emergencias", isTimeTrackingRole) no tiene
+  // sentido pedir /emergencies/mine, siempre va a estar vacio.
+  const { unresolvedEmergencies, refresh: refreshUnresolvedEmergencies } = useMyUnresolvedEmergencies(
+    user?.role === "TRABAJADOR_CAMPO",
+  );
+
   function openDrawer() {
     setIsQuickSettingsOpen(false);
     setIsDrawerOpen(true);
+    // Refresco al abrir el menu (no hay polling en la app): asi el contador
+    // no queda pegado al valor de cuando se cargo la pagina si paso un rato.
+    refreshUnresolvedEmergencies();
   }
 
   function closeDrawer() {
@@ -65,12 +106,25 @@ export function Layout() {
         </div>
       </header>
 
-      {user && isDrawerOpen && (
-        <div className="drawer-overlay" role="presentation" onClick={closeDrawer}>
-          <nav
+      <AnimatePresence>
+        {user && isDrawerOpen && (
+        <motion.div
+          className="drawer-overlay"
+          role="presentation"
+          onClick={closeDrawer}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+        >
+          <motion.nav
             className="drawer-panel"
             aria-label={t("nav.menuLabel", { ns: "common" })}
             onClick={(event) => event.stopPropagation()}
+            initial={{ x: "-100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "-100%" }}
+            transition={{ type: "tween", duration: 0.22, ease: "easeOut" }}
           >
             <div className="drawer-header">
               <span className="app-name">{t("app.name", { ns: "common" })}</span>
@@ -102,6 +156,17 @@ export function Layout() {
               {isTimeTrackingRole(user.role) && (
                 <NavLink to="/my-emergencies" className={navLinkClassName}>
                   {t("nav.myEmergencies", { ns: "common" })}
+                  {unresolvedEmergencies.length > 0 && (
+                    <span
+                      className="unread-badge unread-badge--inline"
+                      aria-label={t("nav.unresolvedEmergenciesCount", {
+                        ns: "common",
+                        count: unresolvedEmergencies.length,
+                      })}
+                    >
+                      {unresolvedEmergencies.length > 9 ? "9+" : unresolvedEmergencies.length}
+                    </span>
+                  )}
                 </NavLink>
               )}
               {user.role === "TRABAJADOR_CAMPO" && (
@@ -254,12 +319,20 @@ export function Layout() {
                 </div>
               )}
             </div>
-          </nav>
-        </div>
-      )}
+          </motion.nav>
+        </motion.div>
+        )}
+      </AnimatePresence>
 
       <main className="app-content">
-        <Outlet />
+        <motion.div
+          key={location.pathname}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.15 }}
+        >
+          <Outlet />
+        </motion.div>
         <footer className="app-footer">
           <span className="app-footer-name">{t("app.name", { ns: "common" })}</span>
           <span>{t("footer.address", { ns: "common" })}</span>

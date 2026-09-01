@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 
 interface ConfirmDialogProps {
@@ -31,13 +32,23 @@ export function ConfirmDialog({
   const { t } = useTranslation("common");
 
   return (
-    <div className="modal-overlay" role="presentation" onClick={onCancel}>
-      <div
+    <motion.div
+      className="modal-overlay"
+      role="presentation"
+      onClick={onCancel}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.15 }}
+    >
+      <motion.div
         className="modal-panel"
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         onClick={(event) => event.stopPropagation()}
+        initial={{ opacity: 0, scale: 0.96, y: 8 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: 0.18, ease: "easeOut" }}
       >
         <h2 id="confirm-dialog-title">{title}</h2>
         <p>{message}</p>
@@ -58,7 +69,7 @@ export function ConfirmDialog({
             {isConfirming ? t("actions.deleting") : confirmLabel}
           </button>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

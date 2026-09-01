@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate } from "react-router-dom";
-import { Camera, CheckCircle2, ChevronLeft, ChevronRight, Clock, Flame, Users, X } from "lucide-react";
+import { motion } from "framer-motion";
+import { AlertTriangle, Camera, CheckCircle2, ChevronLeft, ChevronRight, Clock, Flame, Users, X } from "lucide-react";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { ActivityCreateForm } from "../components/ActivityCreateForm";
@@ -12,6 +13,7 @@ import { FilterBar } from "../components/FilterBar";
 import { MyActivityCard } from "../components/MyActivityCard";
 import { PageHeader } from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
+import { useMyUnresolvedEmergencies } from "../hooks/useMyUnresolvedEmergencies";
 import { translateStatus } from "../i18n/statusLabel";
 import { monthLong, monthShort, weekdayLong, weekdayShort } from "../i18n/calendarLabels";
 import { isManagerRole, isTopManagerRole } from "../types/auth";
@@ -124,6 +126,11 @@ export function AgendaPage() {
   // suyo por diseño.
   const canSeeAllAgenda = Boolean(user && isTopManagerRole(user.role));
   const isWorker = user?.role === "TRABAJADOR_CAMPO";
+  // Banner destacado mas abajo: Agenda es donde aterriza el Trabajador de
+  // Campo al entrar (ver HomeRedirect), asi que es el lugar donde tiene mas
+  // sentido que note una emergencia asignada sin depender solo del push o
+  // de que note el badge del menu.
+  const { unresolvedEmergencies } = useMyUnresolvedEmergencies(isWorker);
 
   const [period, setPeriod] = useState<Period>("week");
   const [refDate, setRefDate] = useState(() => new Date());
@@ -438,6 +445,33 @@ export function AgendaPage() {
           </button>
         )}
       </PageHeader>
+
+      {isWorker && unresolvedEmergencies.length > 0 && (
+        <motion.div
+          className="emergency-alert-banner"
+          role="alert"
+          initial={{ opacity: 0, y: -12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, ease: "easeOut" }}
+        >
+          <AlertTriangle size={22} className="emergency-alert-banner-icon" aria-hidden="true" />
+          <div className="emergency-alert-banner-body">
+            <span className="emergency-alert-banner-title">
+              {t("emergencyAlert.title", { ns: "agenda", count: unresolvedEmergencies.length })}
+            </span>
+            <span className="emergency-alert-banner-list">
+              {unresolvedEmergencies.map((emergency) => emergency.title).join(" · ")}
+            </span>
+          </div>
+          <button
+            type="button"
+            className="emergency-alert-banner-button"
+            onClick={() => navigate("/my-emergencies")}
+          >
+            {t("emergencyAlert.viewButton", { ns: "agenda" })}
+          </button>
+        </motion.div>
+      )}
 
       <p className="agenda-shared-note">{t("sharedNote", { ns: "agenda" })}</p>
 

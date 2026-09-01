@@ -50,14 +50,48 @@ self.addEventListener("push", (event) => {
   );
 });
 
+// Background Sync (ver offline/evidenceQueue.ts): no soportado en todos los
+// navegadores (Safari/iOS no lo tiene) y no esta en las lib types default de
+// TS para service workers, por eso el cast puntual aca en vez de un @ts-ignore
+// o "any" suelto. El SW mismo NO sube el archivo -- eso requeriria manejar el
+// token de acceso (y su refresh) aca adentro, que es fragil y duplicaria
+// logica que ya existe y funciona en el cliente. Solo le avisa a cualquier
+// pestaña abierta que reintente; si no hay ninguna abierta, no pasa nada (el
+// evento "online" del propio cliente cubre ese caso cuando la abra de nuevo).
+interface SyncEvent extends ExtendableEvent {
+  readonly tag: string;
+}
+(self as unknown as { addEventListener(type: "sync", listener: (event: SyncEvent) => void): void }).addEventListener(
+  "sync",
+  (event) => {
+    if (event.tag === "evidence-upload-queue") {
+      event.waitUntil(
+        self.clients.matchAll({ type: "window" }).then((clientList) => {
+          for (const client of clientList) {
+            client.postMessage({ type: "flush-evidence-queue" });
+          }
+        }),
+      );
+    }
+  },
+);
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const url = (event.notification.data as { url?: string } | undefined)?.url ?? "/";
+  const targetUrl = new URL(url, self.location.origin).href;
 
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      // Enfocar una ventana ya abierta no la lleva a la pantalla de la
+      // notificacion si estaba en otra ruta (ej. el trabajador tenia Agenda
+      // abierta cuando llega el push de una emergencia asignada) -- hay que
+      // navegarla ademas de enfocarla, no alcanza con .focus() solo.
       for (const windowClient of clientList) {
         if ("focus" in windowClient) {
+          if ("navigate" in windowClient) {
+            windowClient.navigate(targetUrl).catch(() => undefined);
+          }
           return windowClient.focus();
         }
       }

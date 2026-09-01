@@ -47,5 +47,10 @@
     "saving": "Ta warda..."
   },
   "deleteTitle": "Elimina evento",
-  "deleteMessage": "Bo ta sigur bo ke elimina \"{{title}}\"? E akshon aki no por wordu revertí."
+  "deleteMessage": "Bo ta sigur bo ke elimina \"{{title}}\"? E akshon aki no por wordu revertí.",
+  "emergencyAlert": {
+    "title_one": "Bo tin {{count}} emergensia asigná sin resolvé",
+    "title_other": "Bo tin {{count}} emergensianan asigná sin resolvé",
+    "viewButton": "Wak mi emergensianan"
+  }
 }

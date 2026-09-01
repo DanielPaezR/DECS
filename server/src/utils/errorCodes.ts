@@ -94,6 +94,7 @@ export const ErrorCode = {
   // Herramientas asignadas
   TOOL_ASSIGNMENT_NOT_FOUND: "TOOL_ASSIGNMENT_NOT_FOUND",
   TOOL_ASSIGNMENT_ALREADY_RETURNED: "TOOL_ASSIGNMENT_ALREADY_RETURNED",
+  TOOL_ALREADY_ASSIGNED: "TOOL_ALREADY_ASSIGNED",
   ITEM_NOT_A_TOOL: "ITEM_NOT_A_TOOL",
 
   // Reportes de daño/pérdida
@@ -127,6 +128,7 @@ export const ErrorCode = {
 
   // Emergencias
   EMERGENCY_NOT_FOUND: "EMERGENCY_NOT_FOUND",
+  INVALID_EMERGENCY_TRANSITION: "INVALID_EMERGENCY_TRANSITION",
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

@@ -83,6 +83,20 @@ export async function createToolAssignment(input: CreateToolAssignmentInput) {
     throw ApiError.badRequest(ErrorCode.USER_NOT_FIELD_WORKER, `El usuario ${user.name} no es un Trabajador de Campo`);
   }
 
+  // Una herramienta fisica no puede estar "a cargo" de dos personas a la vez
+  // -- sin este chequeo se podia crear una segunda asignacion activa para el
+  // mismo item mientras la primera seguia sin devolver, dejando la
+  // responsabilidad de esa herramienta ambigua entre dos trabajadores.
+  const activeAssignment = await prisma.toolAssignment.findFirst({
+    where: { itemId: input.itemId, returnedAt: null },
+  });
+  if (activeAssignment) {
+    throw ApiError.conflict(
+      ErrorCode.TOOL_ALREADY_ASSIGNED,
+      "Esta herramienta ya está asignada a otro trabajador — debe devolverse antes de reasignarla",
+    );
+  }
+
   const created = await prisma.toolAssignment.create({
     data: { itemId: input.itemId, userId: input.userId, condition: input.condition },
     include: toolAssignmentInclude,

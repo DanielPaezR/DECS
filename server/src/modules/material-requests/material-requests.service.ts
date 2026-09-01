@@ -90,9 +90,21 @@ export async function createMaterialRequest(requesterId: string, input: CreateMa
 }
 
 /**
- * Al pasar a ENTREGADA con un item real del catalogo, descuenta stock dentro
- * de una transaccion (leer + validar + actualizar) para evitar una condicion
- * de carrera si dos resoluciones llegan casi al mismo tiempo.
+ * Al pasar a ENTREGADA con un item real del catalogo, descuenta stock con un
+ * UPDATE atomico y condicional (updateMany con stockQuantity >= quantity en
+ * el WHERE + decrement en el mismo UPDATE), no con un findUnique + update
+ * separados. La version anterior (leer stockQuantity, calcular "remaining"
+ * en JS, escribir) tenia una condicion de carrera real bajo READ COMMITTED
+ * (el isolation level default de Postgres): dos resoluciones concurrentes
+ * contra el MISMO item podian ambas leer el stock ANTES de que la otra
+ * escribiera, ambas calcular un "remaining >= 0" con datos ya
+ * desactualizados, y ambas escribir — un lost update que podia dejar el
+ * stock negativo o mal contado. Con el UPDATE condicional, Postgres evalua
+ * el WHERE y aplica el decrement en la misma sentencia (lock de fila
+ * implicito): la segunda transaccion concurrente queda bloqueada hasta que
+ * la primera confirma, y su propio WHERE se re-evalua contra el valor ya
+ * actualizado — count === 0 significa "no habia stock suficiente en ese
+ * momento", sin necesidad de SELECT ... FOR UPDATE explicito.
  */
 export async function resolveMaterialRequest(
   resolverId: string,
@@ -124,7 +136,7 @@ export async function resolveMaterialRequest(
   }
 
   return prisma.$transaction(async (tx) => {
-    const item = await tx.inventoryItem.findUnique({ where: { id: existing.itemId! }, select: { stockQuantity: true } });
+    const item = await tx.inventoryItem.findUnique({ where: { id: existing.itemId! }, select: { id: true } });
     // El item pudo haberse borrado entre la creacion de la solicitud y su
     // resolucion — en ese caso no hay stock que descontar, se resuelve igual.
     if (!item) {
@@ -135,15 +147,20 @@ export async function resolveMaterialRequest(
       });
     }
 
-    const remaining = item.stockQuantity - existing.quantity;
-    if (remaining < 0) {
+    const decremented = await tx.inventoryItem.updateMany({
+      where: { id: existing.itemId!, stockQuantity: { gte: existing.quantity } },
+      data: { stockQuantity: { decrement: existing.quantity } },
+    });
+    if (decremented.count === 0) {
+      const current = await tx.inventoryItem.findUnique({
+        where: { id: existing.itemId! },
+        select: { stockQuantity: true },
+      });
       throw ApiError.badRequest(
         ErrorCode.INSUFFICIENT_STOCK,
-        `No hay stock suficiente: quedan ${item.stockQuantity}, se pidieron ${existing.quantity}`,
+        `No hay stock suficiente: quedan ${current?.stockQuantity ?? 0}, se pidieron ${existing.quantity}`,
       );
     }
-
-    await tx.inventoryItem.update({ where: { id: existing.itemId! }, data: { stockQuantity: remaining } });
 
     return tx.materialRequest.update({
       where: { id: requestId },

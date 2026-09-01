@@ -60,6 +60,8 @@
     "clients": "Clients",
     "myHours": "Hours",
     "myEmergencies": "My emergencies",
+    "unresolvedEmergenciesCount_one": "{{count}} unresolved emergency",
+    "unresolvedEmergenciesCount_other": "{{count}} unresolved emergencies",
     "evidences": "Evidence",
     "emergencies": "Emergencies",
     "invoices": "Invoices",
@@ -183,7 +185,8 @@
       "NO_OPEN_LUNCH": "You don't have an open lunch break to end",
       "NO_OPEN_ENTRY_FOR_LUNCH": "You don't have an open clock-in to start a lunch break",
       "CANNOT_EXIT_DURING_LUNCH": "You must end your lunch break before clocking out",
-      "FEATURE_ACCESS_DENIED": "You don't have access to this section. Contact the General Manager."
+      "FEATURE_ACCESS_DENIED": "You don't have access to this section. Contact the General Manager.",
+      "INVALID_EMERGENCY_TRANSITION": "That action isn't allowed for the emergency's current status"
     }
   }
 }

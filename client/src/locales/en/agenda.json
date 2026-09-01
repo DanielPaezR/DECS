@@ -47,5 +47,10 @@
     "saving": "Saving..."
   },
   "deleteTitle": "Delete event",
-  "deleteMessage": "Are you sure you want to delete \"{{title}}\"? This action cannot be undone."
+  "deleteMessage": "Are you sure you want to delete \"{{title}}\"? This action cannot be undone.",
+  "emergencyAlert": {
+    "title_one": "You have {{count}} unresolved emergency assigned to you",
+    "title_other": "You have {{count}} unresolved emergencies assigned to you",
+    "viewButton": "View my emergencies"
+  }
 }
