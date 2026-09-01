@@ -8,8 +8,8 @@ español, inglés y papiamento.
 + Prisma (`/server`) · PostgreSQL.
 
 Monorepo con dos paquetes independientes (`/client` y `/server`), cada uno
-con su propio `package.json`. El backend se despliega solo (ver más abajo);
-el despliegue del cliente todavía no está configurado.
+con su propio `package.json`. Ambos se despliegan solos en cada push a
+`main`: el backend en Railway, el cliente en Vercel (ver más abajo).
 
 ## Cliente
 
@@ -93,10 +93,9 @@ docker compose up -d --build   # postgres + server
   problema — el bloqueo es específicamente hacia Postgres, no hacia HTTP.
 - Logs: `docker logs -f proyecto_daniel_server`.
 
-## Despliegue en Railway
+## Despliegue en Railway (backend)
 
-Railway despliega **solo `/server`** (el cliente aún no tiene despliegue
-configurado).
+Railway despliega **solo `/server`**.
 
 - **Root Directory**: `server`
 - **Build Command**: por defecto (`npm run build`, que corre `tsc && prisma generate`)
@@ -144,6 +143,28 @@ archivo después con `cloudinary.uploader.destroy`).
 
 Esto reemplaza el enfoque anterior de disco local + Railway Volume — no hace
 falta montar ningún Volume para evidencias.
+
+## Despliegue en Vercel (cliente)
+
+Vercel despliega **solo `/client`**, automáticamente en cada push a `main`
+(integración de Vercel con el repo de GitHub — no hay workflow en
+`.github/`, el trigger vive del lado de Vercel). Confirmado en uso real:
+varios fixes del historial (cookie de refresh cross-site entre Vercel y
+Railway, service worker quedándose en un bundle viejo tras un deploy)
+solo se detectaron y confirmaron probando la app ya desplegada en
+producción, no en local.
+
+- **Root Directory**: `client`
+- `client/vercel.json`: rewrite de todas las rutas a `index.html`,
+  necesario para que las rutas de `react-router-dom` no den 404 al
+  recargar o entrar directo (ej. `/dashboard`).
+- `client/.env.production`: `VITE_API_URL` apunta al backend de Railway —
+  Vite lo carga automáticamente en `vite build` (modo `production`, que es
+  el que corre Vercel).
+- La clave pública VAPID en `.env.production` (`VITE_VAPID_PUBLIC_KEY`)
+  debe ser exactamente el mismo par que `VAPID_PUBLIC_KEY`/
+  `VAPID_PRIVATE_KEY` del backend en Railway (ver tabla de variables de
+  entorno del servidor más arriba).
 
 ## PWA (app instalable)
 
