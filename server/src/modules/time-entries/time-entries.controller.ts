@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { Role } from "@prisma/client";
 import { asyncHandler } from "../../utils/asyncHandler";
 import * as timeEntriesService from "./time-entries.service";
 import {
@@ -35,9 +36,15 @@ export const list = asyncHandler(async (req: Request, res: Response) => {
   res.json({ timeEntries });
 });
 
+// Todos los roles que pueden marcar horario (ver canPunchTimeClock en el
+// cliente, mismo criterio: todos menos Gerente) -- "Mapa del equipo" (el
+// unico consumidor de este endpoint) necesita ver a todos, no solo a
+// Trabajador de Campo como el default de getSummary.
+const PUNCHING_ROLES: Role[] = [Role.ADMINISTRADOR, Role.SUPERVISOR, Role.TRABAJADOR_CAMPO, Role.MERCADERISTA];
+
 export const summary = asyncHandler(async (req: Request, res: Response) => {
   const filters = summaryQuerySchema.parse(req.query);
-  const summary = await timeEntriesService.getSummary(filters);
+  const summary = await timeEntriesService.getSummary({ ...filters, roles: PUNCHING_ROLES });
   res.json({ summary });
 });
 

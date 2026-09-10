@@ -342,7 +342,9 @@ export function walkClosedSessions(entries: { type: PunchType; timestamp: Date }
  * no tienen una marcacion real cerca en el tiempo — referencia para el
  * manager cuando revisa las horas y el trabajador olvido marcar.
  */
-export async function getSummary(filters: SummaryQuery): Promise<UserDaySummary[]> {
+export async function getSummary(
+  filters: SummaryQuery & { roles?: Role[] },
+): Promise<UserDaySummary[]> {
   let start: Date;
   let end: Date | undefined;
 
@@ -356,7 +358,15 @@ export async function getSummary(filters: SummaryQuery): Promise<UserDaySummary[
     end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
   }
 
-  const userFilter = filters.userId ? { userId: filters.userId } : { user: { role: Role.TRABAJADOR_CAMPO } };
+  // "roles" es opcional y solo lo pasa el endpoint /time-entries/summary
+  // (ver time-entries.controller.ts::summary, consumido por "Mapa del
+  // equipo"): sin el, el default sigue siendo SOLO Trabajador de Campo, para
+  // no cambiar el comportamiento de los demas llamadores de getSummary
+  // (dashboard.service.ts, reports, payroll, auth.service.ts) que nunca
+  // pidieron ver Mercaderista/Administrador/Supervisor en sus agregados.
+  const userFilter = filters.userId
+    ? { userId: filters.userId }
+    : { user: { role: { in: filters.roles ?? [Role.TRABAJADOR_CAMPO] } } };
 
   const [entries, proximityLogs, settings] = await Promise.all([
     prisma.timeEntry.findMany({

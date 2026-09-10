@@ -4,15 +4,16 @@ import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
 
 /**
- * Todos los trabajadores de campo activos, hayan reportado ubicacion o no
- * (lat/lng/lastLocationAt quedan null si nunca reportaron) — el cliente
+ * Todos los usuarios activos que pueden marcar horario (todos menos
+ * Gerente, ver canPunchTimeClock en el cliente), hayan reportado ubicacion o
+ * no (lat/lng/lastLocationAt quedan null si nunca reportaron) — el cliente
  * decide que hacer con cada caso: el mapa solo plotea a los que si tienen
  * coordenadas, pero la lista de estado del equipo necesita verlos a todos.
  */
 export async function listWorkerLocations() {
   return prisma.user.findMany({
     where: {
-      role: Role.TRABAJADOR_CAMPO,
+      role: { not: Role.GERENTE },
       isActive: true,
     },
     select: {
@@ -29,12 +30,13 @@ export async function listWorkerLocations() {
 /**
  * Historial real de ubicaciones de un trabajador (ver LocationHistory,
  * alimentado con throttle desde autoCheck) — mismo criterio de visibilidad
- * que el mapa del equipo: solo tiene sentido para Trabajador de Campo, el
- * unico rol que reporta ubicacion.
+ * que el mapa del equipo: cualquier rol que pueda marcar horario (todos
+ * menos Gerente) reporta ubicacion, asi que cualquiera de ellos puede tener
+ * historial.
  */
 export async function getLocationHistory(userId: string, filters: { from?: Date; to?: Date }) {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true } });
-  if (!user || user.role !== Role.TRABAJADOR_CAMPO) {
+  if (!user || user.role === Role.GERENTE) {
     throw ApiError.notFound(ErrorCode.USER_NOT_FOUND, "Usuario no encontrado");
   }
 

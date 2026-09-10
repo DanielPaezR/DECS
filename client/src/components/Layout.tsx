@@ -7,7 +7,7 @@ import { useAuth } from "../context/AuthContext";
 import { useGeofenceCheck } from "../hooks/useGeofenceCheck";
 import { useMyUnresolvedEmergencies } from "../hooks/useMyUnresolvedEmergencies";
 import { flushEvidenceQueue } from "../offline/evidenceQueue";
-import { isInventoryRole, isManagerRole, isTimeTrackingRole, isTopManagerRole } from "../types/auth";
+import { canPunchTimeClock, isInventoryRole, isManagerRole, isTimeTrackingRole, isTopManagerRole } from "../types/auth";
 import type { Feature } from "../types/permissions";
 import { LanguageIconSwitcher } from "./LanguageIconSwitcher";
 import { ThemeIconSwitcher } from "./ThemeIconSwitcher";
@@ -148,7 +148,7 @@ export function Layout() {
                   {t("nav.agenda", { ns: "common" })}
                 </NavLink>
               )}
-              {isTimeTrackingRole(user.role) && (
+              {canPunchTimeClock(user.role) && (
                 <NavLink to="/my-hours" className={navLinkClassName}>
                   {t("nav.myHours", { ns: "common" })}
                 </NavLink>

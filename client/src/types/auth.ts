@@ -34,6 +34,20 @@ export function isTimeTrackingRole(role: UserRole): boolean {
   return role === "TRABAJADOR_CAMPO" || role === "SUPERVISOR";
 }
 
+/** Puede marcar ENTRADA/SALIDA (reloj de marcación, pestaña "Horas") — todos
+ * los roles EXCEPTO Gerente. Predicado separado de isTimeTrackingRole a
+ * propósito: esa función también controla "Mis emergencias" (el backend solo
+ * permite asignar emergencias a Trabajador de Campo), y ampliarla habría
+ * expuesto esa pestaña — siempre vacía para el resto — a Administrador/
+ * Mercaderista, el mismo problema que ya tiene Supervisor hoy. Negación (en
+ * vez de una lista explícita como isTimeTrackingRole) a propósito: la regla
+ * de negocio es "todos menos Gerente", así que un rol nuevo que se agregue
+ * después debería poder marcar por default, no quedar afuera por descarte.
+ */
+export function canPunchTimeClock(role: UserRole): boolean {
+  return role !== "GERENTE";
+}
+
 export const LOCALES = ["ES", "EN", "PAP"] as const;
 export type UserLocale = (typeof LOCALES)[number];
 

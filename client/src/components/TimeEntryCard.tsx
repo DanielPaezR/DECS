@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import type { TimeEntry } from "../types/timeEntry";
+import { mapsUrlForCoordinates } from "../utils/mapsUrl";
 
 function toDatetimeLocalValue(iso: string): string {
   const d = new Date(iso);
@@ -71,6 +72,11 @@ export function TimeEntryCard({ entry, onUpdated }: TimeEntryCardProps) {
               ? t("hours.editedBadge", { ns: "teamMap", name: entry.editedBy.name, reason: entry.editReason })
               : t("hours.editedBadgeNoReason", { ns: "teamMap", name: entry.editedBy.name })}
           </span>
+        )}
+        {entry.latitude !== null && entry.longitude !== null && (
+          <a href={mapsUrlForCoordinates(entry.latitude, entry.longitude)} target="_blank" rel="noreferrer">
+            {t("locationHistory.viewOnMaps", { ns: "teamMap" })}
+          </a>
         )}
         <button type="button" onClick={openEdit}>
           {t("hours.editButton", { ns: "teamMap" })}

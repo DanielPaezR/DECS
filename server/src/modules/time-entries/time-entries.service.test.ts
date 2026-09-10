@@ -84,3 +84,36 @@ describe("getSummary — clasificacion de horas extra por dia calendario", () =>
     expect(bucket.overtimeMinutes).toBe(120);
   });
 });
+
+describe("getSummary — filtro de roles (sin userId)", () => {
+  it("por default (sin 'roles') solo incluye Trabajador de Campo, para no cambiar el comportamiento de dashboard/reports/payroll", async () => {
+    const { user: worker } = await createTestUser({ role: Role.TRABAJADOR_CAMPO });
+    const { user: merchandiser } = await createTestUser({ role: Role.MERCADERISTA });
+    await punchFullDay(worker.id, "2026-08-03", 8);
+    await punchFullDay(merchandiser.id, "2026-08-03", 8);
+
+    const buckets = await getSummary({ date: "2026-08-03" });
+
+    expect(buckets.map((b) => b.user.id)).toContain(worker.id);
+    expect(buckets.map((b) => b.user.id)).not.toContain(merchandiser.id);
+  });
+
+  it("con 'roles' explicito (usado por /time-entries/summary) incluye a los roles pedidos, ej. Mercaderista/Administrador", async () => {
+    const { user: worker } = await createTestUser({ role: Role.TRABAJADOR_CAMPO });
+    const { user: merchandiser } = await createTestUser({ role: Role.MERCADERISTA });
+    const { user: admin } = await createTestUser({ role: Role.ADMINISTRADOR });
+    await punchFullDay(worker.id, "2026-08-03", 8);
+    await punchFullDay(merchandiser.id, "2026-08-03", 6);
+    await punchFullDay(admin.id, "2026-08-03", 5);
+
+    const buckets = await getSummary({
+      date: "2026-08-03",
+      roles: [Role.TRABAJADOR_CAMPO, Role.MERCADERISTA, Role.ADMINISTRADOR, Role.SUPERVISOR],
+    });
+
+    const ids = buckets.map((b) => b.user.id);
+    expect(ids).toContain(worker.id);
+    expect(ids).toContain(merchandiser.id);
+    expect(ids).toContain(admin.id);
+  });
+});
