@@ -261,6 +261,19 @@ model User {
   workDaysPerWeek  Int?
   workScheduleNote String?
 
+  // Horario REAL (a diferencia de workScheduleNote, que es solo texto libre
+  // sin ningun uso mas alla de mostrarse): mismo formato HH:mm que
+  // CompanySettings.morningWindowStart. Nullable -- sin esto configurado, la
+  // clasificacion de horas normales/extra cae al umbral plano de
+  // standardDailyMinutes (comportamiento historico, ver
+  // time-entries.service.ts). Con esto configurado, lo marcado FUERA de esta
+  // ventana (antes de scheduledStartTime o despues de scheduledEndTime)
+  // cuenta como hora extra, sin importar el total del dia. No soporta
+  // horarios que crucen medianoche (scheduledEndTime < scheduledStartTime) --
+  // confirmado que ningun trabajador de esta empresa tiene turno nocturno.
+  scheduledStartTime String?
+  scheduledEndTime   String?
+
   // Foto de perfil, editable por el propio usuario desde /profile. Nullable:
   // la mayoria de usuarios sembrados/creados no la van a tener de entrada.
   photoUrl      String?
@@ -485,6 +498,14 @@ model TimeEntry {
   latitude  Float?
   longitude Float?
   source    TimeEntrySource @default(MANUAL)
+
+  // Foto tomada en el momento de marcar ENTRADA (control anti-fraude: el
+  // jefe puede revisar despues donde y con que evidencia se marco). Nullable
+  // porque solo ENTRADA la exige (ver time-entries.service.ts::createTimeEntry
+  // -- el resto de los tipos de marcacion, y cualquier fila sembrada antes de
+  // este cambio, no la tienen).
+  photoUrl      String?
+  photoPublicId String?
 
   // Edicion auditada: originalTimestamp queda null mientras nadie la haya
   // tocado (evita duplicar el valor de "timestamp" en cada fila sin editar).

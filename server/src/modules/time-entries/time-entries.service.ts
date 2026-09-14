@@ -1,9 +1,17 @@
 import { Prisma, PunchType, Role } from "@prisma/client";
 import { prisma } from "../../config/prisma";
+import { PUNCH_PHOTOS_FOLDER, uploadImage } from "../../config/storage";
 import * as settingsService from "../settings/settings.service";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
-import { arubaDateKey, arubaDayRangeUtc, arubaStartOfTodayUtc, haversineDistanceMeters } from "../../utils/geo";
+import {
+  arubaDateKey,
+  arubaDayRangeUtc,
+  arubaStartOfTodayUtc,
+  currentArubaMinutes,
+  haversineDistanceMeters,
+  parseMinutesSinceMidnight,
+} from "../../utils/geo";
 import type { AutoCheckInput, CreateTimeEntryInput, SummaryQuery, UpdateTimeEntryInput } from "./time-entries.validators";
 
 type AuthUser = { id: string; role: Role };
@@ -105,9 +113,20 @@ const ALL_PUNCH_TYPES: PunchType[] = [
   PunchType.SALIDA,
 ];
 
-export async function createTimeEntry(user: AuthUser, input: CreateTimeEntryInput) {
+export async function createTimeEntry(user: AuthUser, input: CreateTimeEntryInput, photo?: Express.Multer.File) {
   if (input.activityId) {
     await ensureActivityAccessible(user, input.activityId);
+  }
+
+  // Control anti-fraude: ENTRADA exige una foto tomada en el momento (el
+  // jefe puede revisar despues donde y con que evidencia se marco). Bloqueante
+  // a proposito, no "mejor esfuerzo" -- una foto opcional se podria omitir
+  // siempre (camara denegada, sin permiso, etc.) y el control dejaria de
+  // servir para lo que se penso. El resto de los tipos de marcacion no la
+  // piden. Chequeo ANTES de tocar la secuencia: sin foto, ni vale la pena
+  // evaluar si la ENTRADA seria valida.
+  if (input.type === PunchType.ENTRADA && !photo) {
+    throw ApiError.badRequest(ErrorCode.IMAGE_REQUIRED, "Falta la foto para marcar tu entrada");
   }
 
   const lastEntry = await getLastEntry(user.id);
@@ -133,11 +152,20 @@ export async function createTimeEntry(user: AuthUser, input: CreateTimeEntryInpu
     throw ApiError.conflict(ErrorCode.NO_OPEN_ENTRY, "No tienes una entrada abierta para registrar una salida");
   }
 
+  // Se sube DESPUES de validar la secuencia: si la ENTRADA no es valida (ej.
+  // ya hay una abierta) no tiene sentido gastar una subida a Cloudinary que
+  // de todas formas se va a descartar.
+  const uploadedPhoto = photo
+    ? await uploadImage(photo.buffer, { folder: PUNCH_PHOTOS_FOLDER, resourceType: "image" })
+    : null;
+
   return prisma.timeEntry.create({
     data: {
       userId: user.id,
       activityId: input.activityId,
       type: input.type,
+      photoUrl: uploadedPhoto?.url,
+      photoPublicId: uploadedPhoto?.publicId,
       latitude: input.latitude,
       longitude: input.longitude,
     },
@@ -284,18 +312,37 @@ function isNearAnyEntry(detectedAt: Date, entries: { timestamp: Date }[]): boole
  * en vivo usando la hora actual). Compartido por los dos para no repetir la
  * misma logica de emparejar ENTRADA/ALMUERZO_INICIO/ALMUERZO_FIN/SALIDA.
  */
+export interface WorkedInterval {
+  start: Date;
+  end: Date;
+}
+
 export function walkClosedSessions(entries: { type: PunchType; timestamp: Date }[]): {
   netMinutes: number;
   lunchMinutes: number;
   openEntradaAt: Date | null;
   openLunchAt: Date | null;
   sessionLunchMinutesSoFar: number;
+  // Inicio del tramo de trabajo que sigue acumulandose ahora mismo dentro de
+  // una sesion abierta (desde la ENTRADA, o desde el ultimo ALMUERZO_FIN si
+  // ya hubo un almuerzo) -- null si no hay sesion abierta o si esta en
+  // almuerzo ahora mismo. Lo usa getTodayStatus para clasificar el tramo en
+  // vivo por horario (ver classifyDayMinutes).
+  liveIntervalStart: Date | null;
   // Minutos netos de cada sesion cerrada, agrupados por el dia calendario de
   // Aruba en que abrio (ENTRADA) esa sesion — una sesion que cruza medianoche
   // pertenece integra al dia en que empezo. Lo que se hace con esto (aplicar
   // standardDailyMinutes por dia, ver getSummary) es responsabilidad de quien
   // llama, igual que netMinutes/lunchMinutes ya lo eran.
   netMinutesByDay: Map<string, number>;
+  // Mismo agrupamiento que netMinutesByDay, pero como los tramos de trabajo
+  // reales (entrada->almuerzo, almuerzo->salida, etc.) en vez de un solo
+  // numero -- lo necesita classifyDayMinutes para comparar cada tramo contra
+  // el horario configurado del trabajador (scheduledStartTime/EndTime) y
+  // decidir cuanto de ESE tramo cae adentro/afuera. La suma de duraciones de
+  // estos tramos para un dia es exactamente igual a netMinutesByDay de ese
+  // mismo dia -- misma fuente, dos formas de mirarla.
+  workedIntervalsByDay: Map<string, WorkedInterval[]>;
 } {
   let openEntradaAt: Date | null = null;
   let openLunchAt: Date | null = null;
@@ -303,30 +350,112 @@ export function walkClosedSessions(entries: { type: PunchType; timestamp: Date }
   let netMinutes = 0;
   let lunchMinutes = 0;
   const netMinutesByDay = new Map<string, number>();
+  const workedIntervalsByDay = new Map<string, WorkedInterval[]>();
+
+  // Tramos del intervalo actual dentro de la sesion abierta -- se van
+  // acumulando y solo se "confirman" (se agregan a workedIntervalsByDay) si
+  // la sesion termina cerrandose con una SALIDA, igual criterio que
+  // netMinutesByDay: una sesion que nunca cierra no aporta nada a ninguno de
+  // los dos, mas alla de exponerse por separado via openEntradaAt.
+  let pendingIntervals: WorkedInterval[] = [];
+  let currentIntervalStart: Date | null = null;
 
   for (const entry of entries) {
     if (entry.type === PunchType.ENTRADA) {
       openEntradaAt = entry.timestamp;
+      currentIntervalStart = entry.timestamp;
+      pendingIntervals = [];
       sessionLunchMinutes = 0;
     } else if (entry.type === PunchType.ALMUERZO_INICIO && openEntradaAt) {
       openLunchAt = entry.timestamp;
+      if (currentIntervalStart) {
+        pendingIntervals.push({ start: currentIntervalStart, end: entry.timestamp });
+        currentIntervalStart = null;
+      }
     } else if (entry.type === PunchType.ALMUERZO_FIN && openLunchAt) {
       const minutes = (entry.timestamp.getTime() - openLunchAt.getTime()) / 60000;
       sessionLunchMinutes += minutes;
       lunchMinutes += minutes;
       openLunchAt = null;
+      currentIntervalStart = entry.timestamp;
     } else if (entry.type === PunchType.SALIDA && openEntradaAt) {
+      if (currentIntervalStart) {
+        pendingIntervals.push({ start: currentIntervalStart, end: entry.timestamp });
+        currentIntervalStart = null;
+      }
       const grossMinutes = (entry.timestamp.getTime() - openEntradaAt.getTime()) / 60000;
       const sessionNetMinutes = Math.max(0, grossMinutes - sessionLunchMinutes);
       netMinutes += sessionNetMinutes;
       const dayKey = arubaDateKey(openEntradaAt);
       netMinutesByDay.set(dayKey, (netMinutesByDay.get(dayKey) ?? 0) + sessionNetMinutes);
+      const dayIntervals = workedIntervalsByDay.get(dayKey) ?? [];
+      dayIntervals.push(...pendingIntervals);
+      workedIntervalsByDay.set(dayKey, dayIntervals);
       openEntradaAt = null;
+      pendingIntervals = [];
       sessionLunchMinutes = 0;
     }
   }
 
-  return { netMinutes, lunchMinutes, openEntradaAt, openLunchAt, sessionLunchMinutesSoFar: sessionLunchMinutes, netMinutesByDay };
+  return {
+    netMinutes,
+    lunchMinutes,
+    openEntradaAt,
+    openLunchAt,
+    sessionLunchMinutesSoFar: sessionLunchMinutes,
+    liveIntervalStart: openLunchAt ? null : currentIntervalStart,
+    netMinutesByDay,
+    workedIntervalsByDay,
+  };
+}
+
+/**
+ * Clasifica los minutos trabajados de un dia calendario en normales/extra.
+ *
+ * Con horario configurado (scheduledMinutes, ya convertido a minutos desde
+ * medianoche hora de Aruba): compara CADA tramo de trabajo real de ese dia
+ * contra la ventana [start, end] del horario -- lo que cae adentro es
+ * normal, lo que cae antes del inicio o despues del fin es extra, sin
+ * importar cuantas horas sume el dia en total. Por construccion,
+ * normalMinutes + overtimeMinutes siempre da exactamente la suma de
+ * duraciones de "intervals" (invariante que cubren los tests).
+ *
+ * Sin horario configurado: se mantiene el umbral plano de
+ * standardDailyMinutes (comportamiento identico al que ya existia antes de
+ * este cambio) -- respaldo para cualquier rol/trabajador que todavia no
+ * tenga un horario cargado.
+ *
+ * No soporta horarios que crucen medianoche (end &lt; start): un tramo cuyo
+ * fin cae "antes" que su inicio en minutos-desde-medianoche (cruzo
+ * medianoche de verdad) se topa a fin de dia en vez de dar un numero
+ * negativo -- caso no soportado, confirmado que no aplica en este negocio.
+ */
+export function classifyDayMinutes(
+  dayNetMinutes: number,
+  intervals: WorkedInterval[],
+  scheduledMinutes: { start: number; end: number } | null,
+  standardDailyMinutes: number,
+): { normalMinutes: number; overtimeMinutes: number } {
+  if (!scheduledMinutes) {
+    return {
+      normalMinutes: Math.min(dayNetMinutes, standardDailyMinutes),
+      overtimeMinutes: Math.max(0, dayNetMinutes - standardDailyMinutes),
+    };
+  }
+
+  let normalMinutes = 0;
+  let overtimeMinutes = 0;
+  for (const interval of intervals) {
+    const startMin = currentArubaMinutes(interval.start);
+    const endMin = Math.max(startMin, currentArubaMinutes(interval.end));
+    const overlapStart = Math.max(startMin, scheduledMinutes.start);
+    const overlapEnd = Math.min(endMin, scheduledMinutes.end);
+    const overlapMinutes = Math.max(0, overlapEnd - overlapStart);
+    const totalMinutes = endMin - startMin;
+    normalMinutes += overlapMinutes;
+    overtimeMinutes += totalMinutes - overlapMinutes;
+  }
+  return { normalMinutes, overtimeMinutes };
 }
 
 /**
@@ -406,24 +535,46 @@ export async function getSummary(
     ensureBucket(entry.userId, entry.user).entries.push(entry);
   }
 
-  for (const bucket of byUser.values()) {
-    const { netMinutes, lunchMinutes, openEntradaAt, openLunchAt, netMinutesByDay } = walkClosedSessions(
-      bucket.entries,
-    );
+  // Horario por trabajador (ver classifyDayMinutes): una sola consulta batch
+  // para todos los usuarios que aparecen en el rango, no una por bucket.
+  const userIds = Array.from(byUser.keys());
+  const schedules = userIds.length
+    ? await prisma.user.findMany({
+        where: { id: { in: userIds } },
+        select: { id: true, scheduledStartTime: true, scheduledEndTime: true },
+      })
+    : [];
+  const scheduleByUserId = new Map(
+    schedules.map((u) => [
+      u.id,
+      u.scheduledStartTime && u.scheduledEndTime
+        ? { start: parseMinutesSinceMidnight(u.scheduledStartTime), end: parseMinutesSinceMidnight(u.scheduledEndTime) }
+        : null,
+    ]),
+  );
+
+  for (const [userId, bucket] of byUser) {
+    const { netMinutes, lunchMinutes, openEntradaAt, openLunchAt, netMinutesByDay, workedIntervalsByDay } =
+      walkClosedSessions(bucket.entries);
     bucket.totalMinutes = netMinutes;
     bucket.lunchMinutes = lunchMinutes;
 
-    // standardDailyMinutes es un umbral POR DIA calendario, no sobre el rango
-    // completo — sumar todo el rango y recien ahi restar el umbral una sola
-    // vez clasificaria como "extra" el trabajo normal de varios dias juntos
-    // (ej. 10 dias de 8h = 4800 min => 4320 min mal contados como extra).
-    // Se aplica el umbral dia por dia y se suman los normales/extra de cada
-    // uno para el total del bucket.
+    // standardDailyMinutes (sin horario configurado) o el horario del
+    // trabajador (con uno configurado) se aplican POR DIA calendario, no
+    // sobre el rango completo — sumar todo el rango y recien ahi clasificar
+    // de una sola vez arruinaria el resultado en cualquiera de los dos casos
+    // (ej. 10 dias de 8h = 4800 min => 4320 min mal contados como extra con
+    // el umbral plano; con horario, perderia por completo el detalle de
+    // A QUE HORA se trabajo cada dia). Se aplica dia por dia y se suman los
+    // normales/extra de cada uno para el total del bucket.
+    const schedule = scheduleByUserId.get(userId) ?? null;
     let normalMinutes = 0;
     let overtimeMinutes = 0;
-    for (const dayNetMinutes of netMinutesByDay.values()) {
-      normalMinutes += Math.min(dayNetMinutes, settings.standardDailyMinutes);
-      overtimeMinutes += Math.max(0, dayNetMinutes - settings.standardDailyMinutes);
+    for (const [dayKey, dayNetMinutes] of netMinutesByDay) {
+      const dayIntervals = workedIntervalsByDay.get(dayKey) ?? [];
+      const classified = classifyDayMinutes(dayNetMinutes, dayIntervals, schedule, settings.standardDailyMinutes);
+      normalMinutes += classified.normalMinutes;
+      overtimeMinutes += classified.overtimeMinutes;
     }
     bucket.normalMinutes = normalMinutes;
     bucket.overtimeMinutes = overtimeMinutes;
@@ -479,6 +630,17 @@ export interface TodayTimeStatus {
   // null si el usuario no tiene hourlyRate configurado (ej. no todos los
   // roles lo tienen) — no hay estimado sensato sin una tarifa base.
   earningsEstimate: number | null;
+  // Hora de la ENTRADA de la sesion abierta (ISO), null si no hay ninguna
+  // abierta -- el cliente arma un cronometro en vivo a partir de esto (le
+  // resta a "ahora" del lado del navegador) en vez de pedirle al servidor
+  // cada segundo el tiempo transcurrido.
+  openEntradaAt: string | null;
+  // Horario configurado del trabajador (HH:mm), null si no tiene uno cargado
+  // -- el cliente lo usa solo para mostrar un indicador informativo ("dentro/
+  // fuera de tu horario ahora"), la clasificacion real ya viene aplicada en
+  // normalMinutes/overtimeMinutes de mas arriba.
+  scheduledStartTime: string | null;
+  scheduledEndTime: string | null;
 }
 
 /**
@@ -500,12 +662,22 @@ export async function getTodayStatus(user: AuthUser): Promise<TodayTimeStatus> {
       select: { type: true, timestamp: true },
     }),
     settingsService.getSettings(),
-    prisma.user.findUnique({ where: { id: user.id }, select: { hourlyRate: true, overtimeHourlyRate: true } }),
+    prisma.user.findUnique({
+      where: { id: user.id },
+      select: { hourlyRate: true, overtimeHourlyRate: true, scheduledStartTime: true, scheduledEndTime: true },
+    }),
   ]);
 
   const now = new Date();
-  const { netMinutes, lunchMinutes, openEntradaAt, openLunchAt, sessionLunchMinutesSoFar } =
-    walkClosedSessions(entries);
+  const {
+    netMinutes,
+    lunchMinutes,
+    openEntradaAt,
+    openLunchAt,
+    sessionLunchMinutesSoFar,
+    liveIntervalStart,
+    workedIntervalsByDay,
+  } = walkClosedSessions(entries);
 
   let liveNetMinutes = netMinutes;
   let liveLunchMinutes = lunchMinutes;
@@ -523,8 +695,29 @@ export async function getTodayStatus(user: AuthUser): Promise<TodayTimeStatus> {
     }
   }
 
-  const normalMinutes = Math.min(liveNetMinutes, settings.standardDailyMinutes);
-  const overtimeMinutes = Math.max(0, liveNetMinutes - settings.standardDailyMinutes);
+  // Mismos tramos ya cerrados de hoy (workedIntervalsByDay) mas, si hay una
+  // sesion abierta y no esta en almuerzo, el tramo que sigue acumulandose
+  // ahora mismo (liveIntervalStart -> now) -- classifyDayMinutes es la misma
+  // funcion que usa getSummary, una sola fuente de verdad para la regla de
+  // clasificacion en los dos casos (historico y en vivo).
+  const todayKey = arubaDateKey(start);
+  const todayIntervals = [...(workedIntervalsByDay.get(todayKey) ?? [])];
+  if (openEntradaAt && !openLunchAt && liveIntervalStart) {
+    todayIntervals.push({ start: liveIntervalStart, end: now });
+  }
+  const schedule =
+    fullUser?.scheduledStartTime && fullUser?.scheduledEndTime
+      ? {
+          start: parseMinutesSinceMidnight(fullUser.scheduledStartTime),
+          end: parseMinutesSinceMidnight(fullUser.scheduledEndTime),
+        }
+      : null;
+  const { normalMinutes, overtimeMinutes } = classifyDayMinutes(
+    liveNetMinutes,
+    todayIntervals,
+    schedule,
+    settings.standardDailyMinutes,
+  );
 
   const lastPunchType = entries.length > 0 ? entries[entries.length - 1].type : null;
   const lastEntry: LastEntry = lastPunchType ? { type: lastPunchType } : null;
@@ -546,5 +739,8 @@ export async function getTodayStatus(user: AuthUser): Promise<TodayTimeStatus> {
     overtimeMinutes: Math.round(overtimeMinutes),
     lunchMinutes: Math.round(liveLunchMinutes),
     earningsEstimate,
+    openEntradaAt: openEntradaAt ? openEntradaAt.toISOString() : null,
+    scheduledStartTime: fullUser?.scheduledStartTime ?? null,
+    scheduledEndTime: fullUser?.scheduledEndTime ?? null,
   };
 }

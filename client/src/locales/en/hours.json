@@ -1,17 +1,34 @@
 {
   "title": "Hours",
+  "greeting": {
+    "morning": "Good morning",
+    "afternoon": "Good afternoon",
+    "evening": "Good evening"
+  },
+  "actions": {
+    "startShift": "Start shift",
+    "startBreak": "Start break",
+    "endBreak": "End break",
+    "endShift": "End shift"
+  },
   "punch": {
-    "ENTRADA": "Clock in",
-    "ALMUERZO_INICIO": "Lunch",
-    "ALMUERZO_FIN": "Resume",
-    "SALIDA": "Clock out",
-    "submitting": "Clocking..."
+    "submitting": "Punching..."
+  },
+  "timer": {
+    "workingSince": "Time worked this shift"
+  },
+  "schedule": {
+    "within": "Within your schedule",
+    "outside": "Outside your schedule"
+  },
+  "period": {
+    "today": "Today",
+    "week": "This week",
+    "month": "This month"
   },
   "stats": {
-    "workedToday": "Hours worked today",
-    "overtimeToday": "Overtime today",
-    "lunchToday": "Lunch today",
-    "earningsToday": "You're earning today",
-    "estimateNote": "Estimated from your recorded rate — not the official payroll calculation."
+    "normal": "Regular hours",
+    "overtime": "Overtime",
+    "lunchToday": "Lunch today"
   }
 }

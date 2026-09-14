@@ -27,6 +27,8 @@ interface EditFormState {
   specialties: string;
   workDaysPerWeek: string;
   workScheduleNote: string;
+  scheduledStartTime: string;
+  scheduledEndTime: string;
 }
 
 function toDateInputValue(iso: string | null): string {
@@ -45,6 +47,8 @@ function profileToFormState(profile: WorkerProfile): EditFormState {
     specialties: profile.user.specialties.join(", "),
     workDaysPerWeek: profile.user.workDaysPerWeek?.toString() ?? "",
     workScheduleNote: profile.user.workScheduleNote ?? "",
+    scheduledStartTime: profile.user.scheduledStartTime ?? "",
+    scheduledEndTime: profile.user.scheduledEndTime ?? "",
   };
 }
 
@@ -193,6 +197,8 @@ export function WorkerProfilePage() {
           .filter(Boolean),
         workDaysPerWeek: editForm.workDaysPerWeek ? Number(editForm.workDaysPerWeek) : null,
         workScheduleNote: editForm.workScheduleNote || null,
+        scheduledStartTime: editForm.scheduledStartTime || null,
+        scheduledEndTime: editForm.scheduledEndTime || null,
       });
       setIsEditOpen(false);
       await loadProfile(userId);
@@ -623,6 +629,23 @@ export function WorkerProfilePage() {
                   placeholder={t("profile.workScheduleNotePlaceholder", { ns: "users" })}
                 />
               </label>
+              <label>
+                {t("profile.scheduledStartTimeLabel", { ns: "users" })}
+                <input
+                  type="time"
+                  value={editForm.scheduledStartTime}
+                  onChange={(event) => setEditForm({ ...editForm, scheduledStartTime: event.target.value })}
+                />
+              </label>
+              <label>
+                {t("profile.scheduledEndTimeLabel", { ns: "users" })}
+                <input
+                  type="time"
+                  value={editForm.scheduledEndTime}
+                  onChange={(event) => setEditForm({ ...editForm, scheduledEndTime: event.target.value })}
+                />
+              </label>
+              <p className="form-hint">{t("profile.scheduledTimeHint", { ns: "users" })}</p>
               {editError && (
                 <p className="form-error" role="alert">
                   {editError}
@@ -686,6 +709,14 @@ export function WorkerProfilePage() {
               <div>
                 <dt>{t("profile.workScheduleNoteLabel", { ns: "users" })}</dt>
                 <dd>{profile.user.workScheduleNote ?? t("profile.notSpecified", { ns: "users" })}</dd>
+              </div>
+              <div>
+                <dt>{t("profile.scheduledTimeLabel", { ns: "users" })}</dt>
+                <dd>
+                  {profile.user.scheduledStartTime && profile.user.scheduledEndTime
+                    ? `${profile.user.scheduledStartTime} - ${profile.user.scheduledEndTime}`
+                    : t("profile.notSpecified", { ns: "users" })}
+                </dd>
               </div>
             </dl>
           </section>

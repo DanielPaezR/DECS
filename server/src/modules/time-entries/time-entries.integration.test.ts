@@ -1,17 +1,50 @@
 import { Role } from "@prisma/client";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { app } from "../../app";
+import { prisma } from "../../config/prisma";
 import { authHeader, createAndLoginUser } from "../../../tests/factories";
+
+// Mismo criterio que evidences.integration.test.ts: nunca se ejercita una
+// subida real a Cloudinary en tests (.env.test usa credenciales dummy, la
+// llamada real fallaria). Ahi las pruebas de "exito" crean la fila directo
+// via Prisma en vez de pasar por el endpoint real; aca no se puede (ENTRADA
+// SI necesita pasar por el endpoint real para probar la maquina de estados
+// end-to-end), asi que en vez se mockea uploadImage puntualmente -- multer
+// (imageUpload, sin mockear) sigue parseando el archivo real del multipart
+// normalmente, solo la subida a Cloudinary en si queda stubbeada.
+vi.mock("../../config/storage", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../config/storage")>();
+  return {
+    ...actual,
+    uploadImage: vi.fn().mockResolvedValue({
+      url: "https://res.cloudinary.com/test-cloud/image/upload/fake-punch-photo.jpg",
+      publicId: "decs/punch-photos/fake-punch-photo",
+    }),
+  };
+});
+
+/** ENTRADA siempre necesita una foto adjunta (multipart) desde que se agrego
+ * el control anti-fraude -- el resto de los tipos de marcacion sigue
+ * mandando JSON plano, sin cambios. */
+function punch(accessToken: string, type: string) {
+  const req = request(app)
+    .post("/api/time-entries")
+    .set(...authHeader(accessToken));
+
+  if (type === "ENTRADA") {
+    return req
+      .field("type", type)
+      .attach("photo", Buffer.from("fake-image-bytes"), { filename: "entrada.jpg", contentType: "image/jpeg" });
+  }
+  return req.send({ type });
+}
 
 describe("time-entries — quien puede marcar horario (todos menos Gerente)", () => {
   it("un MERCADERISTA SI puede marcar ENTRADA (antes solo Trabajador de Campo/Supervisor lo veian en la UI, el backend nunca lo bloqueo)", async () => {
     const merchandiser = await createAndLoginUser(app, { role: Role.MERCADERISTA });
 
-    const res = await request(app)
-      .post("/api/time-entries")
-      .set(...authHeader(merchandiser.accessToken))
-      .send({ type: "ENTRADA" });
+    const res = await punch(merchandiser.accessToken, "ENTRADA");
 
     expect(res.status).toBe(201);
     expect(res.body.timeEntry.type).toBe("ENTRADA");
@@ -20,10 +53,7 @@ describe("time-entries — quien puede marcar horario (todos menos Gerente)", ()
   it("un ADMINISTRADOR SI puede marcar ENTRADA", async () => {
     const admin = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
 
-    const res = await request(app)
-      .post("/api/time-entries")
-      .set(...authHeader(admin.accessToken))
-      .send({ type: "ENTRADA" });
+    const res = await punch(admin.accessToken, "ENTRADA");
 
     expect(res.status).toBe(201);
   });
@@ -31,10 +61,7 @@ describe("time-entries — quien puede marcar horario (todos menos Gerente)", ()
   it("un GERENTE hoy TODAVIA puede marcar via API (el backend nunca tuvo esta restriccion; la exclusion de Gerente es solo de UI por ahora, pendiente confirmar si tambien se bloquea a nivel de API)", async () => {
     const manager = await createAndLoginUser(app, { role: Role.GERENTE });
 
-    const res = await request(app)
-      .post("/api/time-entries")
-      .set(...authHeader(manager.accessToken))
-      .send({ type: "ENTRADA" });
+    const res = await punch(manager.accessToken, "ENTRADA");
 
     expect(res.status).toBe(201);
   });
@@ -45,15 +72,191 @@ describe("time-entries — GET /summary (usado por Mapa del equipo) ahora incluy
     const admin = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
     const merchandiser = await createAndLoginUser(app, { role: Role.MERCADERISTA });
 
-    await request(app)
-      .post("/api/time-entries")
-      .set(...authHeader(merchandiser.accessToken))
-      .send({ type: "ENTRADA" });
+    await punch(merchandiser.accessToken, "ENTRADA");
 
     const res = await request(app).get("/api/time-entries/summary").set(...authHeader(admin.accessToken));
 
     expect(res.status).toBe(200);
     const userIds = res.body.summary.map((s: { user: { id: string } }) => s.user.id);
     expect(userIds).toContain(merchandiser.user.id);
+  });
+});
+
+// Regresion server-side de la maquina de estados (isValidPunchSequence) --
+// ya estaba correctamente implementada antes de este cambio, pero no tenia
+// ningun test dedicado (solo tests de permiso por rol). Cada caso deja
+// registrada una regla que si se rompiera dejaria pasar una marcacion
+// invalida sin que nada lo detectara.
+describe("time-entries — validaciones de secuencia de marcado (server-side, no solo ocultar el boton)", () => {
+  it("no se puede marcar ENTRADA si ya hay una jornada abierta sin SALIDA", async () => {
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    await punch(worker.accessToken, "ENTRADA");
+
+    const res = await punch(worker.accessToken, "ENTRADA");
+
+    expect(res.status).toBe(409);
+    expect(res.body.errorCode).toBe("OPEN_ENTRY_EXISTS");
+  });
+
+  it("no se puede iniciar descanso sin una jornada abierta", async () => {
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+
+    const res = await punch(worker.accessToken, "ALMUERZO_INICIO");
+
+    expect(res.status).toBe(409);
+    expect(res.body.errorCode).toBe("NO_OPEN_ENTRY_FOR_LUNCH");
+  });
+
+  it("no se puede iniciar descanso si ya esta en descanso", async () => {
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    await punch(worker.accessToken, "ENTRADA");
+    await punch(worker.accessToken, "ALMUERZO_INICIO");
+
+    const res = await punch(worker.accessToken, "ALMUERZO_INICIO");
+
+    expect(res.status).toBe(409);
+    expect(res.body.errorCode).toBe("ALREADY_ON_LUNCH");
+  });
+
+  it("no se puede terminar el descanso sin haberlo iniciado", async () => {
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    await punch(worker.accessToken, "ENTRADA");
+
+    const res = await punch(worker.accessToken, "ALMUERZO_FIN");
+
+    expect(res.status).toBe(409);
+    expect(res.body.errorCode).toBe("NO_OPEN_LUNCH");
+  });
+
+  it("no se puede terminar la jornada mientras sigue en descanso (hay que terminar el descanso primero)", async () => {
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    await punch(worker.accessToken, "ENTRADA");
+    await punch(worker.accessToken, "ALMUERZO_INICIO");
+
+    const res = await punch(worker.accessToken, "SALIDA");
+
+    expect(res.status).toBe(409);
+    expect(res.body.errorCode).toBe("CANNOT_EXIT_DURING_LUNCH");
+  });
+
+  it("no se puede terminar la jornada sin haberla iniciado", async () => {
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+
+    const res = await punch(worker.accessToken, "SALIDA");
+
+    expect(res.status).toBe(409);
+    expect(res.body.errorCode).toBe("NO_OPEN_ENTRY");
+  });
+
+  it("la secuencia completa valida (entrada -> descanso -> fin de descanso -> salida) funciona de punta a punta", async () => {
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+
+    expect((await punch(worker.accessToken, "ENTRADA")).status).toBe(201);
+    expect((await punch(worker.accessToken, "ALMUERZO_INICIO")).status).toBe(201);
+    expect((await punch(worker.accessToken, "ALMUERZO_FIN")).status).toBe(201);
+    expect((await punch(worker.accessToken, "SALIDA")).status).toBe(201);
+  });
+});
+
+describe("time-entries — foto obligatoria al marcar ENTRADA (control anti-fraude)", () => {
+  it("rechaza marcar ENTRADA sin una foto adjunta", async () => {
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+
+    const res = await request(app)
+      .post("/api/time-entries")
+      .set(...authHeader(worker.accessToken))
+      .send({ type: "ENTRADA" }); // JSON plano, sin multipart ni foto
+
+    expect(res.status).toBe(400);
+    expect(res.body.errorCode).toBe("IMAGE_REQUIRED");
+  });
+
+  it("con la foto adjunta, ENTRADA se guarda con photoUrl/photoPublicId", async () => {
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+
+    const res = await punch(worker.accessToken, "ENTRADA");
+
+    expect(res.status).toBe(201);
+    expect(res.body.timeEntry.photoUrl).toBeTruthy();
+    expect(res.body.timeEntry.photoPublicId).toBeTruthy();
+  });
+
+  it("los demas tipos de marcacion (ALMUERZO_INICIO/ALMUERZO_FIN/SALIDA) NO exigen foto", async () => {
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    await punch(worker.accessToken, "ENTRADA");
+
+    const lunchStart = await punch(worker.accessToken, "ALMUERZO_INICIO");
+    expect(lunchStart.status).toBe(201);
+    expect(lunchStart.body.timeEntry.photoUrl).toBeNull();
+  });
+});
+
+describe("time-entries — GET /today/mine expone el horario y el inicio de la jornada abierta (para el timer en vivo del cliente)", () => {
+  it("sin jornada abierta, openEntradaAt es null", async () => {
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+
+    const res = await request(app).get("/api/time-entries/today/mine").set(...authHeader(worker.accessToken));
+
+    expect(res.status).toBe(200);
+    expect(res.body.openEntradaAt).toBeNull();
+  });
+
+  it("con jornada abierta, openEntradaAt trae la hora exacta de la ENTRADA", async () => {
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    const punchRes = await punch(worker.accessToken, "ENTRADA");
+
+    const res = await request(app).get("/api/time-entries/today/mine").set(...authHeader(worker.accessToken));
+
+    expect(res.status).toBe(200);
+    expect(res.body.openEntradaAt).toBe(punchRes.body.timeEntry.timestamp);
+  });
+
+  it("expone el horario configurado del trabajador (scheduledStartTime/EndTime), o null si no tiene uno", async () => {
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+
+    const beforeRes = await request(app).get("/api/time-entries/today/mine").set(...authHeader(worker.accessToken));
+    expect(beforeRes.body.scheduledStartTime).toBeNull();
+    expect(beforeRes.body.scheduledEndTime).toBeNull();
+
+    await prisma.user.update({
+      where: { id: worker.user.id },
+      data: { scheduledStartTime: "07:00", scheduledEndTime: "16:00" },
+    });
+
+    const afterRes = await request(app).get("/api/time-entries/today/mine").set(...authHeader(worker.accessToken));
+    expect(afterRes.body.scheduledStartTime).toBe("07:00");
+    expect(afterRes.body.scheduledEndTime).toBe("16:00");
+  });
+});
+
+describe("time-entries — GET /summary/mine?period= (atajo semana/mes para la pantalla de Horas)", () => {
+  it("period=week trae el acumulado de la semana en curso, no solo el dia de hoy", async () => {
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    await punch(worker.accessToken, "ENTRADA");
+    await punch(worker.accessToken, "SALIDA");
+
+    const res = await request(app)
+      .get("/api/time-entries/summary/mine")
+      .query({ period: "week" })
+      .set(...authHeader(worker.accessToken));
+
+    expect(res.status).toBe(200);
+    expect(res.body.summary).toHaveLength(1);
+    expect(res.body.summary[0].totalMinutes).toBeGreaterThanOrEqual(0);
+  });
+
+  it("period=month tambien responde 200 con un unico bucket para el trabajador autenticado", async () => {
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    await punch(worker.accessToken, "ENTRADA");
+    await punch(worker.accessToken, "SALIDA");
+
+    const res = await request(app)
+      .get("/api/time-entries/summary/mine")
+      .query({ period: "month" })
+      .set(...authHeader(worker.accessToken));
+
+    expect(res.status).toBe(200);
+    expect(res.body.summary).toHaveLength(1);
+    expect(res.body.summary[0].user.id).toBe(worker.user.id);
   });
 });

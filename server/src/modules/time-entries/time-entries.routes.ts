@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { Role } from "@prisma/client";
 import { authenticate, authorize } from "../../middleware/auth.middleware";
+import { imageUpload } from "../../config/storage";
 import * as timeEntriesController from "./time-entries.controller";
 
 const MANAGERS = [Role.ADMINISTRADOR, Role.GERENTE, Role.SUPERVISOR];
@@ -8,7 +9,12 @@ const MANAGERS = [Role.ADMINISTRADOR, Role.GERENTE, Role.SUPERVISOR];
 export const timeEntriesRouter = Router();
 
 timeEntriesRouter.use(authenticate);
-timeEntriesRouter.post("/", timeEntriesController.create);
+// imageUpload.single("photo") es siempre multer, pero opcional: sin una foto
+// adjunta (los otros 3 tipos de marcacion nunca mandan una) simplemente no
+// llena req.file, sigue funcionando exactamente igual que antes. Solo
+// ENTRADA la exige, y eso se valida en el service (createTimeEntry), no aca
+// -- mismo criterio que el resto de las reglas de la maquina de estados.
+timeEntriesRouter.post("/", imageUpload.single("photo"), timeEntriesController.create);
 timeEntriesRouter.post("/auto-check", timeEntriesController.autoCheck);
 timeEntriesRouter.get("/mine", timeEntriesController.listMine);
 timeEntriesRouter.get("/summary/mine", timeEntriesController.summaryMine);

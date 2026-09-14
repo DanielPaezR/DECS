@@ -20,21 +20,48 @@ export const createUserSchema = z.object({
   hourlyRate: z.number().positive().optional(),
 });
 
+// Mismo formato/regex que settings.validators.ts::timeWindowSchema (no
+// compartido entre modulos a proposito, son conceptos distintos: ahi es una
+// ventana de recordatorio unica para toda la empresa, aca es el horario real
+// de UN trabajador, usado por time-entries.service.ts para clasificar horas
+// normales/extra — ver User.scheduledStartTime/EndTime en schema.prisma).
+const scheduledTimeSchema = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Formato de hora inválido, usa HH:mm (ej. 07:00)");
+
 // Edicion general de usuario (ADMINISTRADOR/GERENTE-only): datos basicos + perfil laboral.
 // Ni hourlyRate ni overtimeHourlyRate estan aca: ambos se cambian
 // exclusivamente vía PATCH /hourly-rate (updateHourlyRateSchema), que
 // lleva su propio historial auditado en SalaryRaise (previousRate/newRate
 // y previousOvertimeRate/newOvertimeRate) — no hay dos caminos distintos
 // para tocar el mismo campo auditado.
-export const updateUserSchema = z.object({
-  name: z.string().min(2).optional(),
-  email: z.string().email().optional(),
-  phone: z.string().optional(),
-  hireDate: z.coerce.date().nullable().optional(),
-  specialties: z.array(z.string()).optional(),
-  workDaysPerWeek: z.number().int().min(1).max(7).nullable().optional(),
-  workScheduleNote: z.string().nullable().optional(),
-});
+export const updateUserSchema = z
+  .object({
+    name: z.string().min(2).optional(),
+    email: z.string().email().optional(),
+    phone: z.string().optional(),
+    hireDate: z.coerce.date().nullable().optional(),
+    specialties: z.array(z.string()).optional(),
+    workDaysPerWeek: z.number().int().min(1).max(7).nullable().optional(),
+    workScheduleNote: z.string().nullable().optional(),
+    scheduledStartTime: scheduledTimeSchema.nullable().optional(),
+    scheduledEndTime: scheduledTimeSchema.nullable().optional(),
+  })
+  // Igual criterio que agenda-events/settings (ver esos validators): PATCH es
+  // parcial, asi que solo se valida el orden cuando LOS DOS llegan juntos en
+  // el mismo request — no se puede saber aca si el que falta ya estaba
+  // cargado en la base o nunca existio. classifyDayMinutes (time-entries.
+  // service.ts) exige ambos no-null para aplicar la clasificacion por
+  // horario; si uno queda sin configurar, simplemente cae al comportamiento
+  // de "sin horario" (umbral plano), no revienta.
+  .refine(
+    (data) =>
+      !data.scheduledStartTime || !data.scheduledEndTime || data.scheduledStartTime < data.scheduledEndTime,
+    {
+      message: "scheduledStartTime debe ser anterior a scheduledEndTime (no se soportan turnos que crucen medianoche)",
+      path: ["scheduledEndTime"],
+    },
+  );
 
 // Autoservicio (cualquier usuario autenticado): los unicos campos que el
 // propio trabajador puede tocar sin pasar por Administrador/Gerente.

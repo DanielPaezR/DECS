@@ -1,17 +1,34 @@
 {
   "title": "Oranan",
+  "greeting": {
+    "morning": "Bon dia",
+    "afternoon": "Bon tardi",
+    "evening": "Bon nochi"
+  },
+  "actions": {
+    "startShift": "Kuminsá jornada",
+    "startBreak": "Kuminsá deskanso",
+    "endBreak": "Terminá deskanso",
+    "endShift": "Terminá jornada"
+  },
   "punch": {
-    "ENTRADA": "Drenta",
-    "ALMUERZO_INICIO": "Almuerzo",
-    "ALMUERZO_FIN": "Sigui",
-    "SALIDA": "Sali",
     "submitting": "Ta marka..."
   },
+  "timer": {
+    "workingSince": "Tempo trahá den e jornada aki"
+  },
+  "schedule": {
+    "within": "Bo ta den bo horario",
+    "outside": "Bo ta fuera di bo horario"
+  },
+  "period": {
+    "today": "Awe",
+    "week": "E siman aki",
+    "month": "E luna aki"
+  },
   "stats": {
-    "workedToday": "Oranan trahá awe",
-    "overtimeToday": "Ora ekstra awe",
-    "lunchToday": "Almuerzo awe",
-    "earningsToday": "Bo ta gana awe",
-    "estimateNote": "Estimado base riba bo tarifa registrá — e no ta e kalkulo ofisial di nómina."
+    "normal": "Oranan normal",
+    "overtime": "Ora ekstra",
+    "lunchToday": "Almuerzo awe"
   }
 }

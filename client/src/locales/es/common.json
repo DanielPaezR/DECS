@@ -1,6 +1,7 @@
 {
   "app": {
-    "name": "DECS"
+    "name": "DECS",
+    "splashName": "DECS - Gestión"
   },
   "footer": {
     "address": "Paradera 34 O, Oranjestad, Aruba"

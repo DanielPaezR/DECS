@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { Role } from "@prisma/client";
 import { asyncHandler } from "../../utils/asyncHandler";
+import { arubaStartOfMonthUtc, arubaStartOfWeekUtc } from "../../utils/geo";
 import * as timeEntriesService from "./time-entries.service";
 import {
   autoCheckSchema,
@@ -14,7 +15,7 @@ import {
 
 export const create = asyncHandler(async (req: Request, res: Response) => {
   const input = createTimeEntrySchema.parse(req.body);
-  const timeEntry = await timeEntriesService.createTimeEntry(req.user!, input);
+  const timeEntry = await timeEntriesService.createTimeEntry(req.user!, input, req.file);
   res.status(201).json({ timeEntry });
 });
 
@@ -49,8 +50,16 @@ export const summary = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const summaryMine = asyncHandler(async (req: Request, res: Response) => {
-  const filters = summaryMineQuerySchema.parse(req.query);
-  const summary = await timeEntriesService.getSummary({ ...filters, userId: req.user!.id });
+  const { period, ...filters } = summaryMineQuerySchema.parse(req.query);
+  // "period" pisa date/from/to si vienen los dos -- es un atajo, no se
+  // combinan. "today" no necesita nada especial: getSummary ya usa el dia de
+  // hoy en Aruba como default cuando no se le manda ninguno de los tres.
+  const periodFrom = period === "week" ? arubaStartOfWeekUtc() : period === "month" ? arubaStartOfMonthUtc() : undefined;
+  const summary = await timeEntriesService.getSummary({
+    ...filters,
+    ...(periodFrom ? { from: periodFrom, to: undefined, date: undefined } : {}),
+    userId: req.user!.id,
+  });
   res.json({ summary });
 });
 

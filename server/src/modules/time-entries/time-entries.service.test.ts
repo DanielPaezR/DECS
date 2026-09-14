@@ -17,6 +17,10 @@ async function punch(userId: string, type: PunchType, dateStr: string, hhmm: str
   });
 }
 
+async function setSchedule(userId: string, start: string, end: string) {
+  await prisma.user.update({ where: { id: userId }, data: { scheduledStartTime: start, scheduledEndTime: end } });
+}
+
 /** Marca una jornada completa (ENTRADA + SALIDA, sin almuerzo) de netHours en el dia dado. */
 async function punchFullDay(userId: string, dateStr: string, netHours: number) {
   await punch(userId, PunchType.ENTRADA, dateStr, "08:00");
@@ -115,5 +119,104 @@ describe("getSummary — filtro de roles (sin userId)", () => {
     expect(ids).toContain(worker.id);
     expect(ids).toContain(merchandiser.id);
     expect(ids).toContain(admin.id);
+  });
+});
+
+describe("getSummary — clasificacion normal/extra por horario configurado (scheduledStartTime/EndTime)", () => {
+  it("trabajando exactamente dentro del horario configurado, todo cuenta como normal (aunque el total supere el umbral plano de la empresa)", async () => {
+    const { user } = await createTestUser({ role: Role.TRABAJADOR_CAMPO });
+    await setSchedule(user.id, "07:00", "17:00"); // 10h de ventana -- mas que las 8h (480min) del umbral plano
+    await punch(user.id, PunchType.ENTRADA, "2026-08-03", "07:00");
+    await punch(user.id, PunchType.SALIDA, "2026-08-03", "17:00");
+
+    const [bucket] = await getSummary({ userId: user.id, date: "2026-08-03" });
+
+    expect(bucket.normalMinutes).toBe(600); // 10h, todas dentro del horario
+    expect(bucket.overtimeMinutes).toBe(0);
+  });
+
+  it("llegar ANTES del horario configurado cuenta esa diferencia como extra", async () => {
+    const { user } = await createTestUser({ role: Role.TRABAJADOR_CAMPO });
+    await setSchedule(user.id, "07:00", "16:00");
+    await punch(user.id, PunchType.ENTRADA, "2026-08-03", "06:00"); // 1h antes de lo esperado
+    await punch(user.id, PunchType.SALIDA, "2026-08-03", "16:00");
+
+    const [bucket] = await getSummary({ userId: user.id, date: "2026-08-03" });
+
+    expect(bucket.overtimeMinutes).toBe(60); // el 06:00-07:00 previo al horario
+    expect(bucket.normalMinutes).toBe(540); // 07:00-16:00
+  });
+
+  it("quedarse DESPUES del horario configurado cuenta esa diferencia como extra", async () => {
+    const { user } = await createTestUser({ role: Role.TRABAJADOR_CAMPO });
+    await setSchedule(user.id, "07:00", "16:00");
+    await punch(user.id, PunchType.ENTRADA, "2026-08-03", "07:00");
+    await punch(user.id, PunchType.SALIDA, "2026-08-03", "18:00"); // 2h despues de lo esperado
+
+    const [bucket] = await getSummary({ userId: user.id, date: "2026-08-03" });
+
+    expect(bucket.overtimeMinutes).toBe(120); // el 16:00-18:00 posterior al horario
+    expect(bucket.normalMinutes).toBe(540); // 07:00-16:00
+  });
+
+  it("almuerzo que cae DENTRO del horario no genera extra por si solo, y el trabajo antes/despues del horario se sigue clasificando bien alrededor de el", async () => {
+    const { user } = await createTestUser({ role: Role.TRABAJADOR_CAMPO });
+    await setSchedule(user.id, "07:00", "16:00");
+    await punch(user.id, PunchType.ENTRADA, "2026-08-03", "06:30"); // 30min antes
+    await punch(user.id, PunchType.ALMUERZO_INICIO, "2026-08-03", "12:00");
+    await punch(user.id, PunchType.ALMUERZO_FIN, "2026-08-03", "13:00");
+    await punch(user.id, PunchType.SALIDA, "2026-08-03", "16:30"); // 30min despues
+
+    const [bucket] = await getSummary({ userId: user.id, date: "2026-08-03" });
+
+    // Tramos de trabajo real (almuerzo ya descontado): 06:30-12:00 (330min) y 13:00-16:30 (210min) = 540min netos
+    expect(bucket.totalMinutes).toBe(540);
+    // Extra: 06:30-07:00 (30min) + 16:00-16:30 (30min) = 60min
+    expect(bucket.overtimeMinutes).toBe(60);
+    expect(bucket.normalMinutes).toBe(480);
+    // Invariante: la suma siempre debe dar el neto trabajado ese dia.
+    expect(bucket.normalMinutes + bucket.overtimeMinutes).toBe(bucket.totalMinutes);
+  });
+
+  it("sin horario configurado, se mantiene el umbral plano de la empresa (comportamiento historico, sin regresion)", async () => {
+    const { user } = await createTestUser({ role: Role.TRABAJADOR_CAMPO });
+    // Sin setSchedule: el trabajador no tiene scheduledStartTime/EndTime.
+    await punch(user.id, PunchType.ENTRADA, "2026-08-03", "05:00"); // bien temprano, pero sin horario para comparar
+    await punch(user.id, PunchType.SALIDA, "2026-08-03", "15:00"); // 10h netas
+
+    const [bucket] = await getSummary({ userId: user.id, date: "2026-08-03" });
+
+    expect(bucket.normalMinutes).toBe(480); // 8h del umbral plano (CompanySettings.standardDailyMinutes)
+    expect(bucket.overtimeMinutes).toBe(120); // el resto de las 10h
+  });
+
+  it("el horario se aplica por dia individual en un rango de varios dias, igual que el umbral plano", async () => {
+    const { user } = await createTestUser({ role: Role.TRABAJADOR_CAMPO });
+    await setSchedule(user.id, "07:00", "16:00");
+    await punch(user.id, PunchType.ENTRADA, "2026-08-03", "07:00");
+    await punch(user.id, PunchType.SALIDA, "2026-08-03", "16:00"); // dentro del horario, 0 extra
+    await punch(user.id, PunchType.ENTRADA, "2026-08-04", "06:00");
+    await punch(user.id, PunchType.SALIDA, "2026-08-04", "16:00"); // 1h antes, 1h extra
+
+    const [bucket] = await getSummary({
+      userId: user.id,
+      from: arubaLocalToUtc("2026-08-03", "00:00"),
+      to: arubaLocalToUtc("2026-08-05", "00:00"),
+    });
+
+    expect(bucket.overtimeMinutes).toBe(60); // solo el 06:00-07:00 del 08-04
+    expect(bucket.normalMinutes).toBe(540 + 540); // 08-03: 9h todas dentro; 08-04: 9h dentro (06:00-16:00 menos la 1h extra)
+  });
+
+  it("un Mercaderista/Administrador con horario configurado se clasifica igual que un Trabajador de Campo (misma funcion, mismo criterio por rol)", async () => {
+    const { user } = await createTestUser({ role: Role.MERCADERISTA });
+    await setSchedule(user.id, "08:00", "17:00");
+    await punch(user.id, PunchType.ENTRADA, "2026-08-03", "08:00");
+    await punch(user.id, PunchType.SALIDA, "2026-08-03", "19:00"); // 2h despues de lo esperado
+
+    const [bucket] = await getSummary({ userId: user.id, date: "2026-08-03" });
+
+    expect(bucket.overtimeMinutes).toBe(120);
+    expect(bucket.normalMinutes).toBe(540);
   });
 });

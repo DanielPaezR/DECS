@@ -47,3 +47,38 @@ describe("payroll — no permite doble pago del mismo periodo", () => {
     expect(paidRuns).toBe(1);
   });
 });
+
+describe("payroll — el horario configurado del trabajador clasifica las horas ANTES de calcular el pago", () => {
+  it("horas fuera del horario configurado se pagan a la tarifa de hora extra del trabajador, no a la normal", async () => {
+    const { user: worker } = await createTestUser({
+      role: Role.TRABAJADOR_CAMPO,
+      hourlyRate: 20,
+      overtimeHourlyRate: 30,
+    });
+    const { user: manager } = await createTestUser({ role: Role.ADMINISTRADOR });
+    await prisma.user.update({
+      where: { id: worker.id },
+      data: { scheduledStartTime: "07:00", scheduledEndTime: "16:00" },
+    });
+
+    // 07:00-18:00 = 11h netas; 07:00-16:00 (9h) cae dentro del horario,
+    // 16:00-18:00 (2h) queda fuera -> debe pagarse como extra.
+    await prisma.timeEntry.create({
+      data: { userId: worker.id, type: PunchType.ENTRADA, timestamp: arubaLocalToUtc("2026-08-03", "07:00") },
+    });
+    await prisma.timeEntry.create({
+      data: { userId: worker.id, type: PunchType.SALIDA, timestamp: arubaLocalToUtc("2026-08-03", "18:00") },
+    });
+
+    const run = await generatePayroll(manager.id, {
+      userId: worker.id,
+      periodStart: "2026-08-03",
+      periodEnd: "2026-08-03",
+    });
+
+    expect(run.normalMinutes).toBe(9 * 60);
+    expect(run.overtimeMinutes).toBe(2 * 60);
+    expect(run.normalPay.toNumber()).toBe(9 * 20); // 9h a $20/h
+    expect(run.overtimePay.toNumber()).toBe(2 * 30); // 2h a $30/h (tarifa de extra del trabajador, no una generica)
+  });
+});

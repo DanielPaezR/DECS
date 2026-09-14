@@ -142,6 +142,8 @@ const ADMIN_PROFILE_FIELDS = {
   specialties: true,
   workDaysPerWeek: true,
   workScheduleNote: true,
+  scheduledStartTime: true,
+  scheduledEndTime: true,
 } as const;
 
 const SUPERVISOR_PROFILE_FIELDS = {
@@ -150,6 +152,8 @@ const SUPERVISOR_PROFILE_FIELDS = {
   specialties: true,
   workDaysPerWeek: true,
   workScheduleNote: true,
+  scheduledStartTime: true,
+  scheduledEndTime: true,
 } as const;
 
 function roundToOneDecimal(value: number): number {
@@ -348,6 +352,8 @@ export async function updateUser(actor: AuthUser, userId: string, input: UpdateU
       ...(input.specialties !== undefined ? { specialties: input.specialties } : {}),
       ...(input.workDaysPerWeek !== undefined ? { workDaysPerWeek: input.workDaysPerWeek } : {}),
       ...(input.workScheduleNote !== undefined ? { workScheduleNote: input.workScheduleNote } : {}),
+      ...(input.scheduledStartTime !== undefined ? { scheduledStartTime: input.scheduledStartTime } : {}),
+      ...(input.scheduledEndTime !== undefined ? { scheduledEndTime: input.scheduledEndTime } : {}),
     },
     select: ADMIN_PROFILE_FIELDS,
   });

@@ -18,6 +18,8 @@ export interface WorkerProfileUser {
   specialties: string[];
   workDaysPerWeek: number | null;
   workScheduleNote: string | null;
+  scheduledStartTime: string | null;
+  scheduledEndTime: string | null;
   hourlyRate?: string | null;
   overtimeHourlyRate?: string | null;
 }

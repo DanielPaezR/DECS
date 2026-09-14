@@ -1,17 +1,34 @@
 {
   "title": "Horas",
+  "greeting": {
+    "morning": "Buenos días",
+    "afternoon": "Buenas tardes",
+    "evening": "Buenas noches"
+  },
+  "actions": {
+    "startShift": "Iniciar jornada",
+    "startBreak": "Iniciar descanso",
+    "endBreak": "Terminar descanso",
+    "endShift": "Terminar jornada"
+  },
   "punch": {
-    "ENTRADA": "Entrar",
-    "ALMUERZO_INICIO": "Almuerzo",
-    "ALMUERZO_FIN": "Reanudar",
-    "SALIDA": "Salida",
     "submitting": "Marcando..."
   },
+  "timer": {
+    "workingSince": "Tiempo trabajado en esta jornada"
+  },
+  "schedule": {
+    "within": "Dentro de tu horario",
+    "outside": "Fuera de tu horario"
+  },
+  "period": {
+    "today": "Hoy",
+    "week": "Esta semana",
+    "month": "Este mes"
+  },
   "stats": {
-    "workedToday": "Horas trabajadas hoy",
-    "overtimeToday": "Horas extra hoy",
-    "lunchToday": "Almuerzo hoy",
-    "earningsToday": "Vas ganando hoy",
-    "estimateNote": "Estimado en base a tu tarifa registrada — no es el cálculo oficial de nómina."
+    "normal": "Horas normales",
+    "overtime": "Horas extra",
+    "lunchToday": "Almuerzo hoy"
   }
 }

@@ -144,6 +144,25 @@ archivo después con `cloudinary.uploader.destroy`).
 Esto reemplaza el enfoque anterior de disco local + Railway Volume — no hace
 falta montar ningún Volume para evidencias.
 
+### Fotos de marcación de horario (retención de 2 meses)
+
+Marcar ENTRADA exige una foto tomada en el momento (control anti-fraude, ver
+`time-entries.service.ts::createTimeEntry`) — mismo flujo de subida que las
+evidencias de arriba (Cloudinary, carpeta `decs/punch-photos`, URL en
+`TimeEntry.photoUrl` y `public_id` en `TimeEntry.photoPublicId`).
+
+Para no acumular estas fotos indefinidamente, `server/src/jobs/
+punchPhotoRetention.ts` corre un job diario (`node-cron`, 3am) que borra la
+foto (Cloudinary + los dos campos en la fila) de toda marcación de más de
+**2 meses** (`PHOTO_RETENTION_MONTHS`). **La marcación en sí nunca se
+borra** — sigue siendo el registro real de horas trabajadas, fuente de
+nómina/reportes; solo se limpia la evidencia fotográfica, que pasado ese
+tiempo ya no le sirve a nadie para revisar nada. Mismo patrón que
+`punchReminders.ts` (recordatorios de marcado): una función exportada por
+separado (`deleteExpiredPunchPhotos`) para poder probarla directo en tests
+sin depender del cron real, y `startPunchPhotoRetentionJob()` que solo la
+programa — arranca junto con el resto de los jobs en `server.ts`.
+
 ## Despliegue en Vercel (cliente)
 
 Vercel despliega **solo `/client`**, automáticamente en cada push a `main`

@@ -5,5 +5,11 @@
   "sendButton": "Manda",
   "connecting": "Ta konektá...",
   "pageTitle": "Chat di proyekto",
-  "pageTitleWithProject": "Chat — {{name}}"
+  "pageTitleWithProject": "Chat — {{name}}",
+  "floatingBubble": {
+    "openLabel": "Habri chat di proyekto",
+    "panelTitle": "Bo chatnan",
+    "empty": "Ainda bo no tin proyekto ku chat disponibel.",
+    "loadError": "No a logra karga e lista di proyekto."
+  }
 }

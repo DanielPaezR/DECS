@@ -5,5 +5,11 @@
   "sendButton": "Enviar",
   "connecting": "Conectando...",
   "pageTitle": "Chat del proyecto",
-  "pageTitleWithProject": "Chat — {{name}}"
+  "pageTitleWithProject": "Chat — {{name}}",
+  "floatingBubble": {
+    "openLabel": "Abrir chats de proyecto",
+    "panelTitle": "Tus chats",
+    "empty": "No tienes proyectos con chat disponible todavía.",
+    "loadError": "No se pudo cargar la lista de proyectos."
+  }
 }

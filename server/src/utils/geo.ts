@@ -34,7 +34,10 @@ const ARUBA_TIME_FORMATTER = new Intl.DateTimeFormat("en-US", {
   hourCycle: "h23",
 });
 
-function parseMinutesSinceMidnight(hhmm: string): number {
+/** Exportado: tambien lo usa time-entries.service.ts para convertir el
+ * horario configurado de un trabajador (scheduledStartTime/EndTime, mismo
+ * formato HH:mm) a minutos comparables con currentArubaMinutes/marcaciones. */
+export function parseMinutesSinceMidnight(hhmm: string): number {
   const [hours, minutes] = hhmm.split(":").map(Number);
   return hours * 60 + minutes;
 }

@@ -5,5 +5,11 @@
   "sendButton": "Send",
   "connecting": "Connecting...",
   "pageTitle": "Project chat",
-  "pageTitleWithProject": "Chat — {{name}}"
+  "pageTitleWithProject": "Chat — {{name}}",
+  "floatingBubble": {
+    "openLabel": "Open project chats",
+    "panelTitle": "Your chats",
+    "empty": "You don't have any projects with chat available yet.",
+    "loadError": "Could not load the project list."
+  }
 }

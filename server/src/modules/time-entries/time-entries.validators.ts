@@ -1,11 +1,18 @@
 import { z } from "zod";
 import { PunchType } from "@prisma/client";
 
+// z.coerce.number() (no z.number()) a proposito: ENTRADA viaja como
+// multipart/form-data (ver time-entries.routes.ts, necesita imageUpload
+// para la foto), donde todos los campos que no son el archivo llegan como
+// string aunque el cliente mande un numero -- coerce los acepta en los dos
+// formatos (JSON con numero real, o multipart con el mismo valor como texto),
+// asi que el resto de los tipos de marcacion (que siguen mandando JSON plano)
+// no se ven afectados.
 export const createTimeEntrySchema = z.object({
   type: z.nativeEnum(PunchType),
   activityId: z.string().optional(),
-  latitude: z.number().min(-90).max(90).optional(),
-  longitude: z.number().min(-180).max(180).optional(),
+  latitude: z.coerce.number().min(-90).max(90).optional(),
+  longitude: z.coerce.number().min(-180).max(180).optional(),
 });
 
 export const autoCheckSchema = z.object({
@@ -33,9 +40,16 @@ export const summaryQuerySchema = z.object({
   to: z.coerce.date().optional(),
 });
 
-// Igual que summaryQuerySchema pero sin "userId": el trabajador consulta su
-// propio resumen, no puede pedir el de otro.
-export const summaryMineQuerySchema = summaryQuerySchema.omit({ userId: true });
+// Igual que summaryQuerySchema pero sin "userId" (el trabajador consulta su
+// propio resumen, no puede pedir el de otro), mas "period": atajo para que
+// la pantalla de Horas pida "esta semana"/"este mes" sin tener que calcular
+// los limites del dia calendario de Aruba del lado del cliente (el servidor
+// ya tiene arubaStartOfWeekUtc/arubaStartOfMonthUtc, ver
+// time-entries.controller.ts::summaryMine). "date"/"from"/"to" siguen
+// disponibles para quien los necesite explicitos; "period" es solo azucar.
+export const summaryMineQuerySchema = summaryQuerySchema.omit({ userId: true }).extend({
+  period: z.enum(["today", "week", "month"]).optional(),
+});
 
 export const updateTimeEntrySchema = z.object({
   timestamp: z.coerce.date(),

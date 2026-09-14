@@ -12,6 +12,10 @@ export interface TimeEntry {
   timestamp: string;
   latitude: number | null;
   longitude: number | null;
+  /** Foto tomada al marcar ENTRADA (control anti-fraude) -- null para el
+   * resto de los tipos de marcacion y para filas de antes de este cambio. */
+  photoUrl: string | null;
+  photoPublicId: string | null;
   source: TimeEntrySource;
   originalTimestamp: string | null;
   editedById: string | null;
@@ -52,4 +56,10 @@ export interface TodayTimeStatus {
   overtimeMinutes: number;
   lunchMinutes: number;
   earningsEstimate: number | null;
+  /** ISO de la ENTRADA de la sesion abierta, null si no hay ninguna -- para
+   * armar un cronometro en vivo del lado del cliente. */
+  openEntradaAt: string | null;
+  /** Horario configurado (HH:mm), null si el trabajador no tiene uno cargado. */
+  scheduledStartTime: string | null;
+  scheduledEndTime: string | null;
 }

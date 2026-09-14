@@ -1,6 +1,7 @@
 import http from "node:http";
 import { app } from "./app";
 import { env } from "./config/env";
+import { startPunchPhotoRetentionJob } from "./jobs/punchPhotoRetention";
 import { startPunchReminderJob } from "./jobs/punchReminders";
 import { attachChatGateway } from "./realtime/chat.gateway";
 
@@ -19,3 +20,4 @@ httpServer.listen(env.port, () => {
 // (ver README, seccion de evidencias, sobre por que escalar horizontalmente
 // necesitaria repensar esto).
 startPunchReminderJob();
+startPunchPhotoRetentionJob();

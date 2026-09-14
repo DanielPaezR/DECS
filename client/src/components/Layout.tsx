@@ -9,6 +9,7 @@ import { useMyUnresolvedEmergencies } from "../hooks/useMyUnresolvedEmergencies"
 import { flushEvidenceQueue } from "../offline/evidenceQueue";
 import { canPunchTimeClock, isInventoryRole, isManagerRole, isTimeTrackingRole, isTopManagerRole } from "../types/auth";
 import type { Feature } from "../types/permissions";
+import { FloatingChatBubble } from "./FloatingChatBubble";
 import { LanguageIconSwitcher } from "./LanguageIconSwitcher";
 import { ThemeIconSwitcher } from "./ThemeIconSwitcher";
 
@@ -338,6 +339,8 @@ export function Layout() {
           <span>{t("footer.address", { ns: "common" })}</span>
         </footer>
       </main>
+
+      <FloatingChatBubble />
     </div>
   );
 }

@@ -3,6 +3,9 @@ import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
+import { MediaLightbox } from "./MediaLightbox";
+import type { LightboxMedia } from "./MediaLightbox";
+import { MediaThumb } from "./MediaThumb";
 import type { TimeEntry } from "../types/timeEntry";
 import { mapsUrlForCoordinates } from "../utils/mapsUrl";
 
@@ -28,6 +31,7 @@ export function TimeEntryCard({ entry, onUpdated }: TimeEntryCardProps) {
   const [editReason, setEditReason] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [lightboxMedia, setLightboxMedia] = useState<LightboxMedia | null>(null);
 
   function openEdit() {
     setSaveError(null);
@@ -57,6 +61,15 @@ export function TimeEntryCard({ entry, onUpdated }: TimeEntryCardProps) {
   return (
     <>
       <div className="team-hours-entry">
+        {entry.photoUrl && (
+          <MediaThumb
+            url={entry.photoUrl}
+            mediaType="IMAGEN"
+            alt={t("mine.entryType.ENTRADA", { ns: "activities" })}
+            className="punch-photo-thumb"
+            onClick={() => setLightboxMedia({ url: entry.photoUrl!, mediaType: "IMAGEN" })}
+          />
+        )}
         <span>
           {t(`mine.entryType.${entry.type}`, { ns: "activities" })} —{" "}
           {new Date(entry.timestamp).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
@@ -82,6 +95,8 @@ export function TimeEntryCard({ entry, onUpdated }: TimeEntryCardProps) {
           {t("hours.editButton", { ns: "teamMap" })}
         </button>
       </div>
+
+      <MediaLightbox media={lightboxMedia} onClose={() => setLightboxMedia(null)} />
 
       {isEditing && (
         <form className="inline-form" onSubmit={(event) => void handleSave(event)}>
