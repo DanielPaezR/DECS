@@ -176,6 +176,7 @@
       "PAYROLL_RUN_NOT_FOUND": "Payroll run not found",
       "PAYROLL_RUN_ALREADY_PAID": "This payroll run is already marked as paid",
       "PAYROLL_PERIOD_ALREADY_PAID": "There's already a paid payroll run for this worker in this exact period",
+      "SCHEDULE_END_BEFORE_START": "The expected end time must be after the expected start time",
       "VEHICLE_NOT_FOUND": "Vehicle not found",
       "VEHICLE_PLATE_TAKEN": "A vehicle with that plate already exists",
       "VEHICLE_NOT_ASSIGNED_TO_YOU": "This vehicle isn't assigned to you",

@@ -69,6 +69,7 @@
     "documentDeleteMessage": "Bo ta sigur bo ke elimina \"{{label}}\"? E akshon aki no por wordu revertí."
   },
   "salary": {
+    "rateSectionTitle": "Tarifa pa ora",
     "showButton": "Wak historial di salario",
     "hideButton": "Skonde historial di salario",
     "currentRate": "Preis pa ora aktual",

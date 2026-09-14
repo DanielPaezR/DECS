@@ -92,6 +92,17 @@
   box-sizing: border-box;
 }
 
+html,
+body {
+  /* Red de seguridad: .app-shell ya es overflow:hidden, pero un hijo
+     angosto que se desborda (ver .page-title-bar__actions .card-actions)
+     puede igual arrastrar el scroll horizontal del viewport completo en
+     algunos navegadores moviles si nada lo bloquea mas arriba -- esto
+     asegura que la pantalla entera nunca se mueva de lado, pase lo que
+     pase adentro. */
+  overflow-x: hidden;
+}
+
 body {
   margin: 0;
 }
@@ -1349,6 +1360,28 @@ button {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 12px;
+  /* min-width:0 deja que este flex item se encoja por debajo del ancho de
+     su contenido -- sin esto, .card-actions de adentro (ver mas abajo) no
+     tiene margen para activar su propio scroll horizontal, y termina
+     desbordando este contenedor igual. */
+  min-width: 0;
+}
+
+/* .card-actions (ver mas abajo) es "flex, sin wrap" por diseno -- pensada
+   para 2-3 botones dentro de una tarjeta, donde nunca desborda. Pero como
+   header de acciones de ProjectDetailPage puede traer 5-6 botones
+   (Chat/Facturas/Pagos/Editar/Exportar PDF-Excel/Eliminar), que en mobile
+   no entran en una sola fila. En vez de darle flex-wrap (rompe el
+   diseno de "fila de botones" en desktop) o tocar .card-actions global
+   (usada tambien dentro de cada tarjeta de actividad/pago, donde nunca
+   hizo falta scroll), la volvemos un carrusel horizontal contenido SOLO
+   a esta fila del header -- el resto de la pantalla no se mueve. */
+.page-title-bar__actions .card-actions {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+  padding-bottom: 2px;
 }
 
 .project-detail-page section,

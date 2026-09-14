@@ -25,6 +25,7 @@ import { PermissionsPage } from "./pages/PermissionsPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { ProjectChatPage } from "./pages/ProjectChatPage";
 import { ProjectDetailPage } from "./pages/ProjectDetailPage";
+import { ProjectPaymentsPage } from "./pages/ProjectPaymentsPage";
 import { ProjectsListPage } from "./pages/ProjectsListPage";
 import { RequestMaterialsPage } from "./pages/RequestMaterialsPage";
 import { SettingsPage } from "./pages/SettingsPage";
@@ -56,6 +57,7 @@ function App() {
                 <Route path="/projects" element={<ProjectsListPage />} />
                 <Route path="/projects/:projectId" element={<ProjectDetailPage />} />
                 <Route path="/projects/:projectId/chat" element={<ProjectChatPage />} />
+                <Route path="/projects/:projectId/payments" element={<ProjectPaymentsPage />} />
                 <Route path="/clients" element={<ClientsListPage />} />
                 <Route path="/clients/:clientId" element={<ClientDetailPage />} />
                 <Route path="/evidences" element={<EvidencesReviewPage />} />

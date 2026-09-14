@@ -342,6 +342,23 @@ export async function updateUser(actor: AuthUser, userId: string, input: UpdateU
     }
   }
 
+  // Mismo patron que agenda-events.service.ts: se mergea con lo ya guardado
+  // en vez de exigir que ambos campos lleguen juntos en este request (asi un
+  // PATCH que solo toca scheduledEndTime tambien queda cubierto), y se lanza
+  // con un ErrorCode propio en vez de un .refine() de Zod -- un ZodError
+  // generico siempre cae en el mismo mensaje fijo del cliente ("Revisa los
+  // datos ingresados"), sin decir cual campo fallo ni por que.
+  const nextScheduledStartTime =
+    input.scheduledStartTime === undefined ? existing.scheduledStartTime : input.scheduledStartTime;
+  const nextScheduledEndTime =
+    input.scheduledEndTime === undefined ? existing.scheduledEndTime : input.scheduledEndTime;
+  if (nextScheduledStartTime && nextScheduledEndTime && nextScheduledEndTime <= nextScheduledStartTime) {
+    throw ApiError.badRequest(
+      ErrorCode.SCHEDULE_END_BEFORE_START,
+      "La hora de salida esperada debe ser después de la hora de entrada esperada",
+    );
+  }
+
   return prisma.user.update({
     where: { id: userId },
     data: {

@@ -128,6 +128,54 @@ describe("auth — jerarquia de roles (ensureCanManageTarget via /users/:id/deac
   });
 });
 
+describe("auth — horario configurado (scheduledStartTime/EndTime, PATCH /users/:userId)", () => {
+  it("rechaza con SCHEDULE_END_BEFORE_START (mensaje especifico, no VALIDATION_ERROR generico) si la salida es antes que la entrada", async () => {
+    const actor = await createAndLoginUser(app, { role: Role.GERENTE });
+    const { user: target } = await createTestUser({ role: Role.ADMINISTRADOR });
+
+    const res = await request(app)
+      .patch(`/api/auth/users/${target.id}`)
+      .set(...authHeader(actor.accessToken))
+      .send({ scheduledStartTime: "07:00", scheduledEndTime: "04:00" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.errorCode).toBe("SCHEDULE_END_BEFORE_START");
+  });
+
+  it("acepta una entrada/salida valida (entrada antes que salida)", async () => {
+    const actor = await createAndLoginUser(app, { role: Role.GERENTE });
+    const { user: target } = await createTestUser({ role: Role.ADMINISTRADOR });
+
+    const res = await request(app)
+      .patch(`/api/auth/users/${target.id}`)
+      .set(...authHeader(actor.accessToken))
+      .send({ scheduledStartTime: "07:00", scheduledEndTime: "16:00" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.user.scheduledStartTime).toBe("07:00");
+    expect(res.body.user.scheduledEndTime).toBe("16:00");
+  });
+
+  it("un PATCH que solo trae scheduledEndTime se valida contra el scheduledStartTime ya guardado en la base", async () => {
+    const actor = await createAndLoginUser(app, { role: Role.GERENTE });
+    const { user: target } = await createTestUser({ role: Role.ADMINISTRADOR });
+
+    const first = await request(app)
+      .patch(`/api/auth/users/${target.id}`)
+      .set(...authHeader(actor.accessToken))
+      .send({ scheduledStartTime: "07:00", scheduledEndTime: "16:00" });
+    expect(first.status).toBe(200);
+
+    const second = await request(app)
+      .patch(`/api/auth/users/${target.id}`)
+      .set(...authHeader(actor.accessToken))
+      .send({ scheduledEndTime: "04:00" });
+
+    expect(second.status).toBe(400);
+    expect(second.body.errorCode).toBe("SCHEDULE_END_BEFORE_START");
+  });
+});
+
 describe("auth — documentos de trabajador (autorizacion delegada al service, sin authorize() en la ruta)", () => {
   it("un trabajador puede listar sus propios documentos", async () => {
     const actor = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });

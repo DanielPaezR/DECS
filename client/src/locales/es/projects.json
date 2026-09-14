@@ -95,6 +95,7 @@
     "viewClientButton": "Ver ficha del cliente",
     "viewOnMapsButton": "Ver en Google Maps",
     "chatButton": "Chat del proyecto",
-    "invoicesButton": "Ver facturas del proyecto"
+    "invoicesButton": "Ver facturas del proyecto",
+    "paymentsButton": "Ver pagos del proyecto"
   }
 }

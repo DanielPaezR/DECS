@@ -69,6 +69,7 @@
     "documentDeleteMessage": "Are you sure you want to delete \"{{label}}\"? This action cannot be undone."
   },
   "salary": {
+    "rateSectionTitle": "Hourly rate",
     "showButton": "View salary history",
     "hideButton": "Hide salary history",
     "currentRate": "Current hourly rate",

@@ -176,6 +176,7 @@
       "PAYROLL_RUN_NOT_FOUND": "No a haña e likidashon",
       "PAYROLL_RUN_ALREADY_PAID": "E likidashon aki ya ta marká komo pagá",
       "PAYROLL_PERIOD_ALREADY_PAID": "Ya tin un likidashon pagá pa e trahadó aki den e periodo eksakto aki",
+      "SCHEDULE_END_BEFORE_START": "E ora di salida deseá tin ku ta despues di e ora di entrada deseá",
       "VEHICLE_NOT_FOUND": "No a haña e vehíkulo",
       "VEHICLE_PLATE_TAKEN": "Ya tin un vehíkulo ku e placa ei",
       "VEHICLE_NOT_ASSIGNED_TO_YOU": "E vehíkulo aki no ta na bo enkargo",

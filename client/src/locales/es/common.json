@@ -176,6 +176,7 @@
       "PAYROLL_RUN_NOT_FOUND": "No se encontró la liquidación",
       "PAYROLL_RUN_ALREADY_PAID": "Esta liquidación ya está marcada como pagada",
       "PAYROLL_PERIOD_ALREADY_PAID": "Ya existe una liquidación pagada para este trabajador en este período exacto",
+      "SCHEDULE_END_BEFORE_START": "La hora de salida esperada debe ser después de la hora de entrada esperada",
       "VEHICLE_NOT_FOUND": "No se encontró el vehículo",
       "VEHICLE_PLATE_TAKEN": "Ya existe un vehículo con esa placa",
       "VEHICLE_NOT_ASSIGNED_TO_YOU": "Este vehículo no está a tu cargo",

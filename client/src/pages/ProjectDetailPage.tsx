@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import { MessageCircle, Receipt } from "lucide-react";
+import { MessageCircle, Receipt, Wallet } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { translateApiError } from "../api/apiError";
@@ -15,8 +15,6 @@ import { MediaLightbox } from "../components/MediaLightbox";
 import type { LightboxMedia } from "../components/MediaLightbox";
 import { MediaThumb } from "../components/MediaThumb";
 import { PageHeader } from "../components/PageHeader";
-import { ProjectChatBubble } from "../components/ProjectChatBubble";
-import { ProjectPaymentsSection } from "../components/ProjectPaymentsSection";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
 import { isManagerRole, isTopManagerRole } from "../types/auth";
@@ -91,7 +89,7 @@ function activityStatusBadgeClassName(status: Activity["status"]): string {
 }
 
 export function ProjectDetailPage() {
-  const { t } = useTranslation(["projects", "activities", "clients", "payments", "common"]);
+  const { t } = useTranslation(["projects", "activities", "clients", "common"]);
   const { user } = useAuth();
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
@@ -113,7 +111,6 @@ export function ProjectDetailPage() {
   const [projectEditError, setProjectEditError] = useState<string | null>(null);
 
   const [isProjectDeleteOpen, setIsProjectDeleteOpen] = useState(false);
-  const [isPaymentFormOpen, setIsPaymentFormOpen] = useState(false);
   const [isDeletingProject, setIsDeletingProject] = useState(false);
   const [projectDeleteError, setProjectDeleteError] = useState<string | null>(null);
 
@@ -319,13 +316,14 @@ export function ProjectDetailPage() {
               </Link>
             )}
             {canManage && (
+              <Link to={`/projects/${projectId}/payments`}>
+                <Wallet size={16} aria-hidden="true" />
+                {t("detail.paymentsButton", { ns: "projects" })}
+              </Link>
+            )}
+            {canManage && (
               <button type="button" onClick={openProjectEdit}>
                 {t("actions.edit", { ns: "common" })}
-              </button>
-            )}
-            {canDeleteProject && Boolean(project.clientId) && (
-              <button type="button" onClick={() => setIsPaymentFormOpen((open) => !open)}>
-                {t("addButton", { ns: "payments" })}
               </button>
             )}
             {canDeleteProject && <ExportReportButtons type="project" id={projectId} />}
@@ -819,18 +817,6 @@ export function ProjectDetailPage() {
               ))}
             </ul>
           )}
-
-          {canManage && (
-            <ProjectPaymentsSection
-              projectId={projectId}
-              hasClient={Boolean(project.clientId)}
-              isFormOpen={isPaymentFormOpen}
-              onFormOpenChange={setIsPaymentFormOpen}
-              onClientLinked={async () => {
-                await loadProject(projectId);
-              }}
-            />
-          )}
         </>
       )}
 
@@ -865,10 +851,6 @@ export function ProjectDetailPage() {
       )}
 
       <MediaLightbox media={lightboxMedia} onClose={() => setLightboxMedia(null)} />
-
-      {canManage && project && (
-        <ProjectChatBubble projectId={projectId} projectName={project.name} unreadCount={project.unreadMessageCount} />
-      )}
     </div>
   );
 }

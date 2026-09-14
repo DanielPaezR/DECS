@@ -721,6 +721,81 @@ export function WorkerProfilePage() {
             </dl>
           </section>
 
+          {isTopManager && (
+            <section>
+              <div className="page-header">
+                <h2 className="section-label">{t("salary.rateSectionTitle", { ns: "users" })}</h2>
+                <button type="button" onClick={() => setIsRaiseFormOpen((open) => !open)}>
+                  {t("salary.registerButton", { ns: "users" })}
+                </button>
+              </div>
+              <dl className="info-grid">
+                <div>
+                  <dt>{t("create.hourlyRate", { ns: "users" })}</dt>
+                  <dd>
+                    {formatHourlyRate(profile.user.hourlyRate ?? null) ?? t("list.hourlyRateNotSpecified", { ns: "users" })}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t("profile.overtimeRateLabel", { ns: "users" })}</dt>
+                  <dd>
+                    {formatHourlyRate(profile.user.overtimeHourlyRate ?? null) ??
+                      t("list.hourlyRateNotSpecified", { ns: "users" })}
+                  </dd>
+                </div>
+              </dl>
+
+              {isRaiseFormOpen && (
+                <form className="inline-form" onSubmit={(event) => void handleRegisterRaise(event)}>
+                  <h2>{t("salary.formTitle", { ns: "users" })}</h2>
+                  <label>
+                    {t("salary.newRateLabel", { ns: "users" })}
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      value={newRate}
+                      onChange={(event) => setNewRate(event.target.value)}
+                      required
+                    />
+                  </label>
+                  <label>
+                    {t("salary.newOvertimeRateLabel", { ns: "users" })}
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      value={newOvertimeRate}
+                      onChange={(event) => setNewOvertimeRate(event.target.value)}
+                      placeholder={t("salary.newOvertimeRatePlaceholder", { ns: "users" })}
+                    />
+                  </label>
+                  <label>
+                    {t("salary.reasonLabel", { ns: "users" })}
+                    <textarea
+                      value={raiseReason}
+                      onChange={(event) => setRaiseReason(event.target.value)}
+                      maxLength={500}
+                    />
+                  </label>
+                  {raiseError && (
+                    <p className="form-error" role="alert">
+                      {raiseError}
+                    </p>
+                  )}
+                  <div className="form-actions">
+                    <button type="submit" disabled={isSubmittingRaise}>
+                      {isSubmittingRaise ? t("salary.saving", { ns: "users" }) : t("salary.submit", { ns: "users" })}
+                    </button>
+                    <button type="button" onClick={() => setIsRaiseFormOpen(false)}>
+                      {t("actions.cancel", { ns: "common" })}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </section>
+          )}
+
           <section>
             <h2 className="section-label">{t("profile.projectsSection", { ns: "users" })}</h2>
             {profile.projects.length === 0 ? (
@@ -779,61 +854,6 @@ export function WorkerProfilePage() {
 
               {isSalaryOpen && (
                 <div className="salary-panel">
-                  <div className="card-actions">
-                    <button type="button" onClick={() => setIsRaiseFormOpen((open) => !open)}>
-                      {t("salary.registerButton", { ns: "users" })}
-                    </button>
-                  </div>
-
-                  {isRaiseFormOpen && (
-                    <form className="inline-form" onSubmit={(event) => void handleRegisterRaise(event)}>
-                      <h2>{t("salary.formTitle", { ns: "users" })}</h2>
-                      <label>
-                        {t("salary.newRateLabel", { ns: "users" })}
-                        <input
-                          type="number"
-                          min="0.01"
-                          step="0.01"
-                          value={newRate}
-                          onChange={(event) => setNewRate(event.target.value)}
-                          required
-                        />
-                      </label>
-                      <label>
-                        {t("salary.newOvertimeRateLabel", { ns: "users" })}
-                        <input
-                          type="number"
-                          min="0.01"
-                          step="0.01"
-                          value={newOvertimeRate}
-                          onChange={(event) => setNewOvertimeRate(event.target.value)}
-                          placeholder={t("salary.newOvertimeRatePlaceholder", { ns: "users" })}
-                        />
-                      </label>
-                      <label>
-                        {t("salary.reasonLabel", { ns: "users" })}
-                        <textarea
-                          value={raiseReason}
-                          onChange={(event) => setRaiseReason(event.target.value)}
-                          maxLength={500}
-                        />
-                      </label>
-                      {raiseError && (
-                        <p className="form-error" role="alert">
-                          {raiseError}
-                        </p>
-                      )}
-                      <div className="form-actions">
-                        <button type="submit" disabled={isSubmittingRaise}>
-                          {isSubmittingRaise ? t("salary.saving", { ns: "users" }) : t("salary.submit", { ns: "users" })}
-                        </button>
-                        <button type="button" onClick={() => setIsRaiseFormOpen(false)}>
-                          {t("actions.cancel", { ns: "common" })}
-                        </button>
-                      </div>
-                    </form>
-                  )}
-
                   {isLoadingHistory && <p className="page-loading">{t("loading", { ns: "common" })}</p>}
 
                   {!isLoadingHistory && historyError && (

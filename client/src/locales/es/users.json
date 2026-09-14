@@ -69,6 +69,7 @@
     "documentDeleteMessage": "¿Seguro que quieres eliminar \"{{label}}\"? Esta acción no se puede deshacer."
   },
   "salary": {
+    "rateSectionTitle": "Tarifa por hora",
     "showButton": "Ver historial de sueldo",
     "hideButton": "Ocultar historial de sueldo",
     "currentRate": "Precio por hora actual",

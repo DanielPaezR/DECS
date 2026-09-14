@@ -35,33 +35,28 @@ const scheduledTimeSchema = z
 // lleva su propio historial auditado en SalaryRaise (previousRate/newRate
 // y previousOvertimeRate/newOvertimeRate) — no hay dos caminos distintos
 // para tocar el mismo campo auditado.
-export const updateUserSchema = z
-  .object({
-    name: z.string().min(2).optional(),
-    email: z.string().email().optional(),
-    phone: z.string().optional(),
-    hireDate: z.coerce.date().nullable().optional(),
-    specialties: z.array(z.string()).optional(),
-    workDaysPerWeek: z.number().int().min(1).max(7).nullable().optional(),
-    workScheduleNote: z.string().nullable().optional(),
-    scheduledStartTime: scheduledTimeSchema.nullable().optional(),
-    scheduledEndTime: scheduledTimeSchema.nullable().optional(),
-  })
-  // Igual criterio que agenda-events/settings (ver esos validators): PATCH es
-  // parcial, asi que solo se valida el orden cuando LOS DOS llegan juntos en
-  // el mismo request — no se puede saber aca si el que falta ya estaba
-  // cargado en la base o nunca existio. classifyDayMinutes (time-entries.
-  // service.ts) exige ambos no-null para aplicar la clasificacion por
-  // horario; si uno queda sin configurar, simplemente cae al comportamiento
-  // de "sin horario" (umbral plano), no revienta.
-  .refine(
-    (data) =>
-      !data.scheduledStartTime || !data.scheduledEndTime || data.scheduledStartTime < data.scheduledEndTime,
-    {
-      message: "scheduledStartTime debe ser anterior a scheduledEndTime (no se soportan turnos que crucen medianoche)",
-      path: ["scheduledEndTime"],
-    },
-  );
+//
+// El orden scheduledStartTime < scheduledEndTime NO se valida aca con
+// .refine() a proposito -- cualquier ZodError cae en el mismo errorCode
+// generico VALIDATION_ERROR (ver error.middleware.ts), que el cliente
+// traduce siempre al mismo mensaje fijo ("Revisa los datos ingresados"),
+// sin importar cual regla fallo. Para que el trabajador vea un mensaje
+// especifico ("la salida debe ser despues de la entrada") el chequeo se
+// hace en auth.service.ts::updateUser con su propio ErrorCode dedicado
+// (SCHEDULE_END_BEFORE_START, mismo patron que AGENDA_EVENT_END_BEFORE_START
+// en agenda-events.service.ts) -- alli si se puede mergear con el valor ya
+// guardado en la base cuando el request solo trae uno de los dos campos.
+export const updateUserSchema = z.object({
+  name: z.string().min(2).optional(),
+  email: z.string().email().optional(),
+  phone: z.string().optional(),
+  hireDate: z.coerce.date().nullable().optional(),
+  specialties: z.array(z.string()).optional(),
+  workDaysPerWeek: z.number().int().min(1).max(7).nullable().optional(),
+  workScheduleNote: z.string().nullable().optional(),
+  scheduledStartTime: scheduledTimeSchema.nullable().optional(),
+  scheduledEndTime: scheduledTimeSchema.nullable().optional(),
+});
 
 // Autoservicio (cualquier usuario autenticado): los unicos campos que el
 // propio trabajador puede tocar sin pasar por Administrador/Gerente.
