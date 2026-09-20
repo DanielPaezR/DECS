@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { ConfirmDialog } from "../components/ConfirmDialog";
@@ -257,16 +258,21 @@ export function InventoryPage() {
                 )}
                 {item.notes && <p className="card-description">{item.notes}</p>}
 
-                {canManage && (
-                  <div className="card-actions">
-                    <button type="button" onClick={() => openEditForm(item)}>
-                      {t("actions.edit", { ns: "common" })}
-                    </button>
-                    <button type="button" className="danger-button" onClick={() => setItemToDelete(item)}>
-                      {t("actions.delete", { ns: "common" })}
-                    </button>
-                  </div>
-                )}
+                <div className="card-actions">
+                  {canManage && item.type === "HERRAMIENTA" && (
+                    <Link to={`/inventory/${item.id}/history`}>{t("historyButton", { ns: "inventory" })}</Link>
+                  )}
+                  {canManage && (
+                    <>
+                      <button type="button" onClick={() => openEditForm(item)}>
+                        {t("actions.edit", { ns: "common" })}
+                      </button>
+                      <button type="button" className="danger-button" onClick={() => setItemToDelete(item)}>
+                        {t("actions.delete", { ns: "common" })}
+                      </button>
+                    </>
+                  )}
+                </div>
               </li>
             ))}
           </ul>

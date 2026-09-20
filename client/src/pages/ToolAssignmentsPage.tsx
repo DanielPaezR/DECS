@@ -8,10 +8,22 @@ import { PageHeader } from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
 import { isInventoryRole } from "../types/auth";
 import type { User } from "../types/auth";
-import type { InventoryItem, ToolAssignment } from "../types/inventory";
+import type { InventoryItem, ToolAssignment, ToolAssignmentVehicle } from "../types/inventory";
+import type { Vehicle } from "../types/vehicle";
 
 function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+function vehicleLabel(vehicle: ToolAssignmentVehicle): string {
+  return `${vehicle.plate} — ${vehicle.brand} ${vehicle.model}`;
+}
+
+/** El holder de una asignacion (o el destino de una transferencia pendiente)
+ * es una persona O un vehiculo (la Ban como mini-inventario movil) --
+ * exactamente uno de los dos llega no-null. */
+function holderName(user: { name: string } | null, vehicle: ToolAssignmentVehicle | null): string {
+  return user?.name ?? (vehicle ? vehicleLabel(vehicle) : "—");
 }
 
 export function ToolAssignmentsPage() {
@@ -25,10 +37,13 @@ export function ToolAssignmentsPage() {
 
   const [tools, setTools] = useState<InventoryItem[]>([]);
   const [workers, setWorkers] = useState<User[]>([]);
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [itemId, setItemId] = useState("");
+  const [targetType, setTargetType] = useState<"worker" | "vehicle">("worker");
   const [userId, setUserId] = useState("");
+  const [vehicleId, setVehicleId] = useState("");
   const [condition, setCondition] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -53,12 +68,14 @@ export function ToolAssignmentsPage() {
 
   async function loadFormOptions() {
     try {
-      const [itemsResponse, usersResponse] = await Promise.all([
+      const [itemsResponse, usersResponse, vehiclesResponse] = await Promise.all([
         apiClient.get<{ items: InventoryItem[] }>("/inventory", { params: { type: "HERRAMIENTA" } }),
         apiClient.get<{ users: User[] }>("/auth/users"),
+        apiClient.get<{ vehicles: Vehicle[] }>("/vehicles"),
       ]);
       setTools(itemsResponse.data.items);
       setWorkers(usersResponse.data.users.filter((u) => u.role === "TRABAJADOR_CAMPO" && u.isActive));
+      setVehicles(vehiclesResponse.data.vehicles);
     } catch {
       // Los selects quedan vacios; el error real (si lo hay) ya se muestra via loadError.
     }
@@ -78,9 +95,15 @@ export function ToolAssignmentsPage() {
     setFormError(null);
     setIsSubmitting(true);
     try {
-      await apiClient.post("/tool-assignments", { itemId, userId, condition: condition || undefined });
+      await apiClient.post("/tool-assignments", {
+        itemId,
+        userId: targetType === "worker" ? userId : undefined,
+        vehicleId: targetType === "vehicle" ? vehicleId : undefined,
+        condition: condition || undefined,
+      });
       setItemId("");
       setUserId("");
+      setVehicleId("");
       setCondition("");
       setIsFormOpen(false);
       await loadAssignments();
@@ -141,16 +164,40 @@ export function ToolAssignmentsPage() {
             </select>
           </label>
           <label>
-            {t("workerLabel", { ns: "toolAssignments" })}
-            <select value={userId} onChange={(event) => setUserId(event.target.value)} required>
-              <option value="">{t("workerPlaceholder", { ns: "toolAssignments" })}</option>
-              {workers.map((worker) => (
-                <option key={worker.id} value={worker.id}>
-                  {worker.name}
-                </option>
-              ))}
+            {t("targetTypeLabel", { ns: "toolAssignments" })}
+            <select
+              value={targetType}
+              onChange={(event) => setTargetType(event.target.value as "worker" | "vehicle")}
+            >
+              <option value="worker">{t("targetTypeWorker", { ns: "toolAssignments" })}</option>
+              <option value="vehicle">{t("targetTypeVehicle", { ns: "toolAssignments" })}</option>
             </select>
           </label>
+          {targetType === "worker" ? (
+            <label>
+              {t("workerLabel", { ns: "toolAssignments" })}
+              <select value={userId} onChange={(event) => setUserId(event.target.value)} required>
+                <option value="">{t("workerPlaceholder", { ns: "toolAssignments" })}</option>
+                {workers.map((worker) => (
+                  <option key={worker.id} value={worker.id}>
+                    {worker.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <label>
+              {t("vehicleLabel", { ns: "toolAssignments" })}
+              <select value={vehicleId} onChange={(event) => setVehicleId(event.target.value)} required>
+                <option value="">{t("vehiclePlaceholder", { ns: "toolAssignments" })}</option>
+                {vehicles.map((vehicle) => (
+                  <option key={vehicle.id} value={vehicle.id}>
+                    {vehicleLabel(vehicle)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label>
             {t("conditionLabel", { ns: "toolAssignments" })}
             <textarea value={condition} onChange={(event) => setCondition(event.target.value)} />
@@ -203,7 +250,7 @@ export function ToolAssignmentsPage() {
                   </span>
                 </div>
                 <span className="card-meta">
-                  {t("workerLabel", { ns: "toolAssignments" })}: {assignment.user.name}
+                  {t("holderLabel", { ns: "toolAssignments" })}: {holderName(assignment.user, assignment.vehicle)}
                 </span>
                 <span className="card-meta">
                   {t("assignedAtLabel", { ns: "toolAssignments" })}: {formatDateTime(assignment.assignedAt)}
@@ -219,7 +266,10 @@ export function ToolAssignmentsPage() {
                   <span className="status-badge status-badge--warning">
                     {t("pendingTransferBadge", {
                       ns: "toolAssignments",
-                      name: assignment.pendingTransferRequest.toUser.name,
+                      name: holderName(
+                        assignment.pendingTransferRequest.toUser,
+                        assignment.pendingTransferRequest.toVehicle,
+                      ),
                     })}
                   </span>
                 )}

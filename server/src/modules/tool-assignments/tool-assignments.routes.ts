@@ -16,6 +16,10 @@ toolAssignmentsRouter.use(authenticate, requireFeature(Feature.INVENTARIO));
 // service ya filtra por userId, no hay gestion ajena posible aca.
 toolAssignmentsRouter.get("/mine", toolAssignmentsController.listMine);
 
+// "Que hay en mi Ban" -- mismo criterio que /mine, el service valida que el
+// vehiculo (?vehicleId=) sea del trabajador o que sea gestion de inventario.
+toolAssignmentsRouter.get("/vehicle-mine", toolAssignmentsController.listVehicleMine);
+
 // GET no estaba en la lista original de rutas del pedido, pero sin ella no
 // hay forma de mostrar en el cliente que herramienta tiene cada quien para
 // poder marcarla como devuelta.
@@ -35,4 +39,8 @@ toolAssignmentsRouter.post(
   toolAssignmentsController.requestTransfer,
 );
 toolAssignmentsRouter.get("/transfer-requests/mine", toolAssignmentsController.listMyTransferRequests);
+toolAssignmentsRouter.get(
+  "/transfer-requests/vehicle-mine",
+  toolAssignmentsController.listVehicleTransferRequests,
+);
 toolAssignmentsRouter.patch("/transfer-requests/:id/resolve", toolAssignmentsController.resolveTransfer);

@@ -24,7 +24,11 @@ vehiclesRouter.use(authenticate, requireFeature(Feature.INVENTARIO));
 // ajena posible aca.
 vehiclesRouter.get("/mine", vehiclesController.listMine);
 
-vehiclesRouter.get("/", authorize(...MANAGERS), vehiclesController.list);
+// Listar (no el resto del CRUD): Mercaderista tambien necesita ver que
+// vehiculos existen para poder asignarles herramientas del inventario (la
+// Ban como mini-inventario movil, ver tool-assignments.service.ts) -- sigue
+// sin poder crear/editar/borrar vehiculos ni gestionar la flota.
+vehiclesRouter.get("/", authorize(...MANAGERS, Role.MERCADERISTA), vehiclesController.list);
 vehiclesRouter.post("/", authorize(...MANAGERS), vehiclesController.create);
 vehiclesRouter.patch("/:id", authorize(...MANAGERS), vehiclesController.update);
 vehiclesRouter.delete("/:id", authorize(...MANAGERS), vehiclesController.remove);

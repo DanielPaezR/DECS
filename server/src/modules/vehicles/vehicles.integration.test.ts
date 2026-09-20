@@ -16,7 +16,7 @@ async function createVehicle(assignedToId?: string) {
 }
 
 describe("vehicles — ownership de tanqueadas e incidentes (solo el dueño o un manager)", () => {
-  it("el trabajador asignado puede registrar una tanqueada de SU vehiculo", async () => {
+  it("el trabajador asignado a un vehiculo YA NO puede registrar una tanqueada directa -- debe pedirla (ver fuel-requests.integration.test.ts)", async () => {
     const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
     const vehicle = await createVehicle(worker.user.id);
 
@@ -24,7 +24,8 @@ describe("vehicles — ownership de tanqueadas e incidentes (solo el dueño o un
       .post(`/api/vehicles/${vehicle.id}/fuel-logs`)
       .set(...authHeader(worker.accessToken))
       .send({ date: "2026-08-15", cost: 150.5, liters: 40 });
-    expect(res.status).toBe(201);
+    expect(res.status).toBe(403);
+    expect(res.body.errorCode).toBe("VEHICLE_NOT_ASSIGNED_TO_YOU");
   });
 
   it("un trabajador NO puede registrar una tanqueada de un vehiculo asignado a otro", async () => {
@@ -52,7 +53,7 @@ describe("vehicles — ownership de tanqueadas e incidentes (solo el dueño o un
     expect(res.status).toBe(201);
   });
 
-  it("MERCADERISTA no es manager de vehiculos: no puede tanquear un vehiculo ajeno ni listar todos", async () => {
+  it("MERCADERISTA no es manager de vehiculos: no puede tanquear un vehiculo ajeno ni gestionar la flota (crear/editar/borrar)", async () => {
     const mercaderista = await createAndLoginUser(app, { role: Role.MERCADERISTA });
     const { user: owner } = await createTestUser({ role: Role.TRABAJADOR_CAMPO });
     const vehicle = await createVehicle(owner.id);
@@ -63,8 +64,25 @@ describe("vehicles — ownership de tanqueadas e incidentes (solo el dueño o un
       .send({ date: "2026-08-15", cost: 100 });
     expect(fuelRes.status).toBe(403);
 
+    const createRes = await request(app)
+      .post("/api/vehicles")
+      .set(...authHeader(mercaderista.accessToken))
+      .send({ plate: plate(), brand: "Toyota", model: "Hilux", year: 2020 });
+    expect(createRes.status).toBe(403);
+
+    const updateRes = await request(app)
+      .patch(`/api/vehicles/${vehicle.id}`)
+      .set(...authHeader(mercaderista.accessToken))
+      .send({ notes: "intento de edicion" });
+    expect(updateRes.status).toBe(403);
+  });
+
+  it("MERCADERISTA SI puede listar vehiculos (para asignarles herramientas del inventario, ver tool-assignments)", async () => {
+    const mercaderista = await createAndLoginUser(app, { role: Role.MERCADERISTA });
+    await createVehicle();
+
     const listRes = await request(app).get("/api/vehicles").set(...authHeader(mercaderista.accessToken));
-    expect(listRes.status).toBe(403);
+    expect(listRes.status).toBe(200);
   });
 
   it("reportar un incidente sin ser el dueño rechaza 403 antes de llegar a Cloudinary", async () => {

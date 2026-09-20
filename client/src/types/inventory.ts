@@ -38,10 +38,22 @@ export interface MaterialRequest {
 export const TOOL_TRANSFER_STATUSES = ["PENDIENTE", "APROBADA", "RECHAZADA"] as const;
 export type ToolTransferStatus = (typeof TOOL_TRANSFER_STATUSES)[number];
 
+export interface ToolAssignmentVehicle {
+  id: string;
+  plate: string;
+  brand: string;
+  model: string;
+}
+
+// El destino de una transferencia pendiente es una persona O un vehiculo (la
+// Ban como mini-inventario movil) -- exactamente uno de los dos pares llega
+// no-null, nunca ambos.
 export interface PendingToolTransferRequest {
   id: string;
-  toUserId: string;
-  toUser: { id: string; name: string };
+  toUserId: string | null;
+  toUser: { id: string; name: string } | null;
+  toVehicleId: string | null;
+  toVehicle: ToolAssignmentVehicle | null;
   requestedAt: string;
 }
 
@@ -49,8 +61,12 @@ export interface ToolAssignment {
   id: string;
   itemId: string;
   item: { id: string; name: string; unit: string; type: InventoryItemType };
-  userId: string;
-  user: { id: string; name: string };
+  // El holder es una persona O un vehiculo, exactamente uno de los dos pares
+  // no-null.
+  userId: string | null;
+  user: { id: string; name: string } | null;
+  vehicleId: string | null;
+  vehicle: ToolAssignmentVehicle | null;
   assignedAt: string;
   returnedAt: string | null;
   condition: string | null;
@@ -65,10 +81,14 @@ export interface ToolTransferRequest {
     returnedAt: string | null;
     item: { id: string; name: string; unit: string; type: InventoryItemType };
   };
-  fromUserId: string;
-  fromUser: { id: string; name: string };
-  toUserId: string;
-  toUser: { id: string; name: string };
+  fromUserId: string | null;
+  fromUser: { id: string; name: string } | null;
+  fromVehicleId: string | null;
+  fromVehicle: ToolAssignmentVehicle | null;
+  toUserId: string | null;
+  toUser: { id: string; name: string } | null;
+  toVehicleId: string | null;
+  toVehicle: ToolAssignmentVehicle | null;
   status: ToolTransferStatus;
   requestedAt: string;
   resolvedAt: string | null;

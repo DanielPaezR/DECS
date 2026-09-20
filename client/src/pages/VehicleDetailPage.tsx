@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useParams } from "react-router-dom";
 import { translateApiError } from "../api/apiError";
@@ -9,9 +10,19 @@ import { MediaThumb } from "../components/MediaThumb";
 import { PageHeader } from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
-import { isManagerRole } from "../types/auth";
+import { isInventoryRole, isManagerRole } from "../types/auth";
+import type { User } from "../types/auth";
+import type { ToolAssignment, ToolAssignmentVehicle } from "../types/inventory";
 import type { FuelLog, Vehicle, VehicleIncidentReport } from "../types/vehicle";
 import { formatCurrency } from "../utils/formatCurrency";
+
+function vehicleLabel(vehicle: ToolAssignmentVehicle): string {
+  return `${vehicle.plate} — ${vehicle.brand} ${vehicle.model}`;
+}
+
+function holderName(user: { name: string } | null, vehicle: ToolAssignmentVehicle | null): string {
+  return user?.name ?? (vehicle ? vehicleLabel(vehicle) : "—");
+}
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
@@ -45,6 +56,23 @@ export function VehicleDetailPage() {
   const [incidentsError, setIncidentsError] = useState<string | null>(null);
 
   const [lightboxMedia, setLightboxMedia] = useState<LightboxMedia | null>(null);
+
+  // Mini-inventario movil: que herramientas estan cargadas en esta Ban.
+  // Cola INVENTORY_ROLES-only (ver tool-assignments.routes.ts) -- un
+  // SUPERVISOR puede ver esta pagina (isManagerRole) pero no esta seccion.
+  const [inventory, setInventory] = useState<ToolAssignment[] | null>(null);
+  const [isLoadingInventory, setIsLoadingInventory] = useState(true);
+  const [inventoryError, setInventoryError] = useState<string | null>(null);
+  const [showReturnedTools, setShowReturnedTools] = useState(false);
+
+  const [workers, setWorkers] = useState<User[]>([]);
+  const [otherVehicles, setOtherVehicles] = useState<Vehicle[]>([]);
+  const [transferringAssignmentId, setTransferringAssignmentId] = useState<string | null>(null);
+  const [transferTargetType, setTransferTargetType] = useState<"worker" | "vehicle">("worker");
+  const [transferToUserId, setTransferToUserId] = useState("");
+  const [transferToVehicleId, setTransferToVehicleId] = useState("");
+  const [isTransferSubmitting, setIsTransferSubmitting] = useState(false);
+  const [transferSubmitError, setTransferSubmitError] = useState<string | null>(null);
 
   async function loadVehicle(id: string) {
     setIsLoading(true);
@@ -91,14 +119,75 @@ export function VehicleDetailPage() {
     }
   }
 
+  async function loadInventory(id: string, active: boolean) {
+    setIsLoadingInventory(true);
+    setInventoryError(null);
+    try {
+      const response = await apiClient.get<{ assignments: ToolAssignment[] }>("/tool-assignments", {
+        params: { vehicleId: id, active },
+      });
+      setInventory(response.data.assignments);
+    } catch (error) {
+      setInventoryError(translateApiError(t, error));
+    } finally {
+      setIsLoadingInventory(false);
+    }
+  }
+
+  async function loadTransferFormOptions() {
+    try {
+      const [usersResponse, vehiclesResponse] = await Promise.all([
+        apiClient.get<{ users: User[] }>("/auth/users"),
+        apiClient.get<{ vehicles: Vehicle[] }>("/vehicles"),
+      ]);
+      setWorkers(usersResponse.data.users.filter((w) => w.role === "TRABAJADOR_CAMPO" && w.isActive));
+      setOtherVehicles(vehiclesResponse.data.vehicles.filter((v) => v.id !== vehicleId));
+    } catch {
+      // Los selects quedan vacios; no bloquea el resto de la pagina.
+    }
+  }
+
   useEffect(() => {
     if (vehicleId) {
       void loadVehicle(vehicleId);
       void loadFuelLogs(vehicleId);
       void loadIncidents(vehicleId);
+      if (user && isInventoryRole(user.role)) {
+        void loadInventory(vehicleId, !showReturnedTools);
+        void loadTransferFormOptions();
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vehicleId]);
+  }, [vehicleId, showReturnedTools]);
+
+  function openTransferForm(assignmentId: string) {
+    setTransferringAssignmentId(assignmentId);
+    setTransferTargetType("worker");
+    setTransferToUserId("");
+    setTransferToVehicleId("");
+    setTransferSubmitError(null);
+  }
+
+  async function handleTransferSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!transferringAssignmentId || !vehicleId) {
+      return;
+    }
+    setTransferSubmitError(null);
+    setIsTransferSubmitting(true);
+    try {
+      await apiClient.post(`/tool-assignments/${transferringAssignmentId}/transfer-requests`, {
+        toUserId: transferTargetType === "worker" ? transferToUserId : undefined,
+        toVehicleId: transferTargetType === "vehicle" ? transferToVehicleId : undefined,
+      });
+      setTransferringAssignmentId(null);
+      await loadInventory(vehicleId, !showReturnedTools);
+    } catch (error) {
+      setTransferSubmitError(translateApiError(t, error));
+    } finally {
+      setIsTransferSubmitting(false);
+    }
+  }
 
   if (!user || !vehicleId) {
     return null;
@@ -256,6 +345,142 @@ export function VehicleDetailPage() {
                 </ul>
               ))}
           </section>
+
+          {isInventoryRole(user.role) && (
+            <section>
+              <div className="page-header">
+                <h2 className="section-label">{t("inventorySection")}</h2>
+                <label className="status-filter">
+                  <input
+                    type="checkbox"
+                    checked={showReturnedTools}
+                    onChange={(event) => setShowReturnedTools(event.target.checked)}
+                  />
+                  {t("inventoryShowHistoryLabel")}
+                </label>
+              </div>
+
+              {isLoadingInventory && <p className="page-loading">{t("loading", { ns: "common" })}</p>}
+
+              {!isLoadingInventory && inventoryError && (
+                <p className="form-error" role="alert">
+                  {inventoryError}
+                </p>
+              )}
+
+              {!isLoadingInventory &&
+                !inventoryError &&
+                inventory &&
+                (inventory.length === 0 ? (
+                  <p>{t("inventoryEmpty")}</p>
+                ) : (
+                  <ul className="card-list">
+                    {inventory.map((assignment) => (
+                      <li key={assignment.id} className="card">
+                        <div className="card-header">
+                          <span className="card-title">{assignment.item.name}</span>
+                          <span className={assignment.returnedAt ? "status-badge status-badge--muted" : "status-badge"}>
+                            {assignment.returnedAt ? t("inventoryStatusReturned") : t("inventoryStatusActive")}
+                          </span>
+                        </div>
+                        <span className="card-meta">
+                          {t("assignedAtLabel")}: {formatDateTime(assignment.assignedAt)}
+                        </span>
+                        {assignment.returnedAt && (
+                          <span className="card-meta">
+                            {t("inventoryReturnedAtLabel")}: {formatDateTime(assignment.returnedAt)}
+                          </span>
+                        )}
+                        {assignment.condition && <p className="card-description">{assignment.condition}</p>}
+
+                        {assignment.pendingTransferRequest ? (
+                          <p className="card-description">
+                            {t("inventoryTransferPending", {
+                              name: holderName(
+                                assignment.pendingTransferRequest.toUser,
+                                assignment.pendingTransferRequest.toVehicle,
+                              ),
+                            })}
+                          </p>
+                        ) : (
+                          !assignment.returnedAt && (
+                            <div className="card-actions">
+                              <button type="button" onClick={() => openTransferForm(assignment.id)}>
+                                {t("inventoryTransferButton")}
+                              </button>
+                            </div>
+                          )
+                        )}
+
+                        {transferringAssignmentId === assignment.id && (
+                          <form className="inline-form" onSubmit={(event) => void handleTransferSubmit(event)}>
+                            <h2>{t("inventoryTransferFormTitle")}</h2>
+                            <label>
+                              {t("inventoryTransferTargetTypeLabel")}
+                              <select
+                                value={transferTargetType}
+                                onChange={(event) => setTransferTargetType(event.target.value as "worker" | "vehicle")}
+                              >
+                                <option value="worker">{t("inventoryTransferTargetTypeWorker")}</option>
+                                <option value="vehicle">{t("inventoryTransferTargetTypeVehicle")}</option>
+                              </select>
+                            </label>
+                            {transferTargetType === "worker" ? (
+                              <label>
+                                {t("inventoryTransferToWorkerLabel")}
+                                <select
+                                  value={transferToUserId}
+                                  onChange={(event) => setTransferToUserId(event.target.value)}
+                                  required
+                                >
+                                  <option value="">{t("inventoryTransferToWorkerPlaceholder")}</option>
+                                  {workers.map((worker) => (
+                                    <option key={worker.id} value={worker.id}>
+                                      {worker.name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </label>
+                            ) : (
+                              <label>
+                                {t("inventoryTransferToVehicleLabel")}
+                                <select
+                                  value={transferToVehicleId}
+                                  onChange={(event) => setTransferToVehicleId(event.target.value)}
+                                  required
+                                >
+                                  <option value="">{t("inventoryTransferToVehiclePlaceholder")}</option>
+                                  {otherVehicles.map((otherVehicle) => (
+                                    <option key={otherVehicle.id} value={otherVehicle.id}>
+                                      {vehicleLabel(otherVehicle)}
+                                    </option>
+                                  ))}
+                                </select>
+                              </label>
+                            )}
+                            {transferSubmitError && (
+                              <p className="form-error" role="alert">
+                                {transferSubmitError}
+                              </p>
+                            )}
+                            <div className="form-actions">
+                              <button type="submit" disabled={isTransferSubmitting}>
+                                {isTransferSubmitting
+                                  ? t("inventoryTransferSubmitting")
+                                  : t("inventoryTransferSubmit")}
+                              </button>
+                              <button type="button" onClick={() => setTransferringAssignmentId(null)}>
+                                {t("actions.cancel", { ns: "common" })}
+                              </button>
+                            </div>
+                          </form>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ))}
+            </section>
+          )}
         </>
       )}
 

@@ -1,5 +1,7 @@
 import type { Request, Response } from "express";
+import { ApiError } from "../../utils/ApiError";
 import { asyncHandler } from "../../utils/asyncHandler";
+import { ErrorCode } from "../../utils/errorCodes";
 import * as toolAssignmentsService from "./tool-assignments.service";
 import {
   createToolAssignmentSchema,
@@ -16,6 +18,17 @@ export const list = asyncHandler(async (req: Request, res: Response) => {
 
 export const listMine = asyncHandler(async (req: Request, res: Response) => {
   const assignments = await toolAssignmentsService.listToolAssignments({ userId: req.user!.id, active: true });
+  res.json({ assignments });
+});
+
+/** "Que hay cargado en mi Ban" -- vehicleId llega por query (un trabajador
+ * podria tener mas de un vehiculo a cargo, aunque no sea lo usual). */
+export const listVehicleMine = asyncHandler(async (req: Request, res: Response) => {
+  const filters = listToolAssignmentsQuerySchema.parse(req.query);
+  if (!filters.vehicleId) {
+    throw ApiError.badRequest(ErrorCode.VALIDATION_ERROR, "vehicleId es requerido");
+  }
+  const assignments = await toolAssignmentsService.listVehicleToolAssignments(req.user!, filters.vehicleId, filters);
   res.json({ assignments });
 });
 
@@ -38,6 +51,14 @@ export const requestTransfer = asyncHandler(async (req: Request, res: Response) 
 
 export const listMyTransferRequests = asyncHandler(async (req: Request, res: Response) => {
   const requests = await toolAssignmentsService.listMyToolTransferRequests(req.user!.id);
+  res.json({ requests });
+});
+
+/** Transferencias dirigidas a una Ban a cargo del trabajador -- el mismo
+ * trabajador las aprueba/rechaza desde "Mi vehiculo" (ver
+ * resolveToolTransferRequest, que ya sabe resolver por el lado del vehiculo). */
+export const listVehicleTransferRequests = asyncHandler(async (req: Request, res: Response) => {
+  const requests = await toolAssignmentsService.listVehicleToolTransferRequests(req.user!.id);
   res.json({ requests });
 });
 

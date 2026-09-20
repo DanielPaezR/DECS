@@ -30,6 +30,7 @@ import esFinancialHistory from "../locales/es/financialHistory.json";
 import esVehicles from "../locales/es/vehicles.json";
 import esVehicleIncidents from "../locales/es/vehicleIncidents.json";
 import esMyVehicle from "../locales/es/myVehicle.json";
+import esFuelRequests from "../locales/es/fuelRequests.json";
 import esEmergencies from "../locales/es/emergencies.json";
 import esReports from "../locales/es/reports.json";
 import enCommon from "../locales/en/common.json";
@@ -60,6 +61,7 @@ import enFinancialHistory from "../locales/en/financialHistory.json";
 import enVehicles from "../locales/en/vehicles.json";
 import enVehicleIncidents from "../locales/en/vehicleIncidents.json";
 import enMyVehicle from "../locales/en/myVehicle.json";
+import enFuelRequests from "../locales/en/fuelRequests.json";
 import enEmergencies from "../locales/en/emergencies.json";
 import enReports from "../locales/en/reports.json";
 import papCommon from "../locales/pap/common.json";
@@ -90,6 +92,7 @@ import papFinancialHistory from "../locales/pap/financialHistory.json";
 import papVehicles from "../locales/pap/vehicles.json";
 import papVehicleIncidents from "../locales/pap/vehicleIncidents.json";
 import papMyVehicle from "../locales/pap/myVehicle.json";
+import papFuelRequests from "../locales/pap/fuelRequests.json";
 import papEmergencies from "../locales/pap/emergencies.json";
 import papReports from "../locales/pap/reports.json";
 
@@ -133,6 +136,7 @@ void i18n
         vehicles: esVehicles,
         vehicleIncidents: esVehicleIncidents,
         myVehicle: esMyVehicle,
+        fuelRequests: esFuelRequests,
         emergencies: esEmergencies,
         reports: esReports,
       },
@@ -165,6 +169,7 @@ void i18n
         vehicles: enVehicles,
         vehicleIncidents: enVehicleIncidents,
         myVehicle: enMyVehicle,
+        fuelRequests: enFuelRequests,
         emergencies: enEmergencies,
         reports: enReports,
       },
@@ -197,6 +202,7 @@ void i18n
         vehicles: papVehicles,
         vehicleIncidents: papVehicleIncidents,
         myVehicle: papMyVehicle,
+        fuelRequests: papFuelRequests,
         emergencies: papEmergencies,
         reports: papReports,
       },
@@ -232,6 +238,7 @@ void i18n
       "vehicles",
       "vehicleIncidents",
       "myVehicle",
+      "fuelRequests",
       "emergencies",
       "reports",
     ],

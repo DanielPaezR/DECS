@@ -11,6 +11,8 @@ import { ClientsListPage } from "./pages/ClientsListPage";
 import { EmergenciesPage } from "./pages/EmergenciesPage";
 import { EvidencesReviewPage } from "./pages/EvidencesReviewPage";
 import { FinancialHistoryPage } from "./pages/FinancialHistoryPage";
+import { FuelRequestsPage } from "./pages/FuelRequestsPage";
+import { InventoryItemHistoryPage } from "./pages/InventoryItemHistoryPage";
 import { InventoryPage } from "./pages/InventoryPage";
 import { InvoicesQueuePage } from "./pages/InvoicesQueuePage";
 import { LoginPage } from "./pages/LoginPage";
@@ -72,7 +74,9 @@ function App() {
                 <Route path="/team-map" element={<TeamMapPage />} />
                 <Route path="/agenda" element={<AgendaPage />} />
                 <Route path="/inventory" element={<InventoryPage />} />
+                <Route path="/inventory/:itemId/history" element={<InventoryItemHistoryPage />} />
                 <Route path="/material-requests" element={<MaterialRequestsPage />} />
+                <Route path="/fuel-requests" element={<FuelRequestsPage />} />
                 <Route path="/tool-assignments" element={<ToolAssignmentsPage />} />
                 <Route path="/tool-incidents" element={<ToolIncidentsPage />} />
                 <Route path="/my-tools" element={<MyToolsPage />} />

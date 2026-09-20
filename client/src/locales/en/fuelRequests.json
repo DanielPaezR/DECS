@@ -1,0 +1,21 @@
+{
+  "title": "Fuel requests",
+  "statusFilterLabel": "Status",
+  "statusFilterAll": "All",
+  "empty": "No fuel requests",
+  "requestedByLabel": "Requested by",
+  "requestedAtLabel": "Requested on",
+  "noteLabel": "Worker's note",
+  "completeButton": "Complete",
+  "rejectButton": "Reject",
+  "completeFormTitle": "Complete fuel request",
+  "rejectFormTitle": "Reject request",
+  "dateLabel": "Date",
+  "costLabel": "Cost (AWG)",
+  "litersLabel": "Liters (optional)",
+  "odometerLabel": "Odometer (optional)",
+  "resolutionNoteLabel": "Note (optional)",
+  "resolveSubmit": "Save",
+  "resolveSubmitting": "Saving...",
+  "resolvedByLabel": "Resolved by"
+}

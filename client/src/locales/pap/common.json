@@ -76,6 +76,7 @@
     "agenda": "Aktividatnan",
     "inventory": "Inventario",
     "materialRequests": "Solisitud di material",
+    "fuelRequests": "Solisitút di tankeamentu",
     "toolAssignments": "Hermenshi asigná",
     "toolIncidents": "Reporte di daño/perdida",
     "myTools": "Mi hermenshi",
@@ -96,6 +97,11 @@
     "APROBADA": "Aprobá",
     "RECHAZADA": "Rechasá",
     "ENTREGADA": "Entregá"
+  },
+  "fuelRequestStatus": {
+    "PENDIENTE": "Pendiente",
+    "COMPLETADA": "Kompletá",
+    "RECHAZADA": "Rechasá"
   },
   "evidenceStatus": {
     "PENDIENTE": "Pendiente di revishon",

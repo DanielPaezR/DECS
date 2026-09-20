@@ -20,6 +20,9 @@
   "typeFilterAll": "Tur",
   "deleteTitle": "Elimina item",
   "deleteMessage": "Bo ta sigur bo ke elimina \"{{name}}\"? E akshon aki no por wordu revertí.",
+  "historyButton": "Wak historial",
+  "historyTitle": "Historial di produkto",
+  "historyEmpty": "Ainda no tin historial",
   "itemType": {
     "HERRAMIENTA": "Hermenshi",
     "MATERIAL": "Material"

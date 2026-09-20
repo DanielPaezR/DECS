@@ -1,0 +1,21 @@
+{
+  "title": "Solicitudes de tanqueada",
+  "statusFilterLabel": "Estado",
+  "statusFilterAll": "Todos",
+  "empty": "No hay solicitudes de tanqueada",
+  "requestedByLabel": "Pedido por",
+  "requestedAtLabel": "Pedido el",
+  "noteLabel": "Nota del trabajador",
+  "completeButton": "Completar",
+  "rejectButton": "Rechazar",
+  "completeFormTitle": "Completar tanqueada",
+  "rejectFormTitle": "Rechazar solicitud",
+  "dateLabel": "Fecha",
+  "costLabel": "Costo (AWG)",
+  "litersLabel": "Litros (opcional)",
+  "odometerLabel": "Odómetro (opcional)",
+  "resolutionNoteLabel": "Nota (opcional)",
+  "resolveSubmit": "Guardar",
+  "resolveSubmitting": "Guardando...",
+  "resolvedByLabel": "Resuelto por"
+}

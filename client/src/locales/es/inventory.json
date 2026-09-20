@@ -20,6 +20,9 @@
   "typeFilterAll": "Todos",
   "deleteTitle": "Eliminar ítem",
   "deleteMessage": "¿Estás seguro de que quieres eliminar \"{{name}}\"? Esta acción no se puede deshacer.",
+  "historyButton": "Ver historial",
+  "historyTitle": "Historial del producto",
+  "historyEmpty": "Todavía no tiene historial",
   "itemType": {
     "HERRAMIENTA": "Herramienta",
     "MATERIAL": "Material"

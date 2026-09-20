@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -30,28 +30,50 @@ export function FloatingChatBubble() {
   // Ya esta viendo un chat de proyecto -- una segunda burbuja flotante
   // encima seria ruido, no ayuda.
   const isOnChatPage = /^\/projects\/[^/]+\/chat$/.test(location.pathname);
+  const wasOnChatPageRef = useRef(isOnChatPage);
 
-  useEffect(() => {
-    if (!isOpen || projects !== null) {
-      return;
-    }
-    let cancelled = false;
+  const loadProjects = useCallback(() => {
     apiClient
       .get<{ projects: Project[] }>("/projects")
       .then((response) => {
-        if (!cancelled) {
-          setProjects(response.data.projects);
-        }
+        setProjects(response.data.projects);
+        setLoadError(null);
       })
       .catch(() => {
-        if (!cancelled) {
-          setLoadError(t("floatingBubble.loadError", { ns: "chat" }));
-        }
+        setLoadError(t("floatingBubble.loadError", { ns: "chat" }));
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [isOpen, projects, t]);
+  }, [t]);
+
+  // Antes esto solo cargaba al abrir el panel por primera vez, asi que el
+  // punto rojo del boton (mas abajo) nunca tenia datos con que mostrarse
+  // hasta que el usuario ya lo habia abierto una vez -- no servia como aviso
+  // previo. Se carga al montar (una vez por sesion, ver Layout.tsx) y se
+  // refresca en los mismos "puntos naturales" que ya usa el resto de la app
+  // para badges (ver useMyUnresolvedEmergencies.ts: sin polling, sin socket
+  // dedicado, solo se refresca al montar y en momentos con sentido) — acá,
+  // cada vez que se abre el panel y cada vez que se sale de un chat de
+  // proyecto (ese chat se acaba de marcar como leido del lado del servidor,
+  // ver chat.gateway.ts project:join).
+  useEffect(() => {
+    if (user) {
+      loadProjects();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (isOpen) {
+      loadProjects();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (wasOnChatPageRef.current && !isOnChatPage) {
+      loadProjects();
+    }
+    wasOnChatPageRef.current = isOnChatPage;
+  }, [isOnChatPage, loadProjects]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {

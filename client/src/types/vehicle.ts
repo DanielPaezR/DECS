@@ -29,6 +29,25 @@ export interface FuelLog {
   createdAt: string;
 }
 
+export const FUEL_REQUEST_STATUSES = ["PENDIENTE", "COMPLETADA", "RECHAZADA"] as const;
+export type FuelRequestStatus = (typeof FUEL_REQUEST_STATUSES)[number];
+
+export interface FuelRequest {
+  id: string;
+  vehicleId: string;
+  vehicle: { id: string; plate: string; brand: string; model: string };
+  requestedById: string;
+  requestedBy: { id: string; name: string };
+  note: string | null;
+  status: FuelRequestStatus;
+  resolvedById: string | null;
+  resolvedBy: { id: string; name: string } | null;
+  resolvedAt: string | null;
+  resolutionNote: string | null;
+  fuelLog: FuelLog | null;
+  requestedAt: string;
+}
+
 export const VEHICLE_INCIDENT_TYPES = ["DANIO", "MANTENIMIENTO", "REPARACION"] as const;
 export type VehicleIncidentType = (typeof VEHICLE_INCIDENT_TYPES)[number];
 

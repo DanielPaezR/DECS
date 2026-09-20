@@ -65,6 +65,12 @@ enum VehicleIncidentType {
   REPARACION
 }
 
+enum FuelRequestStatus {
+  PENDIENTE
+  COMPLETADA
+  RECHAZADA
+}
+
 enum ProjectStatus {
   PLANIFICADO
   EN_PROGRESO
@@ -327,6 +333,8 @@ model User {
   assignedVehicles         Vehicle[]               @relation("VehicleAssignedTo")
   recordedFuelLogs         FuelLog[]               @relation("FuelLogRecordedBy")
   reportedVehicleIncidents VehicleIncidentReport[] @relation("VehicleIncidentReportedBy")
+  fuelRequests             FuelRequest[]           @relation("FuelRequestRequestedBy")
+  resolvedFuelRequests     FuelRequest[]           @relation("FuelRequestResolvedBy")
 
   workerDocuments         WorkerDocument[] @relation("WorkerDocumentUser")
   uploadedWorkerDocuments WorkerDocument[] @relation("WorkerDocumentUploadedBy")
@@ -912,7 +920,8 @@ model InventoryItem {
   @@map("inventory_items")
 }
 
-// Herramienta a cargo de un trabajador. Un trabajador puede tener varias
+// Herramienta a cargo de un trabajador O cargada en un vehiculo (la Ban como
+// mini-inventario movil). Un trabajador/vehiculo puede tener varias
 // simultaneamente (sin @@unique de por medio) — el "estado actual" de una
 // herramienta puntual se deriva de si tiene alguna ToolAssignment con
 // returnedAt null.
@@ -922,8 +931,15 @@ model ToolAssignment {
   itemId String
   item   InventoryItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
 
-  userId String
-  user   User   @relation("ToolAssignmentUser", fields: [userId], references: [id])
+  // Holder: exactamente uno de los dos, nunca ambos ni ninguno -- invariante
+  // validada en tool-assignments.service.ts (Postgres no tiene un CHECK
+  // declarativo limpio para "exactamente uno de dos FK nullable" sin una
+  // funcion aparte, y no vale la pena la complejidad extra para esto).
+  userId String?
+  user   User?   @relation("ToolAssignmentUser", fields: [userId], references: [id])
+
+  vehicleId String?
+  vehicle   Vehicle? @relation("ToolAssignmentVehicle", fields: [vehicleId], references: [id])
 
   assignedAt DateTime @default(now())
 
@@ -939,6 +955,7 @@ model ToolAssignment {
 
   @@index([itemId])
   @@index([userId])
+  @@index([vehicleId])
   @@map("tool_assignments")
 }
 
@@ -1004,23 +1021,34 @@ model ToolIncidentReport {
   @@map("tool_incident_reports")
 }
 
-// Solicitud del trabajador que tiene una herramienta a cargo para
-// transferirsela a otro — no es efectiva hasta que quien la recibe la
-// aprueba (ver tool-assignments.service.ts::resolveToolTransferRequest).
-// Al aprobarse, cierra el ToolAssignment original (returnedAt) y crea uno
-// nuevo para el receptor, igual que una devolucion+asignacion normal pero
-// en una sola operacion atomica.
+// Solicitud de quien tiene una herramienta a cargo (persona O vehiculo) para
+// transferirsela a otro (tambien persona o vehiculo) — no es efectiva hasta
+// que el destino la aprueba (ver tool-assignments.service.ts::
+// resolveToolTransferRequest). Al aprobarse, cierra el ToolAssignment
+// original (returnedAt) y crea uno nuevo para el receptor, igual que una
+// devolucion+asignacion normal pero en una sola operacion atomica.
 model ToolTransferRequest {
   id String @id @default(cuid())
 
   toolAssignmentId String
   toolAssignment   ToolAssignment @relation(fields: [toolAssignmentId], references: [id], onDelete: Cascade)
 
-  fromUserId String
-  fromUser   User   @relation("ToolTransferRequestFromUser", fields: [fromUserId], references: [id])
+  // Origen: el holder ACTUAL de la asignacion al momento de pedir (persona o
+  // vehiculo, exactamente uno) -- se guarda aparte del holder de
+  // ToolAssignment porque ese ya cambia al aprobarse.
+  fromUserId    String?
+  fromUser      User?    @relation("ToolTransferRequestFromUser", fields: [fromUserId], references: [id])
+  fromVehicleId String?
+  fromVehicle   Vehicle? @relation("ToolTransferRequestFromVehicle", fields: [fromVehicleId], references: [id])
 
-  toUserId String
-  toUser   User   @relation("ToolTransferRequestToUser", fields: [toUserId], references: [id])
+  // Destino solicitado (persona o vehiculo, exactamente uno). Quien aprueba
+  // es quien "es" ese destino: la persona misma, o el trabajador asignado al
+  // vehiculo destino (fallback INVENTORY_ROLES si el vehiculo no tiene
+  // asignado) -- ver resolveToolTransferRequest.
+  toUserId    String?
+  toUser      User?    @relation("ToolTransferRequestToUser", fields: [toUserId], references: [id])
+  toVehicleId String?
+  toVehicle   Vehicle? @relation("ToolTransferRequestToVehicle", fields: [toVehicleId], references: [id])
 
   status ToolTransferStatus @default(PENDIENTE)
 
@@ -1031,6 +1059,8 @@ model ToolTransferRequest {
   @@index([toolAssignmentId])
   @@index([fromUserId])
   @@index([toUserId])
+  @@index([fromVehicleId])
+  @@index([toVehicleId])
   @@index([status])
   @@map("tool_transfer_requests")
 }
@@ -1063,7 +1093,14 @@ model Vehicle {
   notes  String?
 
   fuelLogs        FuelLog[]
+  fuelRequests    FuelRequest[]
   incidentReports VehicleIncidentReport[]
+
+  // Mini-inventario movil: herramientas cargadas en esta Ban (ver
+  // ToolAssignment.vehicleId) y las transferencias hacia/desde ella.
+  toolAssignments          ToolAssignment[]      @relation("ToolAssignmentVehicle")
+  toolTransferRequestsFrom ToolTransferRequest[] @relation("ToolTransferRequestFromVehicle")
+  toolTransferRequestsTo   ToolTransferRequest[] @relation("ToolTransferRequestToVehicle")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1095,8 +1132,47 @@ model FuelLog {
 
   createdAt DateTime @default(now())
 
+  fuelRequest FuelRequest?
+
   @@index([vehicleId, date])
   @@map("fuel_logs")
+}
+
+// Solicitud de tanqueada: el trabajador a cargo del vehiculo pide, el
+// Mercaderista (quien realmente tanquea) la completa cargando los datos
+// reales (costo/litros/odometro) recien en ese momento -- el pedido en si no
+// trae esos numeros, el trabajador no esta parado en el surtidor. Al
+// completarse crea el FuelLog real (ver fuel-requests.service.ts), asi el
+// historial de gasto de combustible (FuelLog, ya usado por
+// deleteVehicle/reportes) no cambia de forma, solo gana un paso previo de
+// aprobacion antes de existir.
+model FuelRequest {
+  id String @id @default(cuid())
+
+  vehicleId String
+  vehicle   Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+
+  requestedById String
+  requestedBy   User    @relation("FuelRequestRequestedBy", fields: [requestedById], references: [id])
+  note          String?
+
+  status FuelRequestStatus @default(PENDIENTE)
+
+  resolvedById   String?
+  resolvedBy     User?     @relation("FuelRequestResolvedBy", fields: [resolvedById], references: [id])
+  resolvedAt     DateTime?
+  resolutionNote String?
+
+  // Solo se llena al completar (status COMPLETADA) -- el FuelLog real creado
+  // en ese momento con los datos que cargo el Mercaderista.
+  fuelLogId String?  @unique
+  fuelLog   FuelLog? @relation(fields: [fuelLogId], references: [id])
+
+  requestedAt DateTime @default(now())
+
+  @@index([vehicleId])
+  @@index([status])
+  @@map("fuel_requests")
 }
 
 // Daño, mantenimiento o reparacion reportado sobre un vehiculo — mismo

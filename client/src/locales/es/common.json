@@ -76,6 +76,7 @@
     "agenda": "Actividades",
     "inventory": "Inventario",
     "materialRequests": "Solicitudes de materiales",
+    "fuelRequests": "Solicitudes de tanqueada",
     "toolAssignments": "Herramientas asignadas",
     "toolIncidents": "Reportes de daño/pérdida",
     "myTools": "Mis herramientas",
@@ -96,6 +97,11 @@
     "APROBADA": "Aprobada",
     "RECHAZADA": "Rechazada",
     "ENTREGADA": "Entregada"
+  },
+  "fuelRequestStatus": {
+    "PENDIENTE": "Pendiente",
+    "COMPLETADA": "Completada",
+    "RECHAZADA": "Rechazada"
   },
   "evidenceStatus": {
     "PENDIENTE": "Pendiente de revisión",

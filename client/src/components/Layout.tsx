@@ -221,6 +221,11 @@ export function Layout() {
                 </NavLink>
               )}
               {isInventoryRole(user.role) && hasFeature("INVENTARIO") && (
+                <NavLink to="/fuel-requests" className={navLinkClassName}>
+                  {t("nav.fuelRequests", { ns: "common" })}
+                </NavLink>
+              )}
+              {isInventoryRole(user.role) && hasFeature("INVENTARIO") && (
                 <NavLink to="/tool-assignments" className={navLinkClassName}>
                   {t("nav.toolAssignments", { ns: "common" })}
                 </NavLink>

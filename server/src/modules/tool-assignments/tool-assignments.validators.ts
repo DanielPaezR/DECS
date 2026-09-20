@@ -2,6 +2,11 @@ import { z } from "zod";
 
 export const listToolAssignmentsQuerySchema = z.object({
   userId: z.string().optional(),
+  vehicleId: z.string().optional(),
+  // Historial completo de UN producto (todos los holders, activos e
+  // historicos) -- "historial del producto individual" del pedido original,
+  // ver tool-assignments.service.ts::listToolAssignments.
+  itemId: z.string().optional(),
   // true = todavia la tiene (returnedAt null), false = ya devuelta.
   // z.coerce.boolean() NO sirve aca: Boolean("false") es true en JS, asi que
   // ?active=false terminaria pidiendo las activas igual — hay que comparar
@@ -12,15 +17,31 @@ export const listToolAssignmentsQuerySchema = z.object({
     .transform((value) => (value === undefined ? undefined : value === "true")),
 });
 
-export const createToolAssignmentSchema = z.object({
-  itemId: z.string().min(1),
-  userId: z.string().min(1),
-  condition: z.string().trim().optional(),
-});
+// El holder es una persona O un vehiculo (la Ban como mini-inventario
+// movil), nunca ambos.
+export const createToolAssignmentSchema = z
+  .object({
+    itemId: z.string().min(1),
+    userId: z.string().min(1).optional(),
+    vehicleId: z.string().min(1).optional(),
+    condition: z.string().trim().optional(),
+  })
+  .refine((data) => Boolean(data.userId) !== Boolean(data.vehicleId), {
+    message: "Debe indicar exactamente un destino: userId o vehicleId",
+    path: ["userId"],
+  });
 
-export const createToolTransferRequestSchema = z.object({
-  toUserId: z.string().min(1),
-});
+// Mismo criterio: el destino de la transferencia es una persona O un
+// vehiculo, nunca ambos.
+export const createToolTransferRequestSchema = z
+  .object({
+    toUserId: z.string().min(1).optional(),
+    toVehicleId: z.string().min(1).optional(),
+  })
+  .refine((data) => Boolean(data.toUserId) !== Boolean(data.toVehicleId), {
+    message: "Debe indicar exactamente un destino: toUserId o toVehicleId",
+    path: ["toUserId"],
+  });
 
 export const resolveToolTransferRequestSchema = z.object({
   approved: z.boolean(),

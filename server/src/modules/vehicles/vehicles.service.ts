@@ -126,9 +126,20 @@ export async function deleteVehicle(vehicleId: string) {
   await prisma.vehicle.delete({ where: { id: vehicleId } });
 }
 
+/**
+ * A diferencia de incidentes (ensureVehicleAccess, dueño O gestion),
+ * registrar una tanqueada ya NO es autoservicio del trabajador -- ahora pasa
+ * por una solicitud que resuelve el Mercaderista (ver
+ * fuel-requests.service.ts::resolveFuelRequest, que crea el FuelLog real
+ * dentro de su propia transaccion). Esta ruta HTTP directa queda solo para
+ * gestion de flota (ej. cargar un gasto historico anterior al sistema de
+ * solicitudes).
+ */
 export async function createFuelLog(user: AuthUser, vehicleId: string, input: CreateFuelLogInput) {
-  const vehicle = await getVehicleOrThrow(vehicleId);
-  ensureVehicleAccess(user, vehicle);
+  await getVehicleOrThrow(vehicleId);
+  if (!MANAGERS.includes(user.role)) {
+    throw ApiError.forbidden(ErrorCode.VEHICLE_NOT_ASSIGNED_TO_YOU, "Este vehículo no está a tu cargo");
+  }
 
   return prisma.fuelLog.create({
     data: {

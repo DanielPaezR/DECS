@@ -1,0 +1,21 @@
+{
+  "title": "Solisitút di tankeamentu",
+  "statusFilterLabel": "Estado",
+  "statusFilterAll": "Tur",
+  "empty": "No tin solisitút di tankeamentu",
+  "requestedByLabel": "Pidí pa",
+  "requestedAtLabel": "Pidí riba",
+  "noteLabel": "Nota di trahadó",
+  "completeButton": "Kompletá",
+  "rejectButton": "Rechasá",
+  "completeFormTitle": "Kompletá tankeamentu",
+  "rejectFormTitle": "Rechasá solisitút",
+  "dateLabel": "Fecha",
+  "costLabel": "Costo (AWG)",
+  "litersLabel": "Liter (opshonal)",
+  "odometerLabel": "Odómetro (opshonal)",
+  "resolutionNoteLabel": "Nota (opshonal)",
+  "resolveSubmit": "Warda",
+  "resolveSubmitting": "Ta warda...",
+  "resolvedByLabel": "Resolví pa"
+}

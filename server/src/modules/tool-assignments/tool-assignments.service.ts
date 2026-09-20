@@ -2,6 +2,8 @@ import { InventoryItemType, Role, ToolTransferStatus } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
+import { INVENTORY_ROLES } from "../../middleware/auth.middleware";
+import { sendPushToUser } from "../../utils/push";
 import type {
   CreateToolAssignmentInput,
   CreateToolTransferRequestInput,
@@ -11,15 +13,25 @@ import type {
 
 type AuthUser = { id: string; role: Role };
 
+const vehicleSelect = { id: true, plate: true, brand: true, model: true } as const;
+
 const toolAssignmentInclude = {
   item: { select: { id: true, name: true, unit: true, type: true } },
   user: { select: { id: true, name: true } },
+  vehicle: { select: vehicleSelect },
   // Solo puede haber una PENDIENTE a la vez por asignacion (ver
   // requestToolTransfer), asi que el array siempre trae 0 o 1 elemento —
   // se aplana a un solo campo en serializeAssignment para el cliente.
   transferRequests: {
     where: { status: ToolTransferStatus.PENDIENTE },
-    select: { id: true, toUserId: true, toUser: { select: { id: true, name: true } }, requestedAt: true },
+    select: {
+      id: true,
+      toUserId: true,
+      toUser: { select: { id: true, name: true } },
+      toVehicleId: true,
+      toVehicle: { select: vehicleSelect },
+      requestedAt: true,
+    },
   },
 } as const;
 
@@ -28,7 +40,9 @@ const toolTransferRequestInclude = {
     select: { id: true, returnedAt: true, item: { select: { id: true, name: true, unit: true, type: true } } },
   },
   fromUser: { select: { id: true, name: true } },
+  fromVehicle: { select: vehicleSelect },
   toUser: { select: { id: true, name: true } },
+  toVehicle: { select: vehicleSelect },
 } as const;
 
 type AssignmentWithTransfers = { transferRequests: unknown[] } & Record<string, unknown>;
@@ -54,16 +68,42 @@ async function getTransferRequestOrThrow(requestId: string) {
   return request;
 }
 
+async function getVehicleOrThrow(vehicleId: string) {
+  const vehicle = await prisma.vehicle.findUnique({ where: { id: vehicleId } });
+  if (!vehicle) {
+    throw ApiError.notFound(ErrorCode.VEHICLE_NOT_FOUND, "Vehículo no encontrado");
+  }
+  return vehicle;
+}
+
 export async function listToolAssignments(filters: ListToolAssignmentsQuery) {
   const assignments = await prisma.toolAssignment.findMany({
     where: {
       ...(filters.userId ? { userId: filters.userId } : {}),
+      ...(filters.vehicleId ? { vehicleId: filters.vehicleId } : {}),
+      ...(filters.itemId ? { itemId: filters.itemId } : {}),
       ...(filters.active === undefined ? {} : { returnedAt: filters.active ? null : { not: null } }),
     },
     include: toolAssignmentInclude,
     orderBy: { assignedAt: "desc" },
   });
   return assignments.map(serializeAssignment);
+}
+
+/**
+ * "Mi Ban" (trabajador con un vehiculo a cargo) o gestion de inventario --
+ * mismo criterio de acceso que fuel-requests/vehicles (dueño del vehiculo o
+ * gestion), sin authorize a nivel de ruta. A diferencia de
+ * listToolAssignments (INVENTORY_ROLES-only), esto es autoservicio: un
+ * trabajador consulta lo que hay cargado en SU vehiculo.
+ */
+export async function listVehicleToolAssignments(user: AuthUser, vehicleId: string, filters: ListToolAssignmentsQuery) {
+  const vehicle = await getVehicleOrThrow(vehicleId);
+  const isHolder = vehicle.assignedToId === user.id;
+  if (!isHolder && !INVENTORY_ROLES.includes(user.role)) {
+    throw ApiError.forbidden(ErrorCode.VEHICLE_NOT_ASSIGNED_TO_YOU, "Este vehículo no está a tu cargo");
+  }
+  return listToolAssignments({ ...filters, vehicleId, active: filters.active ?? true });
 }
 
 export async function createToolAssignment(input: CreateToolAssignmentInput) {
@@ -75,18 +115,22 @@ export async function createToolAssignment(input: CreateToolAssignmentInput) {
     throw ApiError.badRequest(ErrorCode.ITEM_NOT_A_TOOL, "Solo se pueden asignar ítems de tipo herramienta");
   }
 
-  const user = await prisma.user.findUnique({ where: { id: input.userId } });
-  if (!user) {
-    throw ApiError.badRequest(ErrorCode.USER_NOT_FOUND, "El usuario a asignar no existe");
-  }
-  if (user.role !== Role.TRABAJADOR_CAMPO) {
-    throw ApiError.badRequest(ErrorCode.USER_NOT_FIELD_WORKER, `El usuario ${user.name} no es un Trabajador de Campo`);
+  if (input.userId) {
+    const user = await prisma.user.findUnique({ where: { id: input.userId } });
+    if (!user) {
+      throw ApiError.badRequest(ErrorCode.USER_NOT_FOUND, "El usuario a asignar no existe");
+    }
+    if (user.role !== Role.TRABAJADOR_CAMPO) {
+      throw ApiError.badRequest(ErrorCode.USER_NOT_FIELD_WORKER, `El usuario ${user.name} no es un Trabajador de Campo`);
+    }
+  } else {
+    await getVehicleOrThrow(input.vehicleId!);
   }
 
-  // Una herramienta fisica no puede estar "a cargo" de dos personas a la vez
+  // Una herramienta fisica no puede estar "a cargo" de dos lugares a la vez
   // -- sin este chequeo se podia crear una segunda asignacion activa para el
   // mismo item mientras la primera seguia sin devolver, dejando la
-  // responsabilidad de esa herramienta ambigua entre dos trabajadores.
+  // responsabilidad de esa herramienta ambigua.
   const activeAssignment = await prisma.toolAssignment.findFirst({
     where: { itemId: input.itemId, returnedAt: null },
   });
@@ -98,7 +142,7 @@ export async function createToolAssignment(input: CreateToolAssignmentInput) {
   }
 
   const created = await prisma.toolAssignment.create({
-    data: { itemId: input.itemId, userId: input.userId, condition: input.condition },
+    data: { itemId: input.itemId, userId: input.userId, vehicleId: input.vehicleId, condition: input.condition },
     include: toolAssignmentInclude,
   });
   return serializeAssignment(created);
@@ -120,25 +164,52 @@ export async function returnToolAssignment(assignmentId: string) {
 
 export async function requestToolTransfer(user: AuthUser, assignmentId: string, input: CreateToolTransferRequestInput) {
   const assignment = await getAssignmentOrThrow(assignmentId);
-
-  // Mismo criterio que ensureVehicleAccess/createToolIncidentReport: solo el
-  // dueño real de la asignacion puede iniciar la transferencia.
-  if (assignment.userId !== user.id) {
-    throw ApiError.forbidden(ErrorCode.TOOL_NOT_ASSIGNED_TO_YOU, "Esta herramienta no está a tu cargo");
-  }
   if (assignment.returnedAt) {
     throw ApiError.forbidden(ErrorCode.TOOL_ASSIGNMENT_ALREADY_RETURNED, "Esta herramienta ya fue devuelta");
   }
-  if (input.toUserId === user.id) {
-    throw ApiError.badRequest(ErrorCode.TOOL_TRANSFER_TARGET_SAME_USER, "No puedes transferirte una herramienta a ti mismo");
+
+  // Quien puede INICIAR la transferencia ("quien entrega") depende del
+  // holder actual: si es una persona, solo ella (igual que siempre). Si es
+  // un vehiculo, nadie "es" el vehiculo para decidir -- puede el trabajador
+  // asignado a esa Ban, o gestion de inventario (mismo criterio que
+  // fuel-requests: dueño o INVENTORY_ROLES).
+  if (assignment.userId) {
+    if (assignment.userId !== user.id) {
+      throw ApiError.forbidden(ErrorCode.TOOL_NOT_ASSIGNED_TO_YOU, "Esta herramienta no está a tu cargo");
+    }
+  } else {
+    const vehicle = await getVehicleOrThrow(assignment.vehicleId!);
+    const isVehicleHolder = vehicle.assignedToId === user.id;
+    if (!isVehicleHolder && !INVENTORY_ROLES.includes(user.role)) {
+      throw ApiError.forbidden(ErrorCode.TOOL_NOT_ASSIGNED_TO_YOU, "Esta herramienta no está a tu cargo");
+    }
   }
 
-  const targetUser = await prisma.user.findUnique({ where: { id: input.toUserId } });
-  if (!targetUser) {
-    throw ApiError.badRequest(ErrorCode.USER_NOT_FOUND, "El usuario destino no existe");
-  }
-  if (targetUser.role !== Role.TRABAJADOR_CAMPO) {
-    throw ApiError.badRequest(ErrorCode.USER_NOT_FIELD_WORKER, `El usuario ${targetUser.name} no es un Trabajador de Campo`);
+  if (input.toUserId) {
+    if (assignment.userId === input.toUserId) {
+      throw ApiError.badRequest(
+        ErrorCode.TOOL_TRANSFER_TARGET_SAME_USER,
+        "El destino de la transferencia no puede ser el mismo que el origen actual",
+      );
+    }
+    const targetUser = await prisma.user.findUnique({ where: { id: input.toUserId } });
+    if (!targetUser) {
+      throw ApiError.badRequest(ErrorCode.USER_NOT_FOUND, "El usuario destino no existe");
+    }
+    if (targetUser.role !== Role.TRABAJADOR_CAMPO) {
+      throw ApiError.badRequest(
+        ErrorCode.USER_NOT_FIELD_WORKER,
+        `El usuario ${targetUser.name} no es un Trabajador de Campo`,
+      );
+    }
+  } else {
+    if (assignment.vehicleId === input.toVehicleId) {
+      throw ApiError.badRequest(
+        ErrorCode.TOOL_TRANSFER_TARGET_SAME_USER,
+        "El destino de la transferencia no puede ser el mismo que el origen actual",
+      );
+    }
+    await getVehicleOrThrow(input.toVehicleId!);
   }
 
   const existingPending = await prisma.toolTransferRequest.findFirst({
@@ -151,9 +222,50 @@ export async function requestToolTransfer(user: AuthUser, assignmentId: string, 
     );
   }
 
-  return prisma.toolTransferRequest.create({
-    data: { toolAssignmentId: assignmentId, fromUserId: user.id, toUserId: input.toUserId },
+  const created = await prisma.toolTransferRequest.create({
+    data: {
+      toolAssignmentId: assignmentId,
+      fromUserId: assignment.userId,
+      fromVehicleId: assignment.vehicleId,
+      toUserId: input.toUserId,
+      toVehicleId: input.toVehicleId,
+    },
     include: toolTransferRequestInclude,
+  });
+
+  notifyTransferRecipient(created).catch((error) => {
+    console.error(`No se pudo notificar la solicitud de transferencia ${created.id}:`, error);
+  });
+
+  return created;
+}
+
+/** Push best-effort a quien debe aprobar: la persona destino, o (si el
+ * destino es un vehiculo) el trabajador asignado a esa Ban -- sin
+ * destinatario personal claro (vehiculo sin asignar), no se notifica a
+ * nadie puntual, la cola de INVENTORY_ROLES ya lo cubre desde la pantalla de
+ * gestion. */
+async function notifyTransferRecipient(
+  request: Awaited<ReturnType<typeof prisma.toolTransferRequest.create>> & {
+    toUser: { id: string; name: string } | null;
+    toVehicle: { id: string; plate: string; brand: string; model: string } | null;
+    toolAssignment: { item: { name: string } };
+  },
+): Promise<void> {
+  let recipientId: string | null = null;
+  if (request.toUserId) {
+    recipientId = request.toUserId;
+  } else if (request.toVehicle) {
+    const vehicle = await prisma.vehicle.findUnique({ where: { id: request.toVehicle.id }, select: { assignedToId: true } });
+    recipientId = vehicle?.assignedToId ?? null;
+  }
+  if (!recipientId) {
+    return;
+  }
+  await sendPushToUser(recipientId, {
+    title: "Transferencia de herramienta",
+    body: request.toolAssignment.item.name,
+    url: request.toVehicleId ? "/my-vehicle" : "/my-tools",
   });
 }
 
@@ -165,23 +277,48 @@ export async function listMyToolTransferRequests(userId: string) {
   });
 }
 
+/** Transferencias donde el destino es UN vehiculo a cargo del trabajador
+ * (para que pueda aprobarlas/rechazarlas desde "Mi vehiculo", igual que
+ * listMyToolTransferRequests para las dirigidas a el como persona). */
+export async function listVehicleToolTransferRequests(userId: string) {
+  return prisma.toolTransferRequest.findMany({
+    where: { toVehicle: { assignedToId: userId } },
+    include: toolTransferRequestInclude,
+    orderBy: { requestedAt: "desc" },
+  });
+}
+
 export async function resolveToolTransferRequest(
   user: AuthUser,
   requestId: string,
   input: ResolveToolTransferRequestInput,
 ) {
   const existing = await getTransferRequestOrThrow(requestId);
-
-  // Solo quien recibe la herramienta decide — ni siquiera gestion de
-  // inventario, es una decision de aceptar responsabilidad personal.
-  if (existing.toUserId !== user.id) {
-    throw ApiError.forbidden(
-      ErrorCode.TOOL_TRANSFER_NOT_YOURS_TO_RESOLVE,
-      "Solo quien recibe la herramienta puede aprobar o rechazar esta solicitud",
-    );
-  }
   if (existing.status !== ToolTransferStatus.PENDIENTE) {
     throw ApiError.forbidden(ErrorCode.TOOL_TRANSFER_REQUEST_ALREADY_RESOLVED, "Esta solicitud ya fue resuelta");
+  }
+
+  // Quien aprueba/rechaza ("quien recibe decide"): la persona destino
+  // misma, o -- si el destino es un vehiculo -- el trabajador asignado a esa
+  // Ban (fallback INVENTORY_ROLES si no tiene nadie asignado). Ni siquiera
+  // gestion puede pisar la decision de una persona destino real, mismo
+  // criterio que antes.
+  if (existing.toUserId) {
+    if (existing.toUserId !== user.id) {
+      throw ApiError.forbidden(
+        ErrorCode.TOOL_TRANSFER_NOT_YOURS_TO_RESOLVE,
+        "Solo quien recibe la herramienta puede aprobar o rechazar esta solicitud",
+      );
+    }
+  } else {
+    const targetVehicle = await getVehicleOrThrow(existing.toVehicleId!);
+    const isVehicleHolder = targetVehicle.assignedToId === user.id;
+    if (!isVehicleHolder && !INVENTORY_ROLES.includes(user.role)) {
+      throw ApiError.forbidden(
+        ErrorCode.TOOL_TRANSFER_NOT_YOURS_TO_RESOLVE,
+        "Solo quien recibe la herramienta puede aprobar o rechazar esta solicitud",
+      );
+    }
   }
 
   if (!input.approved) {
@@ -204,7 +341,12 @@ export async function resolveToolTransferRequest(
     await tx.toolAssignment.update({ where: { id: assignment.id }, data: { returnedAt: new Date() } });
 
     await tx.toolAssignment.create({
-      data: { itemId: assignment.itemId, userId: existing.toUserId, condition: assignment.condition },
+      data: {
+        itemId: assignment.itemId,
+        userId: existing.toUserId,
+        vehicleId: existing.toVehicleId,
+        condition: assignment.condition,
+      },
     });
 
     return tx.toolTransferRequest.update({

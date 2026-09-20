@@ -20,6 +20,9 @@
   "typeFilterAll": "All",
   "deleteTitle": "Delete item",
   "deleteMessage": "Are you sure you want to delete \"{{name}}\"? This action cannot be undone.",
+  "historyButton": "View history",
+  "historyTitle": "Product history",
+  "historyEmpty": "No history yet",
   "itemType": {
     "HERRAMIENTA": "Tool",
     "MATERIAL": "Material"
