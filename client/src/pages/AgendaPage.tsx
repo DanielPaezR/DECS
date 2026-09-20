@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { AlertTriangle, Camera, CheckCircle2, ChevronLeft, ChevronRight, Clock, Flame, Users, X } from "lucide-react";
+import { AlertTriangle, ChevronLeft, ChevronRight, Users, X } from "lucide-react";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { ActivityCreateForm } from "../components/ActivityCreateForm";
@@ -18,6 +18,7 @@ import { translateStatus } from "../i18n/statusLabel";
 import { monthLong, monthShort, weekdayLong, weekdayShort } from "../i18n/calendarLabels";
 import { isManagerRole, isTopManagerRole } from "../types/auth";
 import type { User } from "../types/auth";
+import { addDays, dayKey, getWeekDays, isSameDay, startOfWeek } from "../utils/calendarDays";
 import { AGENDA_EVENT_TYPES } from "../types/agenda";
 import type { AgendaEvent, AgendaEventType } from "../types/agenda";
 import { ACTIVITY_STATUSES } from "../types/activity";
@@ -44,13 +45,6 @@ const EMPTY_FORM: EventFormState = {
   participantIds: [],
 };
 
-interface WorkerStats {
-  hoursThisWeek: number;
-  completedActivitiesThisMonth: number;
-  pendingEvidencesCount: number;
-  punchStreak: number;
-}
-
 function pad(n: number): string {
   return String(n).padStart(2, "0");
 }
@@ -58,37 +52,6 @@ function pad(n: number): string {
 /** Formato que espera <input type="datetime-local">, en hora local (no UTC). */
 function toLocalInputValue(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-function startOfWeek(date: Date): Date {
-  const result = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  const day = result.getDay();
-  // Semana de lunes a domingo.
-  const diff = day === 0 ? -6 : 1 - day;
-  result.setDate(result.getDate() + diff);
-  return result;
-}
-
-function addDays(date: Date, days: number): Date {
-  const result = new Date(date);
-  result.setDate(result.getDate() + days);
-  return result;
-}
-
-function dayKey(date: Date): string {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-function isSameDay(a: Date, b: Date): boolean {
-  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-}
-
-/** Tira de 7 dias (lunes a domingo) para la vista semanal — la que ve
- * primero cualquier rol al entrar, ahora que Agenda es el hub central de
- * actividades + eventos. */
-function getWeekDays(refDate: Date): Date[] {
-  const start = startOfWeek(refDate);
-  return Array.from({ length: 7 }, (_, i) => addDays(start, i));
 }
 
 /** Grid de calendario mensual: siempre semanas completas de lunes a domingo,
@@ -140,10 +103,6 @@ export function AgendaPage() {
   const [activities, setActivities] = useState<Activity[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-
-  // undefined = todavia no se cargo; null = error al cargar (seccion
-  // secundaria, no vale la pena bloquear el resto de la pagina por esto).
-  const [workerStats, setWorkerStats] = useState<WorkerStats | null | undefined>(undefined);
 
   const [users, setUsers] = useState<User[] | null>(null);
 
@@ -202,29 +161,6 @@ export function AgendaPage() {
     void loadAgenda();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [from.getTime(), to.getTime(), filterUserId, filterType]);
-
-  useEffect(() => {
-    if (!isWorker) {
-      return;
-    }
-    let cancelled = false;
-    apiClient
-      .get<WorkerStats>("/dashboard/worker")
-      .then((response) => {
-        if (!cancelled) {
-          setWorkerStats(response.data);
-        }
-      })
-      .catch(() => {
-        // Seccion secundaria: si falla, el resto de la pagina sigue usable.
-        if (!cancelled) {
-          setWorkerStats(null);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [isWorker]);
 
   useEffect(() => {
     if (!canManageAgenda) {
@@ -474,55 +410,6 @@ export function AgendaPage() {
       )}
 
       <p className="agenda-shared-note">{t("sharedNote", { ns: "agenda" })}</p>
-
-      {isWorker && workerStats && (
-        <>
-          <h2 className="section-label">{t("mine.summaryTitle", { ns: "activities" })}</h2>
-          <div className="stat-grid">
-            <div className="stat-card">
-              <div className="stat-card__icon stat-card__icon--neutral">
-                <Clock size={20} aria-hidden="true" />
-              </div>
-              <span className="stat-card__label">{t("mine.stats.hoursThisWeek", { ns: "activities" })}</span>
-              <span className="stat-card__value">
-                {t("mine.stats.hoursValue", { ns: "activities", hours: workerStats.hoursThisWeek })}
-              </span>
-            </div>
-
-            <div className="stat-card">
-              <div className="stat-card__icon">
-                <CheckCircle2 size={20} aria-hidden="true" />
-              </div>
-              <span className="stat-card__label">{t("mine.stats.completedThisMonth", { ns: "activities" })}</span>
-              <span className="stat-card__value">{workerStats.completedActivitiesThisMonth}</span>
-            </div>
-
-            <div className="stat-card">
-              <div className="stat-card__icon stat-card__icon--alert">
-                <Camera size={20} aria-hidden="true" />
-              </div>
-              <span className="stat-card__label">{t("mine.stats.pendingEvidences", { ns: "activities" })}</span>
-              <span className="stat-card__value">{workerStats.pendingEvidencesCount}</span>
-            </div>
-
-            <div className="stat-card">
-              <div className="stat-card__icon">
-                <Flame size={20} aria-hidden="true" />
-              </div>
-              <span className="stat-card__label">{t("mine.stats.streak", { ns: "activities" })}</span>
-              {workerStats.punchStreak === 0 ? (
-                <span className="stat-card__value stat-card__value--empty">
-                  {t("mine.stats.streakEmpty", { ns: "activities" })}
-                </span>
-              ) : (
-                <span className="stat-card__value">
-                  {t("mine.stats.streakValue", { ns: "activities", count: workerStats.punchStreak })}
-                </span>
-              )}
-            </div>
-          </div>
-        </>
-      )}
 
       <div className="agenda-controls">
         <div className="agenda-period-selector">

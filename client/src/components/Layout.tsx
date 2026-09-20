@@ -140,10 +140,16 @@ export function Layout() {
                   {t("nav.dashboard", { ns: "common" })}
                 </NavLink>
               )}
+              {/* Pantalla de aterrizaje del Trabajador de Campo (ver
+                  HomeRedirect) -- marcar entrada + actividades del dia,
+                  separada de Agenda (el calendario completo, mas abajo). */}
+              {user.role === "TRABAJADOR_CAMPO" && (
+                <NavLink to="/hoy" className={navLinkClassName}>
+                  {t("nav.today", { ns: "common" })}
+                </NavLink>
+              )}
               {/* Hub central de actividades + eventos para todos los roles —
-                  arriba de todo para Trabajador de Campo, que aterriza aca
-                  al entrar (ver HomeRedirect), reemplazo completo de la
-                  antigua "Mis actividades". */}
+                  reemplazo completo de la antigua "Mis actividades". */}
               {(isManagerRole(user.role) || user.role === "TRABAJADOR_CAMPO") && (
                 <NavLink to="/agenda" className={navLinkClassName}>
                   {t("nav.agenda", { ns: "common" })}

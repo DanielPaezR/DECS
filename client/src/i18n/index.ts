@@ -23,6 +23,7 @@ import esToolIncidents from "../locales/es/toolIncidents.json";
 import esMyTools from "../locales/es/myTools.json";
 import esRequestMaterials from "../locales/es/requestMaterials.json";
 import esAgenda from "../locales/es/agenda.json";
+import esToday from "../locales/es/today.json";
 import esHours from "../locales/es/hours.json";
 import esPermissions from "../locales/es/permissions.json";
 import esPayroll from "../locales/es/payroll.json";
@@ -54,6 +55,7 @@ import enToolIncidents from "../locales/en/toolIncidents.json";
 import enMyTools from "../locales/en/myTools.json";
 import enRequestMaterials from "../locales/en/requestMaterials.json";
 import enAgenda from "../locales/en/agenda.json";
+import enToday from "../locales/en/today.json";
 import enHours from "../locales/en/hours.json";
 import enPermissions from "../locales/en/permissions.json";
 import enPayroll from "../locales/en/payroll.json";
@@ -85,6 +87,7 @@ import papToolIncidents from "../locales/pap/toolIncidents.json";
 import papMyTools from "../locales/pap/myTools.json";
 import papRequestMaterials from "../locales/pap/requestMaterials.json";
 import papAgenda from "../locales/pap/agenda.json";
+import papToday from "../locales/pap/today.json";
 import papHours from "../locales/pap/hours.json";
 import papPermissions from "../locales/pap/permissions.json";
 import papPayroll from "../locales/pap/payroll.json";
@@ -129,6 +132,7 @@ void i18n
         myTools: esMyTools,
         requestMaterials: esRequestMaterials,
         agenda: esAgenda,
+        today: esToday,
         hours: esHours,
         permissions: esPermissions,
         payroll: esPayroll,
@@ -162,6 +166,7 @@ void i18n
         myTools: enMyTools,
         requestMaterials: enRequestMaterials,
         agenda: enAgenda,
+        today: enToday,
         hours: enHours,
         permissions: enPermissions,
         payroll: enPayroll,
@@ -195,6 +200,7 @@ void i18n
         myTools: papMyTools,
         requestMaterials: papRequestMaterials,
         agenda: papAgenda,
+        today: papToday,
         hours: papHours,
         permissions: papPermissions,
         payroll: papPayroll,
@@ -231,6 +237,7 @@ void i18n
       "myTools",
       "requestMaterials",
       "agenda",
+      "today",
       "hours",
       "permissions",
       "payroll",

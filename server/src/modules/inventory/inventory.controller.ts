@@ -11,13 +11,13 @@ export const list = asyncHandler(async (req: Request, res: Response) => {
 
 export const create = asyncHandler(async (req: Request, res: Response) => {
   const input = createInventoryItemSchema.parse(req.body);
-  const item = await inventoryService.createInventoryItem(input);
+  const item = await inventoryService.createInventoryItem(input, req.file);
   res.status(201).json({ item });
 });
 
 export const update = asyncHandler(async (req: Request, res: Response) => {
   const input = updateInventoryItemSchema.parse(req.body);
-  const item = await inventoryService.updateInventoryItem(req.params.itemId, input);
+  const item = await inventoryService.updateInventoryItem(req.params.itemId, input, req.file);
   res.json({ item });
 });
 

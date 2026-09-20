@@ -9,8 +9,21 @@ export interface InventoryItem {
   stockQuantity: number;
   lowStockThreshold: number | null;
   notes: string | null;
+  photoUrl: string | null;
+  photoPublicId: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Vista resumida de un item, tal como llega embebida en ToolAssignment/
+ * MaterialRequest (no el InventoryItem completo -- sin stockQuantity/notas/
+ * timestamps, que esos endpoints no seleccionan). */
+export interface InventoryItemSummary {
+  id: string;
+  name: string;
+  unit: string;
+  type: InventoryItemType;
+  photoUrl: string | null;
 }
 
 export const MATERIAL_REQUEST_STATUSES = ["PENDIENTE", "APROBADA", "RECHAZADA", "ENTREGADA"] as const;
@@ -21,7 +34,7 @@ export interface MaterialRequest {
   requestedById: string;
   requestedBy: { id: string; name: string; role: string };
   itemId: string | null;
-  item: { id: string; name: string; unit: string; type: InventoryItemType } | null;
+  item: InventoryItemSummary | null;
   itemNameFreeText: string | null;
   projectId: string | null;
   project: { id: string; name: string } | null;
@@ -60,7 +73,7 @@ export interface PendingToolTransferRequest {
 export interface ToolAssignment {
   id: string;
   itemId: string;
-  item: { id: string; name: string; unit: string; type: InventoryItemType };
+  item: InventoryItemSummary;
   // El holder es una persona O un vehiculo, exactamente uno de los dos pares
   // no-null.
   userId: string | null;
@@ -79,7 +92,7 @@ export interface ToolTransferRequest {
   toolAssignment: {
     id: string;
     returnedAt: string | null;
-    item: { id: string; name: string; unit: string; type: InventoryItemType };
+    item: InventoryItemSummary;
   };
   fromUserId: string | null;
   fromUser: { id: string; name: string } | null;

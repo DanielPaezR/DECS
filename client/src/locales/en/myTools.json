@@ -1,7 +1,12 @@
 {
-  "title": "My tools",
+  "title": "My tools and materials",
+  "toolsSectionTitle": "Assigned tools",
   "empty": "You have no tools assigned",
   "assignedAtLabel": "Assigned on",
+  "materialsSectionTitle": "Materials received",
+  "materialsEmpty": "You haven't received any materials yet",
+  "materialQuantityLabel": "Quantity",
+  "materialDeliveredAtLabel": "Delivered on",
   "reportButton": "Report damage/loss",
   "reportFormTitle": "Report damage or loss",
   "incidentTypeLabel": "Type",

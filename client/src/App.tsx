@@ -33,6 +33,7 @@ import { RequestMaterialsPage } from "./pages/RequestMaterialsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SupervisorDashboardPage } from "./pages/SupervisorDashboardPage";
 import { TeamMapPage } from "./pages/TeamMapPage";
+import { TodayPage } from "./pages/TodayPage";
 import { ToolAssignmentsPage } from "./pages/ToolAssignmentsPage";
 import { ToolIncidentsPage } from "./pages/ToolIncidentsPage";
 import { UsersManagementPage } from "./pages/UsersManagementPage";
@@ -72,6 +73,7 @@ function App() {
                 <Route path="/financial-history" element={<FinancialHistoryPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/team-map" element={<TeamMapPage />} />
+                <Route path="/hoy" element={<TodayPage />} />
                 <Route path="/agenda" element={<AgendaPage />} />
                 <Route path="/inventory" element={<InventoryPage />} />
                 <Route path="/inventory/:itemId/history" element={<InventoryItemHistoryPage />} />

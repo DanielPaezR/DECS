@@ -11,6 +11,7 @@
   "lowStockThresholdLabel": "Umbral de stock bajo (opcional)",
   "lowStockThresholdPlaceholder": "Alertar cuando el stock llegue a...",
   "notesLabel": "Notas (opcional)",
+  "photoLabel": "Foto (opcional)",
   "save": "Guardar",
   "saving": "Guardando...",
   "empty": "No hay ítems en el inventario",

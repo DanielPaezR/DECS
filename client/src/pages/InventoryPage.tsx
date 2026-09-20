@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react";
-import type { FormEvent } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { MediaFilePreview } from "../components/MediaFilePreview";
+import { MediaLightbox } from "../components/MediaLightbox";
+import type { LightboxMedia } from "../components/MediaLightbox";
+import { MediaThumb } from "../components/MediaThumb";
 import { PageHeader } from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
@@ -58,12 +62,15 @@ export function InventoryPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [form, setForm] = useState<ItemFormState>(EMPTY_FORM);
+  const [photo, setPhoto] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   const [itemToDelete, setItemToDelete] = useState<InventoryItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const [lightboxMedia, setLightboxMedia] = useState<LightboxMedia | null>(null);
 
   async function loadItems() {
     setIsLoading(true);
@@ -88,6 +95,7 @@ export function InventoryPage() {
   function openCreateForm() {
     setEditingItemId(null);
     setForm(EMPTY_FORM);
+    setPhoto(null);
     setFormError(null);
     setIsFormOpen(true);
   }
@@ -95,8 +103,13 @@ export function InventoryPage() {
   function openEditForm(item: InventoryItem) {
     setEditingItemId(item.id);
     setForm(itemToFormState(item));
+    setPhoto(null);
     setFormError(null);
     setIsFormOpen(true);
+  }
+
+  function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
+    setPhoto(event.target.files?.[0] ?? null);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -104,18 +117,26 @@ export function InventoryPage() {
     setFormError(null);
     setIsSubmitting(true);
     try {
-      const payload = {
-        name: form.name,
-        type: form.type,
-        unit: form.unit,
-        stockQuantity: Number(form.stockQuantity),
-        lowStockThreshold: form.lowStockThreshold === "" ? null : Number(form.lowStockThreshold),
-        notes: form.notes || undefined,
-      };
+      // FormData (no JSON): la foto es opcional pero el backend ya espera
+      // multipart siempre para este endpoint (ver inventory.routes.ts,
+      // imageUpload.single("photo")) -- mismo criterio que vehicles
+      // incidentes, un solo camino sirve con o sin archivo adjunto.
+      const formData = new FormData();
+      formData.append("name", form.name);
+      formData.append("type", form.type);
+      formData.append("unit", form.unit);
+      formData.append("stockQuantity", form.stockQuantity);
+      formData.append("lowStockThreshold", form.lowStockThreshold);
+      if (form.notes) {
+        formData.append("notes", form.notes);
+      }
+      if (photo) {
+        formData.append("photo", photo);
+      }
       if (editingItemId) {
-        await apiClient.patch(`/inventory/${editingItemId}`, payload);
+        await apiClient.patch(`/inventory/${editingItemId}`, formData);
       } else {
-        await apiClient.post("/inventory", payload);
+        await apiClient.post("/inventory", formData);
       }
       setIsFormOpen(false);
       await loadItems();
@@ -213,6 +234,11 @@ export function InventoryPage() {
             {t("notesLabel", { ns: "inventory" })}
             <textarea value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} />
           </label>
+          <label>
+            {t("photoLabel", { ns: "inventory" })}
+            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhotoChange} />
+          </label>
+          {photo && <MediaFilePreview file={photo} />}
           {formError && (
             <p className="form-error" role="alert">
               {formError}
@@ -246,6 +272,13 @@ export function InventoryPage() {
           <ul className="card-list">
             {items.map((item) => (
               <li key={item.id} className="card">
+                {item.photoUrl && (
+                  <MediaThumb
+                    url={item.photoUrl}
+                    alt={item.name}
+                    onClick={() => setLightboxMedia({ url: item.photoUrl as string, alt: item.name })}
+                  />
+                )}
                 <div className="card-header">
                   <span className="card-title">{item.name}</span>
                   <span className="status-badge">{translateStatus(t, "inventory", "itemType", item.type)}</span>
@@ -292,6 +325,8 @@ export function InventoryPage() {
           }}
         />
       )}
+
+      <MediaLightbox media={lightboxMedia} onClose={() => setLightboxMedia(null)} />
     </div>
   );
 }

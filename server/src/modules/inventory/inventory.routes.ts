@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { Feature } from "@prisma/client";
 import { authenticate, authorize, INVENTORY_ROLES } from "../../middleware/auth.middleware";
+import { imageUpload } from "../../config/storage";
 import { requireFeature } from "../../middleware/requireFeature.middleware";
 import * as inventoryController from "./inventory.controller";
 
@@ -15,6 +16,6 @@ inventoryRouter.use(authenticate, requireFeature(Feature.INVENTARIO));
 // tambien necesitan ver el catalogo para saber que existe al pedir material.
 inventoryRouter.get("/", inventoryController.list);
 
-inventoryRouter.post("/", authorize(...INVENTORY_ROLES), inventoryController.create);
-inventoryRouter.patch("/:itemId", authorize(...INVENTORY_ROLES), inventoryController.update);
+inventoryRouter.post("/", authorize(...INVENTORY_ROLES), imageUpload.single("photo"), inventoryController.create);
+inventoryRouter.patch("/:itemId", authorize(...INVENTORY_ROLES), imageUpload.single("photo"), inventoryController.update);
 inventoryRouter.delete("/:itemId", authorize(...INVENTORY_ROLES), inventoryController.remove);

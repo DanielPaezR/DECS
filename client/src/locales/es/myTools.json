@@ -1,7 +1,12 @@
 {
-  "title": "Mis herramientas",
+  "title": "Mis herramientas y materiales",
+  "toolsSectionTitle": "Herramientas asignadas",
   "empty": "No tienes herramientas asignadas",
   "assignedAtLabel": "Asignada el",
+  "materialsSectionTitle": "Materiales recibidos",
+  "materialsEmpty": "No has recibido materiales todavía",
+  "materialQuantityLabel": "Cantidad",
+  "materialDeliveredAtLabel": "Entregado el",
   "reportButton": "Reportar daño/pérdida",
   "reportFormTitle": "Reportar daño o pérdida",
   "incidentTypeLabel": "Tipo",

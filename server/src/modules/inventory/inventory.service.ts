@@ -1,5 +1,6 @@
 import { MaterialRequestStatus } from "@prisma/client";
 import { prisma } from "../../config/prisma";
+import { deleteImage, INVENTORY_PHOTOS_FOLDER, uploadImage } from "../../config/storage";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
 import type { CreateInventoryItemInput, ListInventoryQuery, UpdateInventoryItemInput } from "./inventory.validators";
@@ -21,13 +22,35 @@ export async function listInventory(filters: ListInventoryQuery) {
   });
 }
 
-export async function createInventoryItem(input: CreateInventoryItemInput) {
-  return prisma.inventoryItem.create({ data: input });
+export async function createInventoryItem(input: CreateInventoryItemInput, photo?: Express.Multer.File) {
+  let photoFields: { photoUrl?: string; photoPublicId?: string } = {};
+  if (photo) {
+    const uploaded = await uploadImage(photo.buffer, { folder: INVENTORY_PHOTOS_FOLDER });
+    photoFields = { photoUrl: uploaded.url, photoPublicId: uploaded.publicId };
+  }
+  return prisma.inventoryItem.create({ data: { ...input, ...photoFields } });
 }
 
-export async function updateInventoryItem(itemId: string, input: UpdateInventoryItemInput) {
-  await getItemOrThrow(itemId);
-  return prisma.inventoryItem.update({ where: { id: itemId }, data: input });
+export async function updateInventoryItem(itemId: string, input: UpdateInventoryItemInput, photo?: Express.Multer.File) {
+  const existing = await getItemOrThrow(itemId);
+
+  let photoFields: { photoUrl?: string; photoPublicId?: string } = {};
+  if (photo) {
+    const uploaded = await uploadImage(photo.buffer, { folder: INVENTORY_PHOTOS_FOLDER });
+    photoFields = { photoUrl: uploaded.url, photoPublicId: uploaded.publicId };
+    // Best-effort: la foto ya se subio y el item se va a actualizar igual, un
+    // fallo limpiando la anterior en Cloudinary no debe tumbar la respuesta
+    // (mismo criterio que auth.service.ts::updateProfile).
+    if (existing.photoPublicId) {
+      try {
+        await deleteImage(existing.photoPublicId);
+      } catch (error) {
+        console.error(`No se pudo borrar la foto anterior del ítem ${itemId} (public_id ${existing.photoPublicId}):`, error);
+      }
+    }
+  }
+
+  return prisma.inventoryItem.update({ where: { id: itemId }, data: { ...input, ...photoFields } });
 }
 
 /** No se puede borrar un ítem con herramientas activas (returnedAt null) o
@@ -43,7 +66,7 @@ export async function updateInventoryItem(itemId: string, input: UpdateInventory
  * pedido original, pero es la unica forma de garantizar un error legible en
  * vez de un crash. */
 export async function deleteInventoryItem(itemId: string) {
-  await getItemOrThrow(itemId);
+  const existing = await getItemOrThrow(itemId);
 
   const anyAssignment = await prisma.toolAssignment.findFirst({
     where: { itemId },
@@ -70,4 +93,12 @@ export async function deleteInventoryItem(itemId: string) {
   }
 
   await prisma.inventoryItem.delete({ where: { id: itemId } });
+
+  if (existing.photoPublicId) {
+    try {
+      await deleteImage(existing.photoPublicId);
+    } catch (error) {
+      console.error(`No se pudo borrar la foto del ítem eliminado ${itemId} (public_id ${existing.photoPublicId}):`, error);
+    }
+  }
 }

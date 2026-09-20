@@ -59,6 +59,10 @@ const WORK_TYPE_ICONS: Record<ProjectWorkType, LucideIcon> = {
 interface MyActivityCardProps {
   activity: Activity;
   onActivityUpdated: (activity: Activity) => void;
+  /** Clase extra para el <li> -- usada por TodayPage para la franja de color
+   * por estado (ver activity-card--stripe-* en index.css), sin duplicar el
+   * resto de la tarjeta. */
+  className?: string;
 }
 
 /** Próximo estado al que el trabajador asignado puede pasar, o null si ya está en un estado final para él. */
@@ -82,7 +86,7 @@ function activityStatusBadgeClassName(status: ActivityStatus): string {
   return status === "OMITIDA" ? "status-badge status-badge--warning" : "status-badge";
 }
 
-export function MyActivityCard({ activity, onActivityUpdated }: MyActivityCardProps) {
+export function MyActivityCard({ activity, onActivityUpdated, className }: MyActivityCardProps) {
   const { t } = useTranslation(["activities", "common"]);
   const { user } = useAuth();
 
@@ -260,7 +264,7 @@ export function MyActivityCard({ activity, onActivityUpdated }: MyActivityCardPr
   }
 
   return (
-    <li className="card">
+    <li className={className ? `card ${className}` : "card"}>
       <div className="activity-reference">
         {activity.referenceImageUrl ? (
           <MediaThumb

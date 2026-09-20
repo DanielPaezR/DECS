@@ -23,6 +23,7 @@ export const ACTIVITY_REFERENCE_IMAGES_FOLDER = "decs/activities";
 export const USER_PROFILE_PHOTOS_FOLDER = "decs/profiles";
 export const VEHICLE_INCIDENT_PHOTOS_FOLDER = "decs/vehicle-incidents";
 export const PUNCH_PHOTOS_FOLDER = "decs/punch-photos";
+export const INVENTORY_PHOTOS_FOLDER = "decs/inventory";
 
 const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 

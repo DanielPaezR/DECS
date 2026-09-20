@@ -911,6 +911,12 @@ model InventoryItem {
   lowStockThreshold Int?
   notes             String?
 
+  // Opcional: para reconocer rapido el item en las cards (ver pedido de
+  // "herramientas y materiales asignados, con foto") -- mismo patron de
+  // Cloudinary que el resto de la app (ver config/storage.ts).
+  photoUrl      String?
+  photoPublicId String?
+
   toolAssignments  ToolAssignment[]
   materialRequests MaterialRequest[]
 

@@ -1,0 +1,11 @@
+{
+  "title": "Awe",
+  "nav": {
+    "dayView": "Dia",
+    "weekView": "Siman",
+    "previous": "Dia anterior",
+    "next": "Dia siguiente",
+    "today": "Awe",
+    "todayLabel": "Awe"
+  }
+}

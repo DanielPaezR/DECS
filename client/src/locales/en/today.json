@@ -1,0 +1,11 @@
+{
+  "title": "Today",
+  "nav": {
+    "dayView": "Day",
+    "weekView": "Week",
+    "previous": "Previous day",
+    "next": "Next day",
+    "today": "Today",
+    "todayLabel": "Today"
+  }
+}

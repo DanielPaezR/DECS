@@ -1716,6 +1716,30 @@ button {
   text-decoration: none;
 }
 
+/* Franja de color por estado en las cards de actividad de la pantalla "Hoy"
+   (TodayPage) -- mismos pares de color que status-badge--success/--warning/
+   --danger, para que el trabajador ubique el estado de un vistazo sin leer
+   el badge de texto. */
+.activity-card--stripe-pendiente {
+  border-left: 4px solid var(--accent);
+}
+
+.activity-card--stripe-en_progreso {
+  border-left: 4px solid var(--gold-500);
+}
+
+.activity-card--stripe-completada {
+  border-left: 4px solid var(--lime-500);
+}
+
+.activity-card--stripe-omitida {
+  border-left: 4px solid var(--gold-500);
+}
+
+.activity-card--stripe-cancelada {
+  border-left: 4px solid var(--border);
+}
+
 .activity-reference {
   margin: -16px -16px 12px;
   border-radius: 10px 10px 0 0;

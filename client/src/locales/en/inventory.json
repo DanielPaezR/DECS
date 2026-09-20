@@ -11,6 +11,7 @@
   "lowStockThresholdLabel": "Low stock threshold (optional)",
   "lowStockThresholdPlaceholder": "Alert when stock reaches...",
   "notesLabel": "Notes (optional)",
+  "photoLabel": "Photo (optional)",
   "save": "Save",
   "saving": "Saving...",
   "empty": "No items in inventory yet",

@@ -16,7 +16,7 @@ type AuthUser = { id: string; role: Role };
 const vehicleSelect = { id: true, plate: true, brand: true, model: true } as const;
 
 const toolAssignmentInclude = {
-  item: { select: { id: true, name: true, unit: true, type: true } },
+  item: { select: { id: true, name: true, unit: true, type: true, photoUrl: true } },
   user: { select: { id: true, name: true } },
   vehicle: { select: vehicleSelect },
   // Solo puede haber una PENDIENTE a la vez por asignacion (ver
@@ -37,7 +37,7 @@ const toolAssignmentInclude = {
 
 const toolTransferRequestInclude = {
   toolAssignment: {
-    select: { id: true, returnedAt: true, item: { select: { id: true, name: true, unit: true, type: true } } },
+    select: { id: true, returnedAt: true, item: { select: { id: true, name: true, unit: true, type: true, photoUrl: true } } },
   },
   fromUser: { select: { id: true, name: true } },
   fromVehicle: { select: vehicleSelect },

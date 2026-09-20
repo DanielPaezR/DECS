@@ -11,7 +11,7 @@ import type {
 const materialRequestInclude = {
   requestedBy: { select: { id: true, name: true, role: true } },
   resolvedBy: { select: { id: true, name: true } },
-  item: { select: { id: true, name: true, unit: true, type: true } },
+  item: { select: { id: true, name: true, unit: true, type: true, photoUrl: true } },
   project: { select: { id: true, name: true } },
 } as const;
 

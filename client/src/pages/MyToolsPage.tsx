@@ -3,11 +3,20 @@ import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
+import { MediaLightbox } from "../components/MediaLightbox";
+import type { LightboxMedia } from "../components/MediaLightbox";
+import { MediaThumb } from "../components/MediaThumb";
 import { PageHeader } from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
 import { TOOL_INCIDENT_TYPES } from "../types/inventory";
-import type { ToolAssignment, ToolAssignmentVehicle, ToolIncidentType, ToolTransferRequest } from "../types/inventory";
+import type {
+  MaterialRequest,
+  ToolAssignment,
+  ToolAssignmentVehicle,
+  ToolIncidentType,
+  ToolTransferRequest,
+} from "../types/inventory";
 import type { User } from "../types/auth";
 import type { Vehicle } from "../types/vehicle";
 
@@ -36,6 +45,9 @@ export function MyToolsPage() {
   const [assignments, setAssignments] = useState<ToolAssignment[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+
+  const [materialRequests, setMaterialRequests] = useState<MaterialRequest[] | null>(null);
+  const [lightboxMedia, setLightboxMedia] = useState<LightboxMedia | null>(null);
 
   const [reportingId, setReportingId] = useState<string | null>(null);
   const [incidentType, setIncidentType] = useState<ToolIncidentType>("DANIO");
@@ -70,6 +82,18 @@ export function MyToolsPage() {
     }
   }
 
+  async function loadMaterialRequests() {
+    try {
+      const response = await apiClient.get<{ requests: MaterialRequest[] }>("/material-requests/mine", {
+        params: { status: "ENTREGADA" },
+      });
+      setMaterialRequests(response.data.requests);
+    } catch {
+      // La seccion de materiales recibidos simplemente no se muestra si falla;
+      // el error principal de la pagina (si lo hay) ya se ve via loadError.
+    }
+  }
+
   async function loadTransferRequests() {
     try {
       const response = await apiClient.get<{ requests: ToolTransferRequest[] }>("/tool-assignments/transfer-requests/mine");
@@ -101,6 +125,7 @@ export function MyToolsPage() {
 
   useEffect(() => {
     void loadAssignments();
+    void loadMaterialRequests();
     void loadTransferRequests();
     void loadMyVehicles();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -194,18 +219,27 @@ export function MyToolsPage() {
         </p>
       )}
 
-      {!isLoading &&
-        !loadError &&
-        assignments &&
-        (assignments.length === 0 ? (
-          <p>{t("empty", { ns: "myTools" })}</p>
-        ) : (
-          <ul className="card-list">
-            {assignments.map((assignment) => (
-              <li key={assignment.id} className="card">
-                <div className="card-header">
-                  <span className="card-title">{assignment.item.name}</span>
-                </div>
+      {!isLoading && !loadError && assignments && (
+        <section>
+          <h2>{t("toolsSectionTitle", { ns: "myTools" })}</h2>
+          {assignments.length === 0 ? (
+            <p>{t("empty", { ns: "myTools" })}</p>
+          ) : (
+            <ul className="card-list">
+              {assignments.map((assignment) => (
+                <li key={assignment.id} className="card">
+                  {assignment.item.photoUrl && (
+                    <MediaThumb
+                      url={assignment.item.photoUrl}
+                      alt={assignment.item.name}
+                      onClick={() =>
+                        setLightboxMedia({ url: assignment.item.photoUrl as string, alt: assignment.item.name })
+                      }
+                    />
+                  )}
+                  <div className="card-header">
+                    <span className="card-title">{assignment.item.name}</span>
+                  </div>
                 <span className="card-meta">
                   {t("assignedAtLabel", { ns: "myTools" })}: {formatDate(assignment.assignedAt)}
                 </span>
@@ -344,7 +378,48 @@ export function MyToolsPage() {
               </li>
             ))}
           </ul>
-        ))}
+          )}
+        </section>
+      )}
+
+      {!isLoading && !loadError && materialRequests && materialRequests.length > 0 && (
+        <section>
+          <h2>{t("materialsSectionTitle", { ns: "myTools" })}</h2>
+          <ul className="card-list">
+            {materialRequests.map((materialRequest) => (
+              <li key={materialRequest.id} className="card">
+                {materialRequest.item?.photoUrl && (
+                  <MediaThumb
+                    url={materialRequest.item.photoUrl}
+                    alt={materialRequest.item.name}
+                    onClick={() =>
+                      setLightboxMedia({ url: materialRequest.item!.photoUrl as string, alt: materialRequest.item!.name })
+                    }
+                  />
+                )}
+                <div className="card-header">
+                  <span className="card-title">{materialRequest.item?.name ?? materialRequest.itemNameFreeText}</span>
+                </div>
+                <span className="card-meta">
+                  {t("materialQuantityLabel", { ns: "myTools" })}: {materialRequest.quantity}
+                </span>
+                {materialRequest.resolvedAt && (
+                  <span className="card-meta">
+                    {t("materialDeliveredAtLabel", { ns: "myTools" })}: {formatDate(materialRequest.resolvedAt)}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {!isLoading && !loadError && materialRequests && materialRequests.length === 0 && (
+        <section>
+          <h2>{t("materialsSectionTitle", { ns: "myTools" })}</h2>
+          <p>{t("materialsEmpty", { ns: "myTools" })}</p>
+        </section>
+      )}
 
       {transferRequests && transferRequests.length > 0 && (
         <section className="my-tools-transfer-requests">
@@ -400,6 +475,8 @@ export function MyToolsPage() {
           </ul>
         </section>
       )}
+
+      <MediaLightbox media={lightboxMedia} onClose={() => setLightboxMedia(null)} />
     </div>
   );
 }
