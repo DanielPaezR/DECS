@@ -101,13 +101,30 @@ export async function downloadActivitiesReportExport(
 /** Excel de horas y pago de todos los trabajadores en [from, to] (YYYY-MM-DD) -- GET /payroll/export. */
 export async function downloadPayrollExport(
   t: TFunction,
-  range: { from: string; to: string },
+  range: { from: string; to: string; userId?: string },
 ): Promise<string | null> {
   try {
     const response = await apiClient.get<Blob>("/payroll/export", { params: range, responseType: "blob" });
     triggerBlobDownload(
       response.data,
       extractFilename(response.headers["content-disposition"], `horas-y-pago-${range.from}-al-${range.to}.xlsx`),
+    );
+    return null;
+  } catch (error) {
+    return blobErrorToMessage(t, error);
+  }
+}
+
+/** Excel del informe de horas en [from, to] (YYYY-MM-DD), de todos o de un trabajador -- GET /time-entries/export. */
+export async function downloadHoursExport(
+  t: TFunction,
+  params: { from: string; to: string; userId?: string },
+): Promise<string | null> {
+  try {
+    const response = await apiClient.get<Blob>("/time-entries/export", { params, responseType: "blob" });
+    triggerBlobDownload(
+      response.data,
+      extractFilename(response.headers["content-disposition"], `horas-${params.from}-al-${params.to}.xlsx`),
     );
     return null;
   } catch (error) {

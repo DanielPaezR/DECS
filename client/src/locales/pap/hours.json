@@ -47,7 +47,9 @@
     "team": "Ekipo awe",
     "payroll": "Nòmina",
     "export": "Excel",
-    "deductions": "Dedukshon"
+    "deductions": "Dedukshon",
+    "timesheets": "Siman",
+    "advances": "Adelanto"
   },
   "team": {
     "title": "Ekipo awe",
@@ -73,7 +75,11 @@
     "from": "Di",
     "to": "Te",
     "download": "Baha Excel",
-    "downloading": "Ta generá..."
+    "downloading": "Ta generá...",
+    "workerLabel": "Trahadó",
+    "allWorkers": "Tur trahadó",
+    "downloadHours": "Baha oranan",
+    "downloadPay": "Baha oranan i pago"
   },
   "deductions": {
     "title": "Dedukshon",
@@ -85,5 +91,69 @@
     "saving": "Ta warda...",
     "saved": "Warda.",
     "note": "Un kambio di porcentahe ta aplika so na e likidashonnan ku bo generá for di awor; esnan ku ya a wordu generá no ta kambia."
+  },
+  "punchType": {
+    "ENTRADA": "Entrada",
+    "ALMUERZO_INICIO": "Kuminsá almuerso",
+    "ALMUERZO_FIN": "Fin di almuerso",
+    "SALIDA": "Salida"
+  },
+  "timesheets": {
+    "title": "Oja di oranan",
+    "prevWeek": "Siman anterior",
+    "nextWeek": "Siman siguiente",
+    "thisWeek": "E siman aki",
+    "workerFilter": "Trahadó",
+    "allWorkers": "Tur trahadó",
+    "onlyOvertime": "Solamente ku ora ekstra",
+    "onlyOpen": "Ku marka habrí",
+    "worker": "Trahadó",
+    "total": "Total",
+    "extraShort": "+{{hours}} ekstra",
+    "open": "Habrí",
+    "edited": "Editá",
+    "empty": "No tin trahadó pa mustra ku e filtronan aki",
+    "export": "Eksportá informe"
+  },
+  "day": {
+    "title": "{{name}} — {{date}}",
+    "empty": "No tin marka e dia aki",
+    "edit": "Edita",
+    "timeLabel": "Ora",
+    "reasonLabel": "Motibo (obligatorio)",
+    "save": "Warda",
+    "saving": "Ta warda...",
+    "cancel": "Kanselá",
+    "close": "Sera",
+    "editedInfo": "Editá pa {{name}}: {{reason}}",
+    "originalTime": "Ora original: {{time}}",
+    "addTitle": "Agregá un marka ku a falta",
+    "typeLabel": "Tipo",
+    "add": "Agregá",
+    "adding": "Ta agregá..."
+  },
+  "advances": {
+    "title": "Adelanto",
+    "formTitle": "Pidi un adelanto",
+    "amountLabel": "Monto",
+    "noteLabel": "Motibo (opshonal)",
+    "submit": "Pidi adelanto",
+    "submitting": "Ta manda...",
+    "sent": "Solisitud mandá — e administradó lo revisá.",
+    "requestsTitle": "Mi solisitudnan",
+    "requestsEmpty": "Ainda bo no a pidi adelanto",
+    "adjustmentsTitle": "Adelanto i dedukshon ku ta wordu resta di bo pago",
+    "adjustmentsHint": "Esaki ta loke ta wordu resta di bo pago na fin di luna (adelanto, i deuda òf kompra ku e administradó a registrá).",
+    "adjustmentsEmpty": "Bo no tin adelanto ni dedukshon registrá",
+    "type": {
+      "ADELANTO": "Adelanto",
+      "DESCUENTO": "Dedukshon"
+    },
+    "status": {
+      "PENDIENTE": "Pendiente",
+      "APROBADA": "Aprobá",
+      "RECHAZADA": "Rechasá"
+    },
+    "resolutionNote": "Respuesta: {{note}}"
   }
 }

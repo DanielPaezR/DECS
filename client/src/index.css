@@ -3458,3 +3458,61 @@ a.card-title:hover {
   object-fit: cover;
   flex-shrink: 0;
 }
+
+/* Hoja de horas semanal (HoursTimesheetsPage) y su dialogo de dia. */
+.timesheet-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin-bottom: 16px;
+}
+
+.timesheet-table th,
+.timesheet-table td {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.timesheet-table th:first-child,
+.timesheet-table td:first-child {
+  text-align: left;
+}
+
+.timesheet-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  min-width: 64px;
+  padding: 6px 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.timesheet-cell:hover {
+  border-color: var(--accent);
+}
+
+.timesheet-cell--empty {
+  color: var(--text);
+  font-weight: 400;
+  border-style: dashed;
+}
+
+.timesheet-cell__extra {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gold-500);
+}
+
+.timesheet-dialog {
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+}

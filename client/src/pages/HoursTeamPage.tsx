@@ -35,7 +35,7 @@ function todayInputValue(): string {
 }
 
 function formatTime(iso: string | null): string {
-  return iso ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—";
+  return iso ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", timeZone: "America/Aruba" }) : "—";
 }
 
 function buildRow(bucket: UserDaySummary): TeamRow {

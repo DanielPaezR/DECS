@@ -33,9 +33,20 @@ export interface ProximityLogReference {
   distanceMeters: number;
 }
 
+/** Detalle de un dia dentro de un rango (hoja de horas): ver DaySummary en el servidor. */
+export interface DaySummary {
+  date: string;
+  totalMinutes: number;
+  normalMinutes: number;
+  overtimeMinutes: number;
+  hasOpenEntry: boolean;
+  entries: TimeEntry[];
+}
+
 export interface UserDaySummary {
   user: { id: string; name: string };
   entries: TimeEntry[];
+  byDay: DaySummary[];
   /** Neto: ya descuenta el tiempo de almuerzo de cada sesion. */
   totalMinutes: number;
   normalMinutes: number;

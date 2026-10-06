@@ -18,6 +18,7 @@ export interface PayrollPreview {
   overtimePay: number;
   totalAdvances: number;
   totalDeductions: number;
+  deductionBase: number;
   pensionDeduction: number;
   aovDeduction: number;
   azvDeduction: number;

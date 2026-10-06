@@ -47,7 +47,9 @@
     "team": "Team today",
     "payroll": "Payroll",
     "export": "Excel",
-    "deductions": "Deductions"
+    "deductions": "Deductions",
+    "timesheets": "Week",
+    "advances": "Advances"
   },
   "team": {
     "title": "Team today",
@@ -73,7 +75,11 @@
     "from": "From",
     "to": "To",
     "download": "Download Excel",
-    "downloading": "Generating..."
+    "downloading": "Generating...",
+    "workerLabel": "Worker",
+    "allWorkers": "All workers",
+    "downloadHours": "Download hours",
+    "downloadPay": "Download hours and pay"
   },
   "deductions": {
     "title": "Deductions",
@@ -85,5 +91,69 @@
     "saving": "Saving...",
     "saved": "Saved.",
     "note": "A rate change only applies to payroll runs you generate from now on; existing runs stay as they are."
+  },
+  "punchType": {
+    "ENTRADA": "Clock in",
+    "ALMUERZO_INICIO": "Lunch start",
+    "ALMUERZO_FIN": "Lunch end",
+    "SALIDA": "Clock out"
+  },
+  "timesheets": {
+    "title": "Timesheets",
+    "prevWeek": "Previous week",
+    "nextWeek": "Next week",
+    "thisWeek": "This week",
+    "workerFilter": "Worker",
+    "allWorkers": "All workers",
+    "onlyOvertime": "Overtime only",
+    "onlyOpen": "With open punch",
+    "worker": "Worker",
+    "total": "Total",
+    "extraShort": "+{{hours}} overtime",
+    "open": "Open",
+    "edited": "Edited",
+    "empty": "No workers to show with these filters",
+    "export": "Export report"
+  },
+  "day": {
+    "title": "{{name}} — {{date}}",
+    "empty": "No punches this day",
+    "edit": "Edit",
+    "timeLabel": "Time",
+    "reasonLabel": "Reason (required)",
+    "save": "Save",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "close": "Close",
+    "editedInfo": "Edited by {{name}}: {{reason}}",
+    "originalTime": "Original time: {{time}}",
+    "addTitle": "Add a missing punch",
+    "typeLabel": "Type",
+    "add": "Add",
+    "adding": "Adding..."
+  },
+  "advances": {
+    "title": "Advances",
+    "formTitle": "Request an advance",
+    "amountLabel": "Amount",
+    "noteLabel": "Reason (optional)",
+    "submit": "Request advance",
+    "submitting": "Sending...",
+    "sent": "Request sent — the administrator will review it.",
+    "requestsTitle": "My requests",
+    "requestsEmpty": "You haven't requested any advances yet",
+    "adjustmentsTitle": "Advances and deductions taken from your pay",
+    "adjustmentsHint": "This is what is subtracted from your pay at month end (advances, plus debts or purchases the administrator recorded).",
+    "adjustmentsEmpty": "You have no advances or deductions recorded",
+    "type": {
+      "ADELANTO": "Advance",
+      "DESCUENTO": "Deduction"
+    },
+    "status": {
+      "PENDIENTE": "Pending",
+      "APROBADA": "Approved",
+      "RECHAZADA": "Rejected"
+    },
+    "resolutionNote": "Reply: {{note}}"
   }
 }

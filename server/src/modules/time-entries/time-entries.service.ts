@@ -1,4 +1,4 @@
-import { Prisma, PunchType, Role } from "@prisma/client";
+import { Prisma, PunchType, Role, TimeEntrySource } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { PUNCH_PHOTOS_FOLDER, uploadImage } from "../../config/storage";
 import * as settingsService from "../settings/settings.service";
@@ -12,7 +12,13 @@ import {
   haversineDistanceMeters,
   parseMinutesSinceMidnight,
 } from "../../utils/geo";
-import type { AutoCheckInput, CreateTimeEntryInput, SummaryQuery, UpdateTimeEntryInput } from "./time-entries.validators";
+import type {
+  AutoCheckInput,
+  CreateManualTimeEntryInput,
+  CreateTimeEntryInput,
+  SummaryQuery,
+  UpdateTimeEntryInput,
+} from "./time-entries.validators";
 
 type AuthUser = { id: string; role: Role };
 type LastEntry = { type: PunchType } | null;
@@ -21,6 +27,11 @@ type LastEntry = { type: PunchType } | null;
 // no tiene authorize() a nivel de ruta, asi que el chequeo de rol tiene que
 // ser explicito aca para no dejar pasar por descarte a un rol nuevo.
 const MANAGERS: Role[] = [Role.ADMINISTRADOR, Role.GERENTE, Role.SUPERVISOR];
+
+// Todos los roles que pueden marcar horario (ver canPunchTimeClock en el
+// cliente, mismo criterio: todos menos Gerente). Compartido por el endpoint
+// /summary, la carga manual y el informe de horas.
+export const PUNCHING_ROLES: Role[] = [Role.ADMINISTRADOR, Role.SUPERVISOR, Role.TRABAJADOR_CAMPO, Role.MERCADERISTA];
 
 const timeEntryInclude = {
   user: { select: { id: true, name: true } },
@@ -275,9 +286,23 @@ export interface ProximityLogReference {
   distanceMeters: number;
 }
 
+/** Detalle de un dia calendario de Aruba dentro de un rango (hoja de horas). */
+export interface DaySummary {
+  date: string;
+  totalMinutes: number;
+  normalMinutes: number;
+  overtimeMinutes: number;
+  // Hay una sesion de ese dia todavia sin SALIDA (no suma a totalMinutes).
+  hasOpenEntry: boolean;
+  // Marcaciones de ese dia (una sesion que cruza medianoche va entera al dia
+  // en que empezo, igual que las horas).
+  entries: TimeEntryWithRelations[];
+}
+
 export interface UserDaySummary {
   user: { id: string; name: string };
   entries: TimeEntryWithRelations[];
+  byDay: DaySummary[];
   // Neto: (SALIDA - ENTRADA) menos el tiempo de almuerzo de cada sesion, no
   // el bruto — el almuerzo nunca cuenta como trabajado.
   totalMinutes: number;
@@ -471,6 +496,21 @@ export function classifyDayMinutes(
  * no tienen una marcacion real cerca en el tiempo — referencia para el
  * manager cuando revisa las horas y el trabajador olvido marcar.
  */
+/** Agrupa marcaciones (ordenadas por hora) por el dia de Aruba en que abrio su sesion. */
+function groupEntriesBySessionDay(entries: TimeEntryWithRelations[]): Map<string, TimeEntryWithRelations[]> {
+  const byDay = new Map<string, TimeEntryWithRelations[]>();
+  let currentDay: string | null = null;
+  for (const entry of entries) {
+    if (entry.type === PunchType.ENTRADA || currentDay === null) {
+      currentDay = arubaDateKey(entry.timestamp);
+    }
+    const list = byDay.get(currentDay) ?? [];
+    list.push(entry);
+    byDay.set(currentDay, list);
+  }
+  return byDay;
+}
+
 export async function getSummary(
   filters: SummaryQuery & { roles?: Role[] },
 ): Promise<UserDaySummary[]> {
@@ -518,6 +558,7 @@ export async function getSummary(
       bucket = {
         user,
         entries: [],
+        byDay: [],
         totalMinutes: 0,
         normalMinutes: 0,
         overtimeMinutes: 0,
@@ -576,6 +617,28 @@ export async function getSummary(
       normalMinutes += classified.normalMinutes;
       overtimeMinutes += classified.overtimeMinutes;
     }
+
+    // Mismo calculo pero conservado dia por dia (hoja de horas): incluye
+    // tambien los dias con marcaciones que todavia no suman (sesion abierta).
+    bucket.byDay = Array.from(groupEntriesBySessionDay(bucket.entries))
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([date, dayEntries]) => {
+        const totalMinutes = netMinutesByDay.get(date) ?? 0;
+        const classified = classifyDayMinutes(
+          totalMinutes,
+          workedIntervalsByDay.get(date) ?? [],
+          schedule,
+          settings.standardDailyMinutes,
+        );
+        return {
+          date,
+          totalMinutes,
+          normalMinutes: classified.normalMinutes,
+          overtimeMinutes: classified.overtimeMinutes,
+          hasOpenEntry: walkClosedSessions(dayEntries).openEntradaAt !== null,
+          entries: dayEntries,
+        };
+      });
     bucket.normalMinutes = normalMinutes;
     bucket.overtimeMinutes = overtimeMinutes;
 
@@ -595,6 +658,66 @@ export async function getSummary(
   }
 
   return Array.from(byUser.values());
+}
+
+/**
+ * Marcacion cargada por Administrador/Gerente a nombre de un trabajador (la
+ * que falto). Debe encajar en la secuencia ENTRADA/ALMUERZO/SALIDA de ese dia
+ * -- mismas reglas que el marcado normal, aplicadas sobre el dia completo
+ * (la hora puede ser anterior a otras marcaciones ya cargadas). Queda
+ * identificable: editedBy + motivo, sin originalTimestamp (no hubo una hora
+ * "real" previa que corregir).
+ */
+export async function createManualTimeEntry(editor: AuthUser, input: CreateManualTimeEntryInput) {
+  const target = await prisma.user.findUnique({ where: { id: input.userId }, select: { id: true, role: true } });
+  if (!target) {
+    throw ApiError.notFound(ErrorCode.USER_NOT_FOUND, "Usuario no encontrado");
+  }
+  if (!PUNCHING_ROLES.includes(target.role)) {
+    throw ApiError.badRequest(ErrorCode.USER_CANNOT_PUNCH_TIME, "Este usuario no marca horario");
+  }
+
+  const { start, end } = arubaDayRangeUtc(arubaDateKey(input.timestamp));
+  const [dayEntries, previous] = await Promise.all([
+    prisma.timeEntry.findMany({
+      where: { userId: input.userId, timestamp: { gte: start, lt: end } },
+      select: { type: true, timestamp: true },
+    }),
+    prisma.timeEntry.findFirst({
+      where: { userId: input.userId, timestamp: { lt: start } },
+      orderBy: { timestamp: "desc" },
+      select: { type: true },
+    }),
+  ]);
+
+  // Una sesion abierta desde el dia anterior (ENTRADA nocturna) sigue vigente
+  // al empezar este dia.
+  let last: LastEntry = previous && previous.type !== PunchType.SALIDA ? { type: previous.type } : null;
+  const replay = [...dayEntries, { type: input.type, timestamp: input.timestamp }].sort(
+    (a, b) => a.timestamp.getTime() - b.timestamp.getTime(),
+  );
+  for (const entry of replay) {
+    if (!isValidPunchSequence(last, entry.type)) {
+      throw ApiError.conflict(
+        ErrorCode.MANUAL_PUNCH_INVALID_SEQUENCE,
+        "Esta marcación no encaja en la secuencia de ese día (entrada, almuerzo, salida)",
+      );
+    }
+    last = { type: entry.type };
+  }
+
+  return prisma.timeEntry.create({
+    data: {
+      userId: input.userId,
+      type: input.type,
+      timestamp: input.timestamp,
+      source: TimeEntrySource.MANUAL,
+      editedById: editor.id,
+      editedAt: new Date(),
+      editReason: input.reason,
+    },
+    include: timeEntryInclude,
+  });
 }
 
 export async function updateTimeEntry(editor: AuthUser, timeEntryId: string, input: UpdateTimeEntryInput) {

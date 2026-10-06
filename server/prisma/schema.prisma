@@ -42,6 +42,12 @@ enum MaterialRequestStatus {
   ENTREGADA
 }
 
+enum AdvanceRequestStatus {
+  PENDIENTE
+  APROBADA
+  RECHAZADA
+}
+
 enum MaterialTransferStatus {
   PENDIENTE
   APROBADA
@@ -286,6 +292,13 @@ model User {
   scheduledStartTime String?
   scheduledEndTime   String?
 
+  // Deducciones de Pension/AOV/AZV (ver CompanySettings): no aplican a todos
+  // (solo a quienes estan legalmente establecidos en Aruba) y, por defecto, se
+  // calculan SOLO sobre las horas normales -- para algunos (ej. quien cobra
+  // completo) se incluyen tambien las horas extra en la base.
+  applyInsuranceDeductions  Boolean @default(true)
+  deductionsIncludeOvertime Boolean @default(false)
+
   // Foto de perfil, editable por el propio usuario desde /profile. Nullable:
   // la mayoria de usuarios sembrados/creados no la van a tener de entrada.
   photoUrl      String?
@@ -334,6 +347,8 @@ model User {
   toolTransferRequestsFrom   ToolTransferRequest[]    @relation("ToolTransferRequestFromUser")
   materialTransfersRequested MaterialTransfer[]       @relation("MaterialTransferRequestedBy")
   materialTransfersResolved  MaterialTransfer[]       @relation("MaterialTransferResolvedBy")
+  advanceRequests            AdvanceRequest[]         @relation("AdvanceRequestFor")
+  resolvedAdvanceRequests    AdvanceRequest[]         @relation("AdvanceRequestResolvedBy")
   toolTransferRequestsTo     ToolTransferRequest[]    @relation("ToolTransferRequestToUser")
   agendaEvents               AgendaEvent[]            @relation("AgendaEventCreatedBy")
   agendaEventParticipations  AgendaEventParticipant[] @relation("AgendaEventParticipantUser")
@@ -613,9 +628,11 @@ model SalaryRaise {
 // diferencia de SalaryRaise: es puro registro para que la liquidacion lo
 // sume/reste sobre el sueldo del periodo correspondiente.
 model SalaryAdjustment {
-  id     String @id @default(cuid())
-  userId String
-  user   User   @relation("SalaryAdjustmentForUser", fields: [userId], references: [id], onDelete: Cascade)
+  id             String          @id @default(cuid())
+  // Solicitud de adelanto del trabajador que origino este registro (si la hubo).
+  advanceRequest AdvanceRequest?
+  userId         String
+  user           User            @relation("SalaryAdjustmentForUser", fields: [userId], references: [id], onDelete: Cascade)
 
   type   SalaryAdjustmentType
   amount Decimal              @db.Decimal(10, 2)
@@ -1111,6 +1128,35 @@ model VehicleMaterialStock {
 
   @@unique([vehicleId, itemId])
   @@map("vehicle_material_stocks")
+}
+
+// El trabajador pide un adelanto de sueldo desde la app; al aprobarse se crea
+// el SalaryAdjustment ADELANTO correspondiente, asi que la liquidacion y el
+// Excel de fin de mes lo reflejan sin pasos extra.
+model AdvanceRequest {
+  id String @id @default(cuid())
+
+  userId String
+  user   User   @relation("AdvanceRequestFor", fields: [userId], references: [id], onDelete: Cascade)
+
+  amount Decimal @db.Decimal(10, 2)
+  note   String?
+
+  status AdvanceRequestStatus @default(PENDIENTE)
+
+  requestedAt DateTime @default(now())
+
+  resolvedById   String?
+  resolvedBy     User?     @relation("AdvanceRequestResolvedBy", fields: [resolvedById], references: [id])
+  resolvedAt     DateTime?
+  resolutionNote String?
+
+  salaryAdjustmentId String?           @unique
+  salaryAdjustment   SalaryAdjustment? @relation(fields: [salaryAdjustmentId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([status])
+  @@map("advance_requests")
 }
 
 // Envio de materiales desde una Ban hacia otra Ban (tecnico a tecnico) o de

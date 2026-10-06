@@ -240,7 +240,12 @@
       "MATERIAL_TRANSFER_NOT_FOUND": "No se encontró el envío de materiales",
       "MATERIAL_TRANSFER_ALREADY_RESOLVED": "Este envío ya fue resuelto",
       "MATERIAL_TRANSFER_NOT_YOURS_TO_RESOLVE": "Solo quien recibe los materiales puede aceptar o rechazar este envío",
-      "MATERIAL_TRANSFER_SAME_VEHICLE": "El destino no puede ser la misma Ban de origen"
+      "MATERIAL_TRANSFER_SAME_VEHICLE": "El destino no puede ser la misma Ban de origen",
+      "USER_CANNOT_PUNCH_TIME": "Este usuario no marca horario",
+      "MANUAL_PUNCH_INVALID_SEQUENCE": "Esta marcación no encaja en la secuencia de ese día (entrada, almuerzo, salida)",
+      "ADVANCE_REQUEST_NOT_FOUND": "No se encontró la solicitud de adelanto",
+      "ADVANCE_REQUEST_ALREADY_PENDING": "Ya tienes una solicitud de adelanto pendiente",
+      "ADVANCE_REQUEST_ALREADY_RESOLVED": "Esta solicitud ya fue resuelta"
     }
   }
 }

@@ -47,7 +47,9 @@
     "team": "Equipo hoy",
     "payroll": "Nómina",
     "export": "Excel",
-    "deductions": "Deducciones"
+    "deductions": "Deducciones",
+    "timesheets": "Semana",
+    "advances": "Adelantos"
   },
   "team": {
     "title": "Equipo hoy",
@@ -73,7 +75,11 @@
     "from": "Desde",
     "to": "Hasta",
     "download": "Descargar Excel",
-    "downloading": "Generando..."
+    "downloading": "Generando...",
+    "workerLabel": "Trabajador",
+    "allWorkers": "Todos los trabajadores",
+    "downloadHours": "Descargar horas",
+    "downloadPay": "Descargar horas y pago"
   },
   "deductions": {
     "title": "Deducciones",
@@ -85,5 +91,69 @@
     "saving": "Guardando...",
     "saved": "Guardado.",
     "note": "Un cambio de porcentajes solo aplica a las liquidaciones que generes desde ahora; las ya generadas no cambian."
+  },
+  "punchType": {
+    "ENTRADA": "Entrada",
+    "ALMUERZO_INICIO": "Inicio de almuerzo",
+    "ALMUERZO_FIN": "Fin de almuerzo",
+    "SALIDA": "Salida"
+  },
+  "timesheets": {
+    "title": "Hojas de horas",
+    "prevWeek": "Semana anterior",
+    "nextWeek": "Semana siguiente",
+    "thisWeek": "Esta semana",
+    "workerFilter": "Trabajador",
+    "allWorkers": "Todos los trabajadores",
+    "onlyOvertime": "Solo con horas extra",
+    "onlyOpen": "Con marcación abierta",
+    "worker": "Trabajador",
+    "total": "Total",
+    "extraShort": "+{{hours}} extra",
+    "open": "Abierta",
+    "edited": "Editada",
+    "empty": "No hay trabajadores para mostrar con estos filtros",
+    "export": "Exportar informe"
+  },
+  "day": {
+    "title": "{{name}} — {{date}}",
+    "empty": "No hay marcaciones este día",
+    "edit": "Editar",
+    "timeLabel": "Hora",
+    "reasonLabel": "Motivo (obligatorio)",
+    "save": "Guardar",
+    "saving": "Guardando...",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "editedInfo": "Editada por {{name}}: {{reason}}",
+    "originalTime": "Hora original: {{time}}",
+    "addTitle": "Agregar una marcación que faltó",
+    "typeLabel": "Tipo",
+    "add": "Agregar",
+    "adding": "Agregando..."
+  },
+  "advances": {
+    "title": "Adelantos",
+    "formTitle": "Pedir un adelanto",
+    "amountLabel": "Monto",
+    "noteLabel": "Motivo (opcional)",
+    "submit": "Pedir adelanto",
+    "submitting": "Enviando...",
+    "sent": "Solicitud enviada — la va a revisar el administrador.",
+    "requestsTitle": "Mis solicitudes",
+    "requestsEmpty": "Todavía no has pedido adelantos",
+    "adjustmentsTitle": "Adelantos y descuentos que se te restan",
+    "adjustmentsHint": "Esto es lo que se resta de tu pago al cierre del mes (adelantos, y deudas o compras que cargó el administrador).",
+    "adjustmentsEmpty": "No tienes adelantos ni descuentos registrados",
+    "type": {
+      "ADELANTO": "Adelanto",
+      "DESCUENTO": "Descuento"
+    },
+    "status": {
+      "PENDIENTE": "Pendiente",
+      "APROBADA": "Aprobada",
+      "RECHAZADA": "Rechazada"
+    },
+    "resolutionNote": "Respuesta: {{note}}"
   }
 }

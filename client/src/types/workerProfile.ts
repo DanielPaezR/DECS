@@ -20,6 +20,9 @@ export interface WorkerProfileUser {
   workScheduleNote: string | null;
   scheduledStartTime: string | null;
   scheduledEndTime: string | null;
+  // Solo las ve Administrador/Gerente (ver ADMIN_PROFILE_FIELDS en el servidor).
+  applyInsuranceDeductions?: boolean;
+  deductionsIncludeOvertime?: boolean;
   hourlyRate?: string | null;
   overtimeHourlyRate?: string | null;
 }

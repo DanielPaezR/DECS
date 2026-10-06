@@ -1,9 +1,9 @@
-import { Clock, FileSpreadsheet, Percent, Users, Wallet } from "lucide-react";
+import { CalendarDays, Clock, FileSpreadsheet, HandCoins, Percent, Users, Wallet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { canPunchTimeClock, isManagerRole, isTopManagerRole } from "../types/auth";
 import type { UserRole } from "../types/auth";
 
-export type HoursTabKey = "myHours" | "team" | "payroll" | "export" | "deductions";
+export type HoursTabKey = "myHours" | "team" | "timesheets" | "advances" | "payroll" | "export" | "deductions";
 
 export interface HoursTab {
   key: HoursTabKey;
@@ -21,8 +21,17 @@ export function getHoursTabs(role: UserRole, hasUsersFeature: boolean): HoursTab
   if (canPunchTimeClock(role)) {
     tabs.push({ key: "myHours", to: "/my-hours", icon: Clock });
   }
+  // Quienes cobran por horas pueden ver sus adelantos/descuentos y pedir un adelanto
+  // (ver advances.routes.ts en el servidor).
+  if (role === "TRABAJADOR_CAMPO" || role === "MERCADERISTA" || role === "SUPERVISOR") {
+    tabs.push({ key: "advances", to: "/hours/advances", icon: HandCoins });
+  }
   if (isManagerRole(role)) {
     tabs.push({ key: "team", to: "/hours/team", icon: Users });
+  }
+  // Hoja semanal (ver/editar marcaciones de cada trabajador): solo Administrador/Gerente.
+  if (isTopManagerRole(role)) {
+    tabs.push({ key: "timesheets", to: "/hours/timesheets", icon: CalendarDays });
   }
   if (isTopManagerRole(role) && hasUsersFeature) {
     tabs.push(

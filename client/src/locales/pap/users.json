@@ -66,7 +66,14 @@
     "documentsEmpty": "Ainda no tin dokumento",
     "documentUploadedBy": "Subí pa {{name}}",
     "documentDeleteTitle": "Elimina dokumento",
-    "documentDeleteMessage": "Bo ta sigur bo ke elimina \"{{label}}\"? E akshon aki no por wordu revertí."
+    "documentDeleteMessage": "Bo ta sigur bo ke elimina \"{{label}}\"? E akshon aki no por wordu revertí.",
+    "applyInsuranceDeductionsLabel": "Deduktá Penshon, AOV i AZV di e trahadó aki",
+    "deductionsIncludeOvertimeLabel": "Inkluí oranan ekstra den e base di dedukshon",
+    "deductionsHint": "Pa default e dedukshonnan ta wordu kalkulá so riba oranan normal. Desaktivá nan pa esun ku no ta establesé legalmente na Aruba.",
+    "deductionsLabel": "Dedukshon di seguro",
+    "deductionsNone": "No ta deduktá",
+    "deductionsWithOvertime": "Riba oranan normal i ekstra",
+    "deductionsNormalOnly": "Riba oranan normal so"
   },
   "salary": {
     "rateSectionTitle": "Tarifa pa ora",

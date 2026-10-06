@@ -20,7 +20,8 @@
     "netPay": "Net pay",
     "pension": "Pension",
     "aov": "AOV",
-    "azv": "AZV"
+    "azv": "AZV",
+    "deductionBase": "Deduction base"
   },
   "listTitle": "Generated payroll runs",
   "filterWorkerLabel": "Worker",
@@ -35,5 +36,13 @@
   "status": {
     "BORRADOR": "Draft",
     "PAGADA": "Paid"
+  },
+  "advanceQueue": {
+    "title": "Advance requests",
+    "empty": "No pending requests",
+    "approve": "Approve",
+    "reject": "Reject",
+    "requestedAt": "Requested on {{date}}",
+    "approveHint": "Approving records it as a salary advance and subtracts it in payroll."
   }
 }

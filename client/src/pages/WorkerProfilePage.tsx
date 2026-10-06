@@ -29,6 +29,8 @@ interface EditFormState {
   workScheduleNote: string;
   scheduledStartTime: string;
   scheduledEndTime: string;
+  applyInsuranceDeductions: boolean;
+  deductionsIncludeOvertime: boolean;
 }
 
 function toDateInputValue(iso: string | null): string {
@@ -49,6 +51,8 @@ function profileToFormState(profile: WorkerProfile): EditFormState {
     workScheduleNote: profile.user.workScheduleNote ?? "",
     scheduledStartTime: profile.user.scheduledStartTime ?? "",
     scheduledEndTime: profile.user.scheduledEndTime ?? "",
+    applyInsuranceDeductions: profile.user.applyInsuranceDeductions ?? true,
+    deductionsIncludeOvertime: profile.user.deductionsIncludeOvertime ?? false,
   };
 }
 
@@ -199,6 +203,8 @@ export function WorkerProfilePage() {
         workScheduleNote: editForm.workScheduleNote || null,
         scheduledStartTime: editForm.scheduledStartTime || null,
         scheduledEndTime: editForm.scheduledEndTime || null,
+        applyInsuranceDeductions: editForm.applyInsuranceDeductions,
+        deductionsIncludeOvertime: editForm.deductionsIncludeOvertime,
       });
       setIsEditOpen(false);
       await loadProfile(userId);
@@ -646,6 +652,24 @@ export function WorkerProfilePage() {
                 />
               </label>
               <p className="form-hint">{t("profile.scheduledTimeHint", { ns: "users" })}</p>
+              <label className="feature-toggle">
+                <input
+                  type="checkbox"
+                  checked={editForm.applyInsuranceDeductions}
+                  onChange={(event) => setEditForm({ ...editForm, applyInsuranceDeductions: event.target.checked })}
+                />
+                {t("profile.applyInsuranceDeductionsLabel", { ns: "users" })}
+              </label>
+              <label className="feature-toggle">
+                <input
+                  type="checkbox"
+                  checked={editForm.deductionsIncludeOvertime}
+                  disabled={!editForm.applyInsuranceDeductions}
+                  onChange={(event) => setEditForm({ ...editForm, deductionsIncludeOvertime: event.target.checked })}
+                />
+                {t("profile.deductionsIncludeOvertimeLabel", { ns: "users" })}
+              </label>
+              <p className="form-hint">{t("profile.deductionsHint", { ns: "users" })}</p>
               {editError && (
                 <p className="form-error" role="alert">
                   {editError}
@@ -718,6 +742,18 @@ export function WorkerProfilePage() {
                     : t("profile.notSpecified", { ns: "users" })}
                 </dd>
               </div>
+              {profile.user.applyInsuranceDeductions !== undefined && (
+                <div>
+                  <dt>{t("profile.deductionsLabel", { ns: "users" })}</dt>
+                  <dd>
+                    {!profile.user.applyInsuranceDeductions
+                      ? t("profile.deductionsNone", { ns: "users" })
+                      : profile.user.deductionsIncludeOvertime
+                        ? t("profile.deductionsWithOvertime", { ns: "users" })
+                        : t("profile.deductionsNormalOnly", { ns: "users" })}
+                  </dd>
+                </div>
+              )}
             </dl>
           </section>
 

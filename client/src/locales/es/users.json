@@ -66,7 +66,14 @@
     "documentsEmpty": "Todavía no hay documentos",
     "documentUploadedBy": "Subido por {{name}}",
     "documentDeleteTitle": "Eliminar documento",
-    "documentDeleteMessage": "¿Seguro que quieres eliminar \"{{label}}\"? Esta acción no se puede deshacer."
+    "documentDeleteMessage": "¿Seguro que quieres eliminar \"{{label}}\"? Esta acción no se puede deshacer.",
+    "applyInsuranceDeductionsLabel": "Descontar Pensión, AOV y AZV a este trabajador",
+    "deductionsIncludeOvertimeLabel": "Incluir las horas extra en la base de las deducciones",
+    "deductionsHint": "Por defecto las deducciones se calculan solo sobre las horas normales. Desactívalas para quien no esté legalmente establecido en Aruba.",
+    "deductionsLabel": "Deducciones de seguros",
+    "deductionsNone": "No se le descuentan",
+    "deductionsWithOvertime": "Sobre horas normales y extra",
+    "deductionsNormalOnly": "Solo sobre horas normales"
   },
   "salary": {
     "rateSectionTitle": "Tarifa por hora",

@@ -1,5 +1,5 @@
 import { renderReportXlsx, type ReportDocument } from "../reports/reportDocument";
-import { getPayrollExportRows } from "./payroll.service";
+import { getAdjustmentExportRows, getPayrollExportRows } from "./payroll.service";
 import type { ExportPayrollQuery } from "./payroll.validators";
 
 // Plano a proposito (numeros con punto decimal, sin simbolo de moneda): el
@@ -14,7 +14,7 @@ function hours(minutes: number): string {
 }
 
 export async function generatePayrollExport(query: ExportPayrollQuery) {
-  const rows = await getPayrollExportRows(query);
+  const [rows, adjustmentRows] = await Promise.all([getPayrollExportRows(query), getAdjustmentExportRows(query)]);
 
   const doc: ReportDocument = {
     title: `Horas y pago ${query.from} al ${query.to}`,
@@ -35,6 +35,7 @@ export async function generatePayrollExport(query: ExportPayrollQuery) {
           "Pago normal",
           "Pago extra",
           "Bruto",
+          "Base deducciones",
           "Pensión",
           "AOV",
           "AZV",
@@ -50,6 +51,7 @@ export async function generatePayrollExport(query: ExportPayrollQuery) {
           money(row.normalPay),
           money(row.overtimePay),
           money(row.normalPay + row.overtimePay),
+          money(row.deductionBase),
           money(row.pensionDeduction),
           money(row.aovDeduction),
           money(row.azvDeduction),
@@ -59,12 +61,23 @@ export async function generatePayrollExport(query: ExportPayrollQuery) {
           row.rateMissing ? "Sin tarifa configurada" : "",
         ]),
       },
+      {
+        title: "Adelantos y descuentos",
+        columns: ["Trabajador", "Fecha", "Tipo", "Motivo", "Monto"],
+        rows: adjustmentRows.map((row) => [
+          row.userName,
+          row.date,
+          row.type === "ADELANTO" ? "Adelanto" : "Descuento",
+          row.reason,
+          money(row.amount),
+        ]),
+      },
     ],
   };
 
   return {
     buffer: await renderReportXlsx(doc),
-    filename: `horas-y-pago-${query.from}-al-${query.to}.xlsx`,
+    filename: `horas-y-pago-${query.from}-al-${query.to}${query.userId ? "-trabajador" : ""}.xlsx`,
     contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   };
 }

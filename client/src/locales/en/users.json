@@ -66,7 +66,14 @@
     "documentsEmpty": "No documents yet",
     "documentUploadedBy": "Uploaded by {{name}}",
     "documentDeleteTitle": "Delete document",
-    "documentDeleteMessage": "Are you sure you want to delete \"{{label}}\"? This action cannot be undone."
+    "documentDeleteMessage": "Are you sure you want to delete \"{{label}}\"? This action cannot be undone.",
+    "applyInsuranceDeductionsLabel": "Deduct Pension, AOV and AZV from this worker",
+    "deductionsIncludeOvertimeLabel": "Include overtime hours in the deduction base",
+    "deductionsHint": "By default deductions are calculated on regular hours only. Turn them off for anyone not legally established in Aruba.",
+    "deductionsLabel": "Insurance deductions",
+    "deductionsNone": "Not deducted",
+    "deductionsWithOvertime": "On regular and overtime hours",
+    "deductionsNormalOnly": "On regular hours only"
   },
   "salary": {
     "rateSectionTitle": "Hourly rate",

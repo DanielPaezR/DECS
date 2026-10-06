@@ -56,6 +56,26 @@ export const updateTimeEntrySchema = z.object({
   editReason: z.string().min(1).optional(),
 });
 
+// Marcacion cargada por Administrador/Gerente a nombre de un trabajador (se
+// le olvido marcar, se quedo sin bateria...): el motivo es obligatorio.
+export const createManualTimeEntrySchema = z.object({
+  userId: z.string().min(1),
+  type: z.nativeEnum(PunchType),
+  timestamp: z.coerce.date(),
+  reason: z.string().trim().min(1),
+});
+
+const dateKeySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Formato de fecha invalido, usa YYYY-MM-DD");
+
+export const exportHoursQuerySchema = z
+  .object({ from: dateKeySchema, to: dateKeySchema, userId: z.string().min(1).optional() })
+  .refine((data) => data.to >= data.from, {
+    message: "El periodo no puede terminar antes de que empiece",
+    path: ["to"],
+  });
+
+export type CreateManualTimeEntryInput = z.infer<typeof createManualTimeEntrySchema>;
+export type ExportHoursQuery = z.infer<typeof exportHoursQuerySchema>;
 export type CreateTimeEntryInput = z.infer<typeof createTimeEntrySchema>;
 export type AutoCheckInput = z.infer<typeof autoCheckSchema>;
 export type SummaryQuery = z.infer<typeof summaryQuerySchema>;

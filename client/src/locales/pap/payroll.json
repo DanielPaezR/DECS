@@ -20,7 +20,8 @@
     "netPay": "Neto pa paga",
     "pension": "Penshon",
     "aov": "AOV",
-    "azv": "AZV"
+    "azv": "AZV",
+    "deductionBase": "Base di dedukshon"
   },
   "listTitle": "Likidashon generá",
   "filterWorkerLabel": "Trahadó",
@@ -35,5 +36,13 @@
   "status": {
     "BORRADOR": "Buradó",
     "PAGADA": "Pagá"
+  },
+  "advanceQueue": {
+    "title": "Solisitud di adelanto",
+    "empty": "No tin solisitud pendiente",
+    "approve": "Aprobá",
+    "reject": "Rechasá",
+    "requestedAt": "Pidí dia {{date}}",
+    "approveHint": "Ora bo aprobá, e ta wordu registrá komo adelanto di sueldo i ta wordu resta den e likidashon."
   }
 }

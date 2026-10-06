@@ -56,6 +56,9 @@ export const updateUserSchema = z.object({
   workScheduleNote: z.string().nullable().optional(),
   scheduledStartTime: scheduledTimeSchema.nullable().optional(),
   scheduledEndTime: scheduledTimeSchema.nullable().optional(),
+  // Deducciones de Pension/AOV/AZV: si aplican a este trabajador y si la base incluye horas extra.
+  applyInsuranceDeductions: z.boolean().optional(),
+  deductionsIncludeOvertime: z.boolean().optional(),
 });
 
 // Autoservicio (cualquier usuario autenticado): los unicos campos que el

@@ -144,6 +144,8 @@ const ADMIN_PROFILE_FIELDS = {
   workScheduleNote: true,
   scheduledStartTime: true,
   scheduledEndTime: true,
+  applyInsuranceDeductions: true,
+  deductionsIncludeOvertime: true,
 } as const;
 
 const SUPERVISOR_PROFILE_FIELDS = {
@@ -371,6 +373,8 @@ export async function updateUser(actor: AuthUser, userId: string, input: UpdateU
       ...(input.workScheduleNote !== undefined ? { workScheduleNote: input.workScheduleNote } : {}),
       ...(input.scheduledStartTime !== undefined ? { scheduledStartTime: input.scheduledStartTime } : {}),
       ...(input.scheduledEndTime !== undefined ? { scheduledEndTime: input.scheduledEndTime } : {}),
+      ...(input.applyInsuranceDeductions !== undefined ? { applyInsuranceDeductions: input.applyInsuranceDeductions } : {}),
+      ...(input.deductionsIncludeOvertime !== undefined ? { deductionsIncludeOvertime: input.deductionsIncludeOvertime } : {}),
     },
     select: ADMIN_PROFILE_FIELDS,
   });

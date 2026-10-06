@@ -240,7 +240,12 @@
       "MATERIAL_TRANSFER_NOT_FOUND": "Material transfer not found",
       "MATERIAL_TRANSFER_ALREADY_RESOLVED": "This transfer has already been resolved",
       "MATERIAL_TRANSFER_NOT_YOURS_TO_RESOLVE": "Only the person receiving the materials can accept or reject this transfer",
-      "MATERIAL_TRANSFER_SAME_VEHICLE": "The destination cannot be the same van"
+      "MATERIAL_TRANSFER_SAME_VEHICLE": "The destination cannot be the same van",
+      "USER_CANNOT_PUNCH_TIME": "This user does not clock in",
+      "MANUAL_PUNCH_INVALID_SEQUENCE": "This punch does not fit the sequence of that day (clock in, lunch, clock out)",
+      "ADVANCE_REQUEST_NOT_FOUND": "Advance request not found",
+      "ADVANCE_REQUEST_ALREADY_PENDING": "You already have a pending advance request",
+      "ADVANCE_REQUEST_ALREADY_RESOLVED": "This request has already been resolved"
     }
   }
 }

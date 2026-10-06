@@ -240,7 +240,12 @@
       "MATERIAL_TRANSFER_NOT_FOUND": "No a haña e envío di material",
       "MATERIAL_TRANSFER_ALREADY_RESOLVED": "E envío aki ya a wordu resolvé",
       "MATERIAL_TRANSFER_NOT_YOURS_TO_RESOLVE": "Solamente esun ku ta risibí e material por aseptá òf rechasá e envío aki",
-      "MATERIAL_TRANSFER_SAME_VEHICLE": "E destino no por ta e mesun Ban di orígen"
+      "MATERIAL_TRANSFER_SAME_VEHICLE": "E destino no por ta e mesun Ban di orígen",
+      "USER_CANNOT_PUNCH_TIME": "E usuario aki no ta marka ora",
+      "MANUAL_PUNCH_INVALID_SEQUENCE": "E marka aki no ta kuadra ku e sekuensia di e dia (entrada, almuerso, salida)",
+      "ADVANCE_REQUEST_NOT_FOUND": "No a haña e solisitud di adelanto",
+      "ADVANCE_REQUEST_ALREADY_PENDING": "Bo ya tin un solisitud di adelanto pendiente",
+      "ADVANCE_REQUEST_ALREADY_RESOLVED": "E solisitud aki ya a wordu resolvé"
     }
   }
 }

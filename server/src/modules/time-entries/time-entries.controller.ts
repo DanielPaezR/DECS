@@ -2,10 +2,13 @@ import type { Request, Response } from "express";
 import { Role } from "@prisma/client";
 import { asyncHandler } from "../../utils/asyncHandler";
 import { arubaStartOfMonthUtc, arubaStartOfWeekUtc } from "../../utils/geo";
+import { generateHoursExport } from "./time-entries.export";
 import * as timeEntriesService from "./time-entries.service";
 import {
   autoCheckSchema,
+  createManualTimeEntrySchema,
   createTimeEntrySchema,
+  exportHoursQuerySchema,
   listMyTimeEntriesQuerySchema,
   listTimeEntriesQuerySchema,
   summaryMineQuerySchema,
@@ -41,7 +44,7 @@ export const list = asyncHandler(async (req: Request, res: Response) => {
 // cliente, mismo criterio: todos menos Gerente) -- "Mapa del equipo" (el
 // unico consumidor de este endpoint) necesita ver a todos, no solo a
 // Trabajador de Campo como el default de getSummary.
-const PUNCHING_ROLES: Role[] = [Role.ADMINISTRADOR, Role.SUPERVISOR, Role.TRABAJADOR_CAMPO, Role.MERCADERISTA];
+const PUNCHING_ROLES = timeEntriesService.PUNCHING_ROLES;
 
 export const summary = asyncHandler(async (req: Request, res: Response) => {
   const filters = summaryQuerySchema.parse(req.query);
@@ -72,4 +75,18 @@ export const update = asyncHandler(async (req: Request, res: Response) => {
   const input = updateTimeEntrySchema.parse(req.body);
   const timeEntry = await timeEntriesService.updateTimeEntry(req.user!, req.params.timeEntryId, input);
   res.json({ timeEntry });
+});
+
+export const createManual = asyncHandler(async (req: Request, res: Response) => {
+  const input = createManualTimeEntrySchema.parse(req.body);
+  const timeEntry = await timeEntriesService.createManualTimeEntry(req.user!, input);
+  res.status(201).json({ timeEntry });
+});
+
+export const exportHours = asyncHandler(async (req: Request, res: Response) => {
+  const query = exportHoursQuerySchema.parse(req.query);
+  const file = await generateHoursExport(query);
+  res.setHeader("Content-Type", file.contentType);
+  res.setHeader("Content-Disposition", `attachment; filename="${file.filename}"`);
+  res.send(file.buffer);
 });

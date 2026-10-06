@@ -5,6 +5,7 @@ import { Navigate } from "react-router-dom";
 import { Wallet } from "lucide-react";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
+import { AdvanceRequestsQueue } from "../components/AdvanceRequestsQueue";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { PageHeader } from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
@@ -202,6 +203,8 @@ export function PayrollPage() {
         </p>
       )}
 
+      <AdvanceRequestsQueue />
+
       <section>
         <h2 className="section-label">{t("generateSection")}</h2>
         <form className="inline-form" onSubmit={(event) => void handlePreview(event)}>
@@ -277,6 +280,10 @@ export function PayrollPage() {
             <div>
               <dt>{t("breakdown.deductions")}</dt>
               <dd>-{formatCurrency(preview.totalDeductions)}</dd>
+            </div>
+            <div>
+              <dt>{t("breakdown.deductionBase")}</dt>
+              <dd>{formatCurrency(preview.deductionBase)}</dd>
             </div>
             <div>
               <dt>{t("breakdown.pension")}</dt>

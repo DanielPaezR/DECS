@@ -2,7 +2,7 @@ import { PayrollStatus, Role, SalaryAdjustmentType } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
-import { arubaDayRangeUtc } from "../../utils/geo";
+import { arubaDateKey, arubaDayRangeUtc } from "../../utils/geo";
 import { getSettings } from "../settings/settings.service";
 import * as timeEntriesService from "../time-entries/time-entries.service";
 import type {
@@ -34,6 +34,8 @@ interface PayrollCalculation {
   overtimePay: number;
   totalAdvances: number;
   totalDeductions: number;
+  // Monto sobre el que se calcularon Pension/AOV/AZV (0 si no aplican a este trabajador).
+  deductionBase: number;
   pensionDeduction: number;
   aovDeduction: number;
   azvDeduction: number;
@@ -65,7 +67,14 @@ function round2(value: number): number {
 async function computePayroll(input: PayrollPeriodInput, options: ComputeOptions = {}): Promise<PayrollCalculation> {
   const user = await prisma.user.findUnique({
     where: { id: input.userId },
-    select: { id: true, name: true, hourlyRate: true, overtimeHourlyRate: true },
+    select: {
+      id: true,
+      name: true,
+      hourlyRate: true,
+      overtimeHourlyRate: true,
+      applyInsuranceDeductions: true,
+      deductionsIncludeOvertime: true,
+    },
   });
   if (!user) {
     throw ApiError.notFound(ErrorCode.USER_NOT_FOUND, "Usuario no encontrado");
@@ -131,11 +140,20 @@ async function computePayroll(input: PayrollPeriodInput, options: ComputeOptions
       .reduce((sum, adjustment) => sum + Number(adjustment.amount), 0),
   );
 
-  // Seguros/pension: % del bruto (normal + extra) con las tasas vigentes hoy.
+  // Seguros/pension con las tasas vigentes hoy. Por defecto la base son solo
+  // las horas normales (legalmente van con las extra tambien, pero el dueno
+  // prefiere no sumarlas para no recargar las deducciones); por trabajador se
+  // puede incluir las extra, o no aplicar deducciones (no establecido
+  // legalmente en Aruba). El neto siempre parte del bruto completo.
   const gross = normalPay + overtimePay;
-  const pensionDeduction = round2((gross * Number(settings.pensionRatePct)) / 100);
-  const aovDeduction = round2((gross * Number(settings.aovRatePct)) / 100);
-  const azvDeduction = round2((gross * Number(settings.azvRatePct)) / 100);
+  const deductionBase = !user.applyInsuranceDeductions
+    ? 0
+    : user.deductionsIncludeOvertime
+      ? gross
+      : normalPay;
+  const pensionDeduction = round2((deductionBase * Number(settings.pensionRatePct)) / 100);
+  const aovDeduction = round2((deductionBase * Number(settings.aovRatePct)) / 100);
+  const azvDeduction = round2((deductionBase * Number(settings.azvRatePct)) / 100);
 
   const netPay = round2(
     gross - totalAdvances - totalDeductions - pensionDeduction - aovDeduction - azvDeduction,
@@ -152,6 +170,7 @@ async function computePayroll(input: PayrollPeriodInput, options: ComputeOptions
     overtimePay,
     totalAdvances,
     totalDeductions,
+    deductionBase: round2(deductionBase),
     pensionDeduction,
     aovDeduction,
     azvDeduction,
@@ -200,7 +219,7 @@ export async function getPayrollExportRows(query: ExportPayrollQuery): Promise<P
   // vacia chocaban en el upsert (Unique constraint failed on id).
   const settings = await getSettings();
   const workers = await prisma.user.findMany({
-    where: { isActive: true, role: { not: Role.GERENTE } },
+    where: { isActive: true, role: { not: Role.GERENTE }, ...(query.userId ? { id: query.userId } : {}) },
     select: { id: true },
     orderBy: { name: "asc" },
   });
@@ -209,6 +228,37 @@ export async function getPayrollExportRows(query: ExportPayrollQuery): Promise<P
       computePayroll({ userId: worker.id, periodStart: query.from, periodEnd: query.to }, { forExport: true, settings }),
     ),
   );
+}
+
+export interface AdjustmentExportRow {
+  userName: string;
+  date: string;
+  type: string;
+  reason: string;
+  amount: number;
+}
+
+/** Adelantos y descuentos (deudas, compras al jefe...) de los trabajadores
+ * activos con fecha dentro del periodo -- se listan uno por uno en el Excel
+ * para que a fin de mes se vea de donde sale cada resta. */
+export async function getAdjustmentExportRows(query: ExportPayrollQuery): Promise<AdjustmentExportRow[]> {
+  const adjustments = await prisma.salaryAdjustment.findMany({
+    where: {
+      effectiveDate: { gte: arubaDayRangeUtc(query.from).start, lt: arubaDayRangeUtc(query.to).end },
+      user: { isActive: true, role: { not: Role.GERENTE }, ...(query.userId ? { id: query.userId } : {}) },
+    },
+    include: { user: { select: { name: true } } },
+    orderBy: { effectiveDate: "asc" },
+  });
+  return adjustments
+    .map((adjustment) => ({
+      userName: adjustment.user.name,
+      date: arubaDateKey(adjustment.effectiveDate),
+      type: adjustment.type,
+      reason: adjustment.reason,
+      amount: Number(adjustment.amount),
+    }))
+    .sort((a, b) => a.userName.localeCompare(b.userName) || a.date.localeCompare(b.date));
 }
 
 export async function listPayroll(query: ListPayrollQuery) {

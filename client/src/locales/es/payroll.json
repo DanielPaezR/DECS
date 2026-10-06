@@ -20,7 +20,8 @@
     "netPay": "Neto a pagar",
     "pension": "Pensión",
     "aov": "AOV",
-    "azv": "AZV"
+    "azv": "AZV",
+    "deductionBase": "Base de deducciones"
   },
   "listTitle": "Liquidaciones generadas",
   "filterWorkerLabel": "Trabajador",
@@ -35,5 +36,13 @@
   "status": {
     "BORRADOR": "Borrador",
     "PAGADA": "Pagada"
+  },
+  "advanceQueue": {
+    "title": "Solicitudes de adelanto",
+    "empty": "No hay solicitudes pendientes",
+    "approve": "Aprobar",
+    "reject": "Rechazar",
+    "requestedAt": "Pedido el {{date}}",
+    "approveHint": "Al aprobar se registra como adelanto de sueldo y se resta en la liquidación."
   }
 }

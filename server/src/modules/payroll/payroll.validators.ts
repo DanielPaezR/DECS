@@ -33,7 +33,7 @@ export const listPayrollQuerySchema = z.object({
 });
 
 export const exportPayrollQuerySchema = z
-  .object({ from: dateStringSchema, to: dateStringSchema })
+  .object({ from: dateStringSchema, to: dateStringSchema, userId: z.string().min(1).optional() })
   .refine((data) => data.to >= data.from, {
     message: "El periodo no puede terminar antes de que empiece",
     path: ["to"],

@@ -14,9 +14,11 @@ import { EmergenciesPage } from "./pages/EmergenciesPage";
 import { EvidencesReviewPage } from "./pages/EvidencesReviewPage";
 import { FinancialHistoryPage } from "./pages/FinancialHistoryPage";
 import { FuelRequestsPage } from "./pages/FuelRequestsPage";
+import { HoursAdvancesPage } from "./pages/HoursAdvancesPage";
 import { HoursDeductionsPage } from "./pages/HoursDeductionsPage";
 import { HoursExportPage } from "./pages/HoursExportPage";
 import { HoursTeamPage } from "./pages/HoursTeamPage";
+import { HoursTimesheetsPage } from "./pages/HoursTimesheetsPage";
 import { InventoryItemHistoryPage } from "./pages/InventoryItemHistoryPage";
 import { InventoryPage } from "./pages/InventoryPage";
 import { InvoicesQueuePage } from "./pages/InvoicesQueuePage";
@@ -63,7 +65,9 @@ function App() {
                 <Route path="/hours" element={<HoursIndexRedirect />} />
                 <Route element={<HoursLayout />}>
                   <Route path="/my-hours" element={<MyHoursPage />} />
+                  <Route path="/hours/advances" element={<HoursAdvancesPage />} />
                   <Route path="/hours/team" element={<HoursTeamPage />} />
+                  <Route path="/hours/timesheets" element={<HoursTimesheetsPage />} />
                   <Route path="/payroll" element={<PayrollPage />} />
                   <Route path="/hours/export" element={<HoursExportPage />} />
                   <Route path="/hours/deductions" element={<HoursDeductionsPage />} />
