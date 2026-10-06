@@ -1,7 +1,13 @@
 import type { Request, Response } from "express";
 import { asyncHandler } from "../../utils/asyncHandler";
 import * as payrollService from "./payroll.service";
-import { generatePayrollSchema, listPayrollQuerySchema, previewPayrollQuerySchema } from "./payroll.validators";
+import { generatePayrollExport } from "./payroll.export";
+import {
+  exportPayrollQuerySchema,
+  generatePayrollSchema,
+  listPayrollQuerySchema,
+  previewPayrollQuerySchema,
+} from "./payroll.validators";
 
 export const preview = asyncHandler(async (req: Request, res: Response) => {
   const query = previewPayrollQuerySchema.parse(req.query);
@@ -24,4 +30,12 @@ export const list = asyncHandler(async (req: Request, res: Response) => {
 export const markPaid = asyncHandler(async (req: Request, res: Response) => {
   const payrollRun = await payrollService.markPayrollPaid(req.params.id);
   res.json({ payrollRun });
+});
+
+export const exportXlsx = asyncHandler(async (req: Request, res: Response) => {
+  const query = exportPayrollQuerySchema.parse(req.query);
+  const file = await generatePayrollExport(query);
+  res.setHeader("Content-Type", file.contentType);
+  res.setHeader("Content-Disposition", `attachment; filename="${file.filename}"`);
+  res.send(file.buffer);
 });

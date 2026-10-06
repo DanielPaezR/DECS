@@ -49,6 +49,27 @@ describe("settings — standardDailyMinutes (umbral de horas extra) debe poder a
   });
 });
 
+describe("settings — tasas de Pension/AOV/AZV", () => {
+  it("se guardan como porcentaje, se devuelven como decimal y se rechaza un valor fuera de 0-100", async () => {
+    const admin = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
+
+    const ok = await request(app)
+      .patch("/api/settings")
+      .set(...authHeader(admin.accessToken))
+      .send({ pensionRatePct: 2.5, aovRatePct: 6, azvRatePct: 1.5 });
+    expect(ok.status).toBe(200);
+    expect(Number(ok.body.settings.pensionRatePct)).toBe(2.5);
+    expect(Number(ok.body.settings.aovRatePct)).toBe(6);
+    expect(Number(ok.body.settings.azvRatePct)).toBe(1.5);
+
+    const bad = await request(app)
+      .patch("/api/settings")
+      .set(...authHeader(admin.accessToken))
+      .send({ aovRatePct: 150 });
+    expect(bad.status).toBe(400);
+  });
+});
+
 describe("settings — ventanas de recordatorio invertidas se rechazan (start debe ser anterior a end)", () => {
   it("rechaza morningWindowStart posterior a morningWindowEnd en el mismo update", async () => {
     const admin = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });

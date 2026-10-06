@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Camera } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import type { ShiftPunch } from "../hooks/useShiftPunch";
+import { CameraCaptureModal } from "./CameraCaptureModal";
 
 interface ShiftPunchCardProps {
   punch: ShiftPunch;
@@ -27,6 +28,10 @@ export function ShiftPunchCard({ punch }: ShiftPunchCardProps) {
     entradaPhotoInputRef,
     handleEntradaButtonClick,
     handleEntradaPhotoSelected,
+    isCameraOpen,
+    handleCameraCaptured,
+    closeCamera,
+    handleCameraFallbackToFile,
     handlePunch,
   } = punch;
 
@@ -140,6 +145,14 @@ export function ShiftPunchCard({ punch }: ShiftPunchCardProps) {
           </p>
         )}
       </div>
+
+      {isCameraOpen && (
+        <CameraCaptureModal
+          onCapture={handleCameraCaptured}
+          onCancel={closeCamera}
+          onUseFile={handleCameraFallbackToFile}
+        />
+      )}
     </>
   );
 }

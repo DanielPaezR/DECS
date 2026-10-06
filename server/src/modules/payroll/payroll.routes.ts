@@ -15,4 +15,5 @@ payrollRouter.use(authenticate, requireFeature(Feature.USUARIOS), authorize(Role
 payrollRouter.get("/preview", payrollController.preview);
 payrollRouter.post("/generate", payrollController.generate);
 payrollRouter.get("/", payrollController.list);
+payrollRouter.get("/export", payrollController.exportXlsx);
 payrollRouter.patch("/:id/mark-paid", payrollController.markPaid);

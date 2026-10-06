@@ -1,4 +1,5 @@
 import { MaterialRequestStatus } from "@prisma/client";
+import { creditVehicleStockForDelivery } from "../vehicle-materials/vehicle-materials.service";
 import { prisma } from "../../config/prisma";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
@@ -161,6 +162,10 @@ export async function resolveMaterialRequest(
         `No hay stock suficiente: quedan ${current?.stockQuantity ?? 0}, se pidieron ${existing.quantity}`,
       );
     }
+
+    // Lo entregado queda cargado en la Ban del tecnico que lo pidio (su
+    // "deposito"), si tiene una asignada.
+    await creditVehicleStockForDelivery(tx, existing.requestedById, existing.itemId!, existing.quantity);
 
     return tx.materialRequest.update({
       where: { id: requestId },

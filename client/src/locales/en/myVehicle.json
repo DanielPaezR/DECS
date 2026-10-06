@@ -32,5 +32,63 @@
   "transferToVehicleLabel": "To",
   "transferRequestedAtLabel": "Requested on",
   "transferApprove": "Accept",
-  "transferReject": "Reject"
+  "transferReject": "Reject",
+  "tabs": {
+    "label": "Van sections",
+    "materials": "Materials",
+    "fuel": "Fuel",
+    "send": "Send"
+  },
+  "technicianLabel": "Technician: {{name}}",
+  "vehicleSelectLabel": "Van",
+  "materials": {
+    "toolsTitle": "Tools",
+    "toolsEmpty": "No tools loaded in this van",
+    "materialsTitle": "Materials",
+    "materialsEmpty": "No materials registered in this van yet",
+    "quantityLabel": "Quantity",
+    "addButton": "Add material",
+    "addFormTitle": "Add material to the van",
+    "addItemLabel": "Material",
+    "addItemPlaceholder": "Select a material",
+    "addHint": "Register material you already have in the van. Whatever the warehouse delivers to you is loaded automatically.",
+    "add": "Add",
+    "adding": "Adding..."
+  },
+  "fuel": {
+    "problemsTitle": "Vehicle problems"
+  },
+  "send": {
+    "title": "Send materials",
+    "formTitle": "Send materials",
+    "itemLabel": "Material",
+    "itemPlaceholder": "Select a material",
+    "available": "available: {{count}}",
+    "quantityLabel": "Quantity",
+    "destinationLabel": "Send to",
+    "destinationPlaceholder": "Select a technician",
+    "destinationDeposit": "Company warehouse (return leftovers)",
+    "noteLabel": "Note (optional)",
+    "notePlaceholder": "e.g. For the Paradera job",
+    "submit": "Send",
+    "sentToTechnician": "Transfer recorded — pending until the other technician accepts it.",
+    "sentToDeposit": "Return recorded — pending until inventory management accepts it.",
+    "noStock": "First register materials in your van (Materials tab) so you can send them.",
+    "incomingTitle": "Transfers sent to you",
+    "outgoingTitle": "Transfer history",
+    "historyEmpty": "No transfers yet",
+    "accept": "Accept",
+    "reject": "Reject",
+    "from": "From: {{name}}",
+    "to": "To: {{name}}",
+    "toDeposit": "Company warehouse",
+    "sentAt": "Sent on",
+    "waitingFor": "Waiting for {{name}} to accept",
+    "waitingForDeposit": "Waiting for inventory management",
+    "status": {
+      "PENDIENTE": "Pending",
+      "APROBADA": "Accepted",
+      "RECHAZADA": "Rejected"
+    }
+  }
 }

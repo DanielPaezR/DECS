@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router-dom";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
+import { DepositReturnsSection } from "../components/DepositReturnsSection";
 import { PageHeader } from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
@@ -197,6 +198,8 @@ export function MaterialRequestsPage() {
             ))}
           </ul>
         ))}
+
+      <DepositReturnsSection />
     </div>
   );
 }

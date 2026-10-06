@@ -63,5 +63,8 @@
     "DANIO": "Daño",
     "MANTENIMIENTO": "Mantenimiento",
     "REPARACION": "Reparación"
-  }
+  },
+  "materialsSection": "Materiales en la Ban",
+  "materialsEmpty": "No hay materiales registrados en esta Ban",
+  "materialsQuantity": "Cantidad"
 }

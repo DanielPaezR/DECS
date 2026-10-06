@@ -32,5 +32,63 @@
   "transferToVehicleLabel": "Hacia",
   "transferRequestedAtLabel": "Solicitada el",
   "transferApprove": "Aceptar",
-  "transferReject": "Rechazar"
+  "transferReject": "Rechazar",
+  "tabs": {
+    "label": "Secciones de la Ban",
+    "materials": "Materiales",
+    "fuel": "Gasolina",
+    "send": "Enviar"
+  },
+  "technicianLabel": "Técnico: {{name}}",
+  "vehicleSelectLabel": "Ban",
+  "materials": {
+    "toolsTitle": "Herramientas",
+    "toolsEmpty": "No hay herramientas cargadas en esta Ban",
+    "materialsTitle": "Materiales",
+    "materialsEmpty": "Todavía no hay materiales registrados en esta Ban",
+    "quantityLabel": "Cantidad",
+    "addButton": "Agregar material",
+    "addFormTitle": "Agregar material a la Ban",
+    "addItemLabel": "Material",
+    "addItemPlaceholder": "Selecciona un material",
+    "addHint": "Registra material que ya tienes en la Ban. Lo que te entrega el depósito se carga solo.",
+    "add": "Agregar",
+    "adding": "Agregando..."
+  },
+  "fuel": {
+    "problemsTitle": "Problemas del vehículo"
+  },
+  "send": {
+    "title": "Enviar materiales",
+    "formTitle": "Enviar materiales",
+    "itemLabel": "Material",
+    "itemPlaceholder": "Selecciona un material",
+    "available": "disponible: {{count}}",
+    "quantityLabel": "Cantidad",
+    "destinationLabel": "Enviar a",
+    "destinationPlaceholder": "Selecciona un técnico",
+    "destinationDeposit": "Depósito de la empresa (devolver sobrante)",
+    "noteLabel": "Nota (opcional)",
+    "notePlaceholder": "ej. Para la obra de Paradera",
+    "submit": "Enviar",
+    "sentToTechnician": "Envío registrado — queda pendiente hasta que el otro técnico lo acepte.",
+    "sentToDeposit": "Devolución registrada — queda pendiente hasta que gestión de inventario la acepte.",
+    "noStock": "Primero registra materiales en tu Ban (pestaña Materiales) para poder enviarlos.",
+    "incomingTitle": "Envíos que te hicieron",
+    "outgoingTitle": "Historial de envíos",
+    "historyEmpty": "Todavía no hay envíos",
+    "accept": "Aceptar",
+    "reject": "Rechazar",
+    "from": "De: {{name}}",
+    "to": "Para: {{name}}",
+    "toDeposit": "Depósito de la empresa",
+    "sentAt": "Enviado el",
+    "waitingFor": "Esperando que {{name}} lo acepte",
+    "waitingForDeposit": "Esperando a gestión de inventario",
+    "status": {
+      "PENDIENTE": "Pendiente",
+      "APROBADA": "Aceptado",
+      "RECHAZADA": "Rechazado"
+    }
+  }
 }

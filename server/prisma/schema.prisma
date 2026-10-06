@@ -42,6 +42,12 @@ enum MaterialRequestStatus {
   ENTREGADA
 }
 
+enum MaterialTransferStatus {
+  PENDIENTE
+  APROBADA
+  RECHAZADA
+}
+
 enum ToolTransferStatus {
   PENDIENTE
   APROBADA
@@ -321,14 +327,16 @@ model User {
   scoreEvents              WorkerScoreEvent[]     @relation("WorkerScoreEventForUser")
   createdScoreEvents       WorkerScoreEvent[]     @relation("WorkerScoreEventCreatedBy")
 
-  toolAssignments           ToolAssignment[]         @relation("ToolAssignmentUser")
-  materialRequests          MaterialRequest[]        @relation("MaterialRequestRequestedBy")
-  resolvedMaterialRequests  MaterialRequest[]        @relation("MaterialRequestResolvedBy")
-  toolIncidentReports       ToolIncidentReport[]     @relation("ToolIncidentReportedBy")
-  toolTransferRequestsFrom  ToolTransferRequest[]    @relation("ToolTransferRequestFromUser")
-  toolTransferRequestsTo    ToolTransferRequest[]    @relation("ToolTransferRequestToUser")
-  agendaEvents              AgendaEvent[]            @relation("AgendaEventCreatedBy")
-  agendaEventParticipations AgendaEventParticipant[] @relation("AgendaEventParticipantUser")
+  toolAssignments            ToolAssignment[]         @relation("ToolAssignmentUser")
+  materialRequests           MaterialRequest[]        @relation("MaterialRequestRequestedBy")
+  resolvedMaterialRequests   MaterialRequest[]        @relation("MaterialRequestResolvedBy")
+  toolIncidentReports        ToolIncidentReport[]     @relation("ToolIncidentReportedBy")
+  toolTransferRequestsFrom   ToolTransferRequest[]    @relation("ToolTransferRequestFromUser")
+  materialTransfersRequested MaterialTransfer[]       @relation("MaterialTransferRequestedBy")
+  materialTransfersResolved  MaterialTransfer[]       @relation("MaterialTransferResolvedBy")
+  toolTransferRequestsTo     ToolTransferRequest[]    @relation("ToolTransferRequestToUser")
+  agendaEvents               AgendaEvent[]            @relation("AgendaEventCreatedBy")
+  agendaEventParticipations  AgendaEventParticipant[] @relation("AgendaEventParticipantUser")
 
   assignedVehicles         Vehicle[]               @relation("VehicleAssignedTo")
   recordedFuelLogs         FuelLog[]               @relation("FuelLogRecordedBy")
@@ -642,13 +650,18 @@ model PayrollRun {
   periodStart DateTime
   periodEnd   DateTime
 
-  normalMinutes   Int
-  overtimeMinutes Int
-  normalPay       Decimal @db.Decimal(10, 2)
-  overtimePay     Decimal @db.Decimal(10, 2)
-  totalAdvances   Decimal @db.Decimal(10, 2)
-  totalDeductions Decimal @db.Decimal(10, 2)
-  netPay          Decimal @db.Decimal(10, 2)
+  normalMinutes    Int
+  overtimeMinutes  Int
+  normalPay        Decimal @db.Decimal(10, 2)
+  overtimePay      Decimal @db.Decimal(10, 2)
+  totalAdvances    Decimal @db.Decimal(10, 2)
+  totalDeductions  Decimal @db.Decimal(10, 2)
+  // Seguros/pension calculados con las tasas vigentes al generar (snapshot:
+  // un cambio posterior de tasas no reescribe liquidaciones ya generadas).
+  pensionDeduction Decimal @default(0) @db.Decimal(10, 2)
+  aovDeduction     Decimal @default(0) @db.Decimal(10, 2)
+  azvDeduction     Decimal @default(0) @db.Decimal(10, 2)
+  netPay           Decimal @db.Decimal(10, 2)
 
   status PayrollStatus @default(BORRADOR)
 
@@ -849,6 +862,13 @@ model CompanySettings {
   // overtimeMinutes en vez de normalMinutes. Default 480 = 8 horas.
   standardDailyMinutes Int @default(480)
 
+  // Deducciones de seguros/pension como % del sueldo bruto (normal + extra) de
+  // cada liquidacion. Default 0: hasta que Administrador/Gerente cargue las
+  // tasas vigentes, la liquidacion se calcula exactamente igual que antes.
+  pensionRatePct Decimal @default(0) @db.Decimal(5, 2)
+  aovRatePct     Decimal @default(0) @db.Decimal(5, 2)
+  azvRatePct     Decimal @default(0) @db.Decimal(5, 2)
+
   updatedAt DateTime @updatedAt
 
   @@map("company_settings")
@@ -917,8 +937,10 @@ model InventoryItem {
   photoUrl      String?
   photoPublicId String?
 
-  toolAssignments  ToolAssignment[]
-  materialRequests MaterialRequest[]
+  toolAssignments   ToolAssignment[]
+  materialRequests  MaterialRequest[]
+  vehicleStocks     VehicleMaterialStock[]
+  materialTransfers MaterialTransfer[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1071,6 +1093,64 @@ model ToolTransferRequest {
   @@map("tool_transfer_requests")
 }
 
+// Cuanto de cada MATERIAL tiene cargado una Ban (el "deposito" del tecnico).
+// Es un conteo por vehiculo+item, no una asignacion individual como las
+// herramientas: los materiales se consumen y se reparten por cantidad.
+model VehicleMaterialStock {
+  id String @id @default(cuid())
+
+  vehicleId String
+  vehicle   Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+
+  itemId String
+  item   InventoryItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  quantity Int
+
+  updatedAt DateTime @updatedAt
+
+  @@unique([vehicleId, itemId])
+  @@map("vehicle_material_stocks")
+}
+
+// Envio de materiales desde una Ban hacia otra Ban (tecnico a tecnico) o de
+// vuelta al deposito de la empresa (toVehicleId null). Queda registro de
+// todo y NUNCA mueve stock hasta que quien recibe lo acepta (el deposito lo
+// acepta gestion de inventario) -- mismo criterio que ToolTransferRequest.
+model MaterialTransfer {
+  id String @id @default(cuid())
+
+  itemId String
+  item   InventoryItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  quantity Int
+
+  fromVehicleId String
+  fromVehicle   Vehicle @relation("MaterialTransferFromVehicle", fields: [fromVehicleId], references: [id], onDelete: Restrict)
+
+  // Null = vuelve al deposito (inventario) de la empresa.
+  toVehicleId String?
+  toVehicle   Vehicle? @relation("MaterialTransferToVehicle", fields: [toVehicleId], references: [id], onDelete: Restrict)
+
+  requestedById String
+  requestedBy   User    @relation("MaterialTransferRequestedBy", fields: [requestedById], references: [id])
+  note          String?
+
+  status MaterialTransferStatus @default(PENDIENTE)
+
+  requestedAt DateTime @default(now())
+
+  resolvedById   String?
+  resolvedBy     User?     @relation("MaterialTransferResolvedBy", fields: [resolvedById], references: [id])
+  resolvedAt     DateTime?
+  resolutionNote String?
+
+  @@index([fromVehicleId])
+  @@index([toVehicleId])
+  @@index([status])
+  @@map("material_transfers")
+}
+
 // Flota de la empresa (Fase 3, Modulo 3.3) — mismo patron de acceso que
 // ToolAssignment/ToolIncidentReport: un trabajador con un vehiculo a cargo
 // puede registrar tanqueadas/incidentes sobre el (ver vehicles.service.ts),
@@ -1107,6 +1187,12 @@ model Vehicle {
   toolAssignments          ToolAssignment[]      @relation("ToolAssignmentVehicle")
   toolTransferRequestsFrom ToolTransferRequest[] @relation("ToolTransferRequestFromVehicle")
   toolTransferRequestsTo   ToolTransferRequest[] @relation("ToolTransferRequestToVehicle")
+
+  // La Ban como deposito de materiales del tecnico (cantidades por item) y
+  // las transferencias de materiales hacia/desde ella.
+  materialStocks        VehicleMaterialStock[]
+  materialTransfersFrom MaterialTransfer[]     @relation("MaterialTransferFromVehicle")
+  materialTransfersTo   MaterialTransfer[]     @relation("MaterialTransferToVehicle")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

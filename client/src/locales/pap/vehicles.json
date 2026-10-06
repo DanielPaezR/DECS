@@ -63,5 +63,8 @@
     "DANIO": "Daño",
     "MANTENIMIENTO": "Mantenshon",
     "REPARACION": "Reparashon"
-  }
+  },
+  "materialsSection": "Material den e Ban",
+  "materialsEmpty": "No tin material registrá den e Ban aki",
+  "materialsQuantity": "Kantidad"
 }

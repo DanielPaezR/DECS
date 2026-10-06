@@ -30,5 +30,60 @@
     "normal": "Regular hours",
     "overtime": "Overtime",
     "lunchToday": "Lunch today"
+  },
+  "camera": {
+    "title": "Clock-in photo",
+    "starting": "Starting camera...",
+    "capture": "Take photo",
+    "cancel": "Cancel",
+    "retry": "Try again",
+    "permissionDenied": "Could not access the camera. Allow camera access in your browser (padlock icon next to the address) and try again.",
+    "notFound": "No camera was found on this device.",
+    "useFile": "Choose a photo from this device"
+  },
+  "tabs": {
+    "label": "Hours sections",
+    "myHours": "My hours",
+    "team": "Team today",
+    "payroll": "Payroll",
+    "export": "Excel",
+    "deductions": "Deductions"
+  },
+  "team": {
+    "title": "Team today",
+    "dateLabel": "Date",
+    "refresh": "Refresh",
+    "empty": "No workers to show",
+    "worker": "Worker",
+    "in": "Clock in",
+    "lunch": "Lunch",
+    "out": "Clock out",
+    "total": "Total",
+    "photoAlt": "Clock-in photo of {{name}}",
+    "status": {
+      "working": "Working",
+      "onBreak": "On break",
+      "finished": "Finished",
+      "absent": "Not clocked in"
+    }
+  },
+  "export": {
+    "title": "Export to Excel",
+    "description": "Download each worker's hours and estimated pay for the period, with Pension, AOV and AZV deductions.",
+    "from": "From",
+    "to": "To",
+    "download": "Download Excel",
+    "downloading": "Generating..."
+  },
+  "deductions": {
+    "title": "Deductions",
+    "intro": "Percentage deducted from the gross pay (regular + overtime hours) of each payroll run. At 0% nothing is deducted.",
+    "pension": "Pension (%)",
+    "aov": "AOV (%)",
+    "azv": "AZV (%)",
+    "save": "Save",
+    "saving": "Saving...",
+    "saved": "Saved.",
+    "note": "A rate change only applies to payroll runs you generate from now on; existing runs stay as they are."
   }
 }

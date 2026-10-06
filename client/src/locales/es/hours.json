@@ -30,5 +30,60 @@
     "normal": "Horas normales",
     "overtime": "Horas extra",
     "lunchToday": "Almuerzo hoy"
+  },
+  "camera": {
+    "title": "Foto de entrada",
+    "starting": "Iniciando cámara...",
+    "capture": "Tomar foto",
+    "cancel": "Cancelar",
+    "retry": "Reintentar",
+    "permissionDenied": "No se pudo acceder a la cámara. Permite el acceso a la cámara en tu navegador (ícono del candado junto a la dirección) y vuelve a intentar.",
+    "notFound": "No se encontró una cámara en este dispositivo.",
+    "useFile": "Elegir una foto del equipo"
+  },
+  "tabs": {
+    "label": "Secciones de horas",
+    "myHours": "Mis horas",
+    "team": "Equipo hoy",
+    "payroll": "Nómina",
+    "export": "Excel",
+    "deductions": "Deducciones"
+  },
+  "team": {
+    "title": "Equipo hoy",
+    "dateLabel": "Fecha",
+    "refresh": "Actualizar",
+    "empty": "No hay trabajadores para mostrar",
+    "worker": "Trabajador",
+    "in": "Entrada",
+    "lunch": "Almuerzo",
+    "out": "Salida",
+    "total": "Total",
+    "photoAlt": "Foto de entrada de {{name}}",
+    "status": {
+      "working": "Trabajando",
+      "onBreak": "En descanso",
+      "finished": "Terminó",
+      "absent": "Sin marcar"
+    }
+  },
+  "export": {
+    "title": "Exportar a Excel",
+    "description": "Descarga las horas trabajadas y el pago estimado de cada trabajador en el período, con las deducciones de Pensión, AOV y AZV.",
+    "from": "Desde",
+    "to": "Hasta",
+    "download": "Descargar Excel",
+    "downloading": "Generando..."
+  },
+  "deductions": {
+    "title": "Deducciones",
+    "intro": "Porcentaje que se descuenta del sueldo bruto (horas normales + extra) en cada liquidación. Con 0% no se descuenta nada.",
+    "pension": "Pensión (%)",
+    "aov": "AOV (%)",
+    "azv": "AZV (%)",
+    "save": "Guardar",
+    "saving": "Guardando...",
+    "saved": "Guardado.",
+    "note": "Un cambio de porcentajes solo aplica a las liquidaciones que generes desde ahora; las ya generadas no cambian."
   }
 }

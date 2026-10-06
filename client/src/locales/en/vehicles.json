@@ -63,5 +63,8 @@
     "DANIO": "Damage",
     "MANTENIMIENTO": "Maintenance",
     "REPARACION": "Repair"
-  }
+  },
+  "materialsSection": "Materials in the van",
+  "materialsEmpty": "No materials registered in this van",
+  "materialsQuantity": "Quantity"
 }

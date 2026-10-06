@@ -1,10 +1,16 @@
-import { PayrollStatus, SalaryAdjustmentType } from "@prisma/client";
+import { PayrollStatus, Role, SalaryAdjustmentType } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
 import { arubaDayRangeUtc } from "../../utils/geo";
+import { getSettings } from "../settings/settings.service";
 import * as timeEntriesService from "../time-entries/time-entries.service";
-import type { GeneratePayrollInput, ListPayrollQuery, PreviewPayrollQuery } from "./payroll.validators";
+import type {
+  ExportPayrollQuery,
+  GeneratePayrollInput,
+  ListPayrollQuery,
+  PreviewPayrollQuery,
+} from "./payroll.validators";
 
 const payrollRunInclude = {
   user: { select: { id: true, name: true } },
@@ -28,7 +34,19 @@ interface PayrollCalculation {
   overtimePay: number;
   totalAdvances: number;
   totalDeductions: number;
+  pensionDeduction: number;
+  aovDeduction: number;
+  azvDeduction: number;
   netPay: number;
+  /** Solo puede ser true en modo export: trabajador sin tarifa cargada (se lista con pago 0 en vez de romper todo el Excel). */
+  rateMissing: boolean;
+}
+
+interface ComputeOptions {
+  /** Settings ya leidos -- el export los lee una vez antes de calcular a todos en paralelo (ver getPayrollExportRows). */
+  settings?: Awaited<ReturnType<typeof getSettings>>;
+  /** Export: solo lectura del periodo pedido -- ignora el bloqueo de "ya pagado" y las tarifas faltantes. */
+  forExport?: boolean;
 }
 
 function round2(value: number): number {
@@ -44,7 +62,7 @@ function round2(value: number): number {
  * mismas validaciones/errores (tarifa faltante, periodo ya pagado), para que
  * quien revisa el preview no se lleve una sorpresa distinta al confirmar.
  */
-async function computePayroll(input: PayrollPeriodInput): Promise<PayrollCalculation> {
+async function computePayroll(input: PayrollPeriodInput, options: ComputeOptions = {}): Promise<PayrollCalculation> {
   const user = await prisma.user.findUnique({
     where: { id: input.userId },
     select: { id: true, name: true, hourlyRate: true, overtimeHourlyRate: true },
@@ -52,7 +70,7 @@ async function computePayroll(input: PayrollPeriodInput): Promise<PayrollCalcula
   if (!user) {
     throw ApiError.notFound(ErrorCode.USER_NOT_FOUND, "Usuario no encontrado");
   }
-  if (user.hourlyRate === null) {
+  if (user.hourlyRate === null && !options.forExport) {
     throw ApiError.badRequest(
       ErrorCode.HOURLY_RATE_NOT_SET,
       "Este trabajador no tiene un precio por hora configurado — no se puede liquidar sin tarifa",
@@ -67,10 +85,12 @@ async function computePayroll(input: PayrollPeriodInput): Promise<PayrollCalcula
   const periodEnd = arubaDayRangeUtc(input.periodEnd).start;
   const queryEnd = arubaDayRangeUtc(input.periodEnd).end;
 
-  const alreadyPaid = await prisma.payrollRun.findFirst({
-    where: { userId: input.userId, periodStart, periodEnd, status: PayrollStatus.PAGADA },
-    select: { id: true },
-  });
+  const alreadyPaid = options.forExport
+    ? null
+    : await prisma.payrollRun.findFirst({
+        where: { userId: input.userId, periodStart, periodEnd, status: PayrollStatus.PAGADA },
+        select: { id: true },
+      });
   if (alreadyPaid) {
     throw ApiError.conflict(
       ErrorCode.PAYROLL_PERIOD_ALREADY_PAID,
@@ -78,7 +98,8 @@ async function computePayroll(input: PayrollPeriodInput): Promise<PayrollCalcula
     );
   }
 
-  const [summaryBuckets, adjustments] = await Promise.all([
+  const [settings, summaryBuckets, adjustments] = await Promise.all([
+    options.settings ?? getSettings(),
     timeEntriesService.getSummary({ userId: input.userId, from: periodStart, to: queryEnd }),
     prisma.salaryAdjustment.findMany({
       where: { userId: input.userId, effectiveDate: { gte: periodStart, lt: queryEnd } },
@@ -89,14 +110,14 @@ async function computePayroll(input: PayrollPeriodInput): Promise<PayrollCalcula
   const normalMinutes = bucket?.normalMinutes ?? 0;
   const overtimeMinutes = bucket?.overtimeMinutes ?? 0;
 
-  if (overtimeMinutes > 0 && user.overtimeHourlyRate === null) {
+  if (overtimeMinutes > 0 && user.overtimeHourlyRate === null && !options.forExport) {
     throw ApiError.badRequest(
       ErrorCode.OVERTIME_RATE_NOT_SET,
       "Este trabajador tiene horas extra en el período pero no tiene un precio por hora extra configurado",
     );
   }
 
-  const normalPay = round2((normalMinutes / 60) * Number(user.hourlyRate));
+  const normalPay = round2(user.hourlyRate === null ? 0 : (normalMinutes / 60) * Number(user.hourlyRate));
   const overtimePay = round2(user.overtimeHourlyRate ? (overtimeMinutes / 60) * Number(user.overtimeHourlyRate) : 0);
 
   const totalAdvances = round2(
@@ -110,7 +131,15 @@ async function computePayroll(input: PayrollPeriodInput): Promise<PayrollCalcula
       .reduce((sum, adjustment) => sum + Number(adjustment.amount), 0),
   );
 
-  const netPay = round2(normalPay + overtimePay - totalAdvances - totalDeductions);
+  // Seguros/pension: % del bruto (normal + extra) con las tasas vigentes hoy.
+  const gross = normalPay + overtimePay;
+  const pensionDeduction = round2((gross * Number(settings.pensionRatePct)) / 100);
+  const aovDeduction = round2((gross * Number(settings.aovRatePct)) / 100);
+  const azvDeduction = round2((gross * Number(settings.azvRatePct)) / 100);
+
+  const netPay = round2(
+    gross - totalAdvances - totalDeductions - pensionDeduction - aovDeduction - azvDeduction,
+  );
 
   return {
     userId: input.userId,
@@ -123,7 +152,11 @@ async function computePayroll(input: PayrollPeriodInput): Promise<PayrollCalcula
     overtimePay,
     totalAdvances,
     totalDeductions,
+    pensionDeduction,
+    aovDeduction,
+    azvDeduction,
     netPay,
+    rateMissing: user.hourlyRate === null || (overtimeMinutes > 0 && user.overtimeHourlyRate === null),
   };
 }
 
@@ -146,11 +179,36 @@ export async function generatePayroll(generatedById: string, input: GeneratePayr
       overtimePay: calculation.overtimePay,
       totalAdvances: calculation.totalAdvances,
       totalDeductions: calculation.totalDeductions,
+      pensionDeduction: calculation.pensionDeduction,
+      aovDeduction: calculation.aovDeduction,
+      azvDeduction: calculation.azvDeduction,
       netPay: calculation.netPay,
       generatedById,
     },
     include: payrollRunInclude,
   });
+}
+
+/**
+ * Una fila por trabajador activo que marca horario (todos menos GERENTE) para
+ * el rango pedido, con las tasas actuales -- alimenta el Excel de horas y
+ * pago. No persiste nada.
+ */
+export async function getPayrollExportRows(query: ExportPayrollQuery): Promise<PayrollCalculation[]> {
+  // Una sola lectura (y creacion, si la fila singleton todavia no existe)
+  // ANTES del Promise.all: varios getSettings() concurrentes sobre una tabla
+  // vacia chocaban en el upsert (Unique constraint failed on id).
+  const settings = await getSettings();
+  const workers = await prisma.user.findMany({
+    where: { isActive: true, role: { not: Role.GERENTE } },
+    select: { id: true },
+    orderBy: { name: "asc" },
+  });
+  return Promise.all(
+    workers.map((worker) =>
+      computePayroll({ userId: worker.id, periodStart: query.from, periodEnd: query.to }, { forExport: true, settings }),
+    ),
+  );
 }
 
 export async function listPayroll(query: ListPayrollQuery) {

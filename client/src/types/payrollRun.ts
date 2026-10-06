@@ -18,6 +18,9 @@ export interface PayrollPreview {
   overtimePay: number;
   totalAdvances: number;
   totalDeductions: number;
+  pensionDeduction: number;
+  aovDeduction: number;
+  azvDeduction: number;
   netPay: number;
 }
 
@@ -34,6 +37,9 @@ export interface PayrollRun {
   overtimePay: string;
   totalAdvances: string;
   totalDeductions: string;
+  pensionDeduction: string;
+  aovDeduction: string;
+  azvDeduction: string;
   netPay: string;
   status: PayrollRunStatus;
   generatedById: string;

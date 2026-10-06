@@ -278,6 +278,18 @@ export function PayrollPage() {
               <dt>{t("breakdown.deductions")}</dt>
               <dd>-{formatCurrency(preview.totalDeductions)}</dd>
             </div>
+            <div>
+              <dt>{t("breakdown.pension")}</dt>
+              <dd>-{formatCurrency(preview.pensionDeduction)}</dd>
+            </div>
+            <div>
+              <dt>{t("breakdown.aov")}</dt>
+              <dd>-{formatCurrency(preview.aovDeduction)}</dd>
+            </div>
+            <div>
+              <dt>{t("breakdown.azv")}</dt>
+              <dd>-{formatCurrency(preview.azvDeduction)}</dd>
+            </div>
           </dl>
           <div className="stat-card">
             <div className="stat-card__icon">

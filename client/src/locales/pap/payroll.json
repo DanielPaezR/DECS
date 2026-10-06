@@ -17,7 +17,10 @@
     "overtimeHours": "Ora ekstra",
     "advances": "Avansá",
     "deductions": "Deskuento",
-    "netPay": "Neto pa paga"
+    "netPay": "Neto pa paga",
+    "pension": "Penshon",
+    "aov": "AOV",
+    "azv": "AZV"
   },
   "listTitle": "Likidashon generá",
   "filterWorkerLabel": "Trahadó",

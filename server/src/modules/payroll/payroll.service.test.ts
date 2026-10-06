@@ -2,7 +2,8 @@ import { PunchType, Role } from "@prisma/client";
 import { beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "../../config/prisma";
 import { createTestUser } from "../../../tests/factories";
-import { generatePayroll, markPayrollPaid } from "./payroll.service";
+import { generatePayroll, getPayrollExportRows, markPayrollPaid, previewPayroll } from "./payroll.service";
+import { updateSettings } from "../settings/settings.service";
 
 function arubaLocalToUtc(dateStr: string, hhmm: string): Date {
   const [hours, minutes] = hhmm.split(":").map(Number);
@@ -80,5 +81,72 @@ describe("payroll — el horario configurado del trabajador clasifica las horas 
     expect(run.overtimeMinutes).toBe(2 * 60);
     expect(run.normalPay.toNumber()).toBe(9 * 20); // 9h a $20/h
     expect(run.overtimePay.toNumber()).toBe(2 * 30); // 2h a $30/h (tarifa de extra del trabajador, no una generica)
+  });
+});
+
+describe("payroll — deducciones de seguros/pension (Pension, AOV, AZV) como % del sueldo bruto", () => {
+  it("sin tasas configuradas (default 0) la liquidacion queda igual que antes", async () => {
+    const { user: worker } = await createTestUser({ role: Role.TRABAJADOR_CAMPO, hourlyRate: 20 });
+    await punchFullDay(worker.id, "2026-08-03");
+
+    const preview = await previewPayroll({ userId: worker.id, periodStart: "2026-08-03", periodEnd: "2026-08-03" });
+
+    expect(preview.pensionDeduction).toBe(0);
+    expect(preview.aovDeduction).toBe(0);
+    expect(preview.azvDeduction).toBe(0);
+    expect(preview.netPay).toBe(160); // 8h a $20, sin descuentos
+  });
+
+  it("aplica cada tasa sobre el bruto, las resta del neto y las guarda como snapshot en la corrida", async () => {
+    await updateSettings({ pensionRatePct: 2, aovRatePct: 6, azvRatePct: 1 });
+    const { user: worker } = await createTestUser({ role: Role.TRABAJADOR_CAMPO, hourlyRate: 20 });
+    const { user: manager } = await createTestUser({ role: Role.ADMINISTRADOR });
+    await punchFullDay(worker.id, "2026-08-03"); // bruto = 160
+
+    const run = await generatePayroll(manager.id, {
+      userId: worker.id,
+      periodStart: "2026-08-03",
+      periodEnd: "2026-08-03",
+    });
+
+    expect(run.pensionDeduction.toNumber()).toBe(3.2);
+    expect(run.aovDeduction.toNumber()).toBe(9.6);
+    expect(run.azvDeduction.toNumber()).toBe(1.6);
+    expect(run.netPay.toNumber()).toBe(145.6); // 160 - 3.2 - 9.6 - 1.6
+
+    // Cambiar las tasas despues NO reescribe la corrida ya generada.
+    await updateSettings({ pensionRatePct: 10 });
+    const reloaded = await prisma.payrollRun.findUniqueOrThrow({ where: { id: run.id } });
+    expect(reloaded.pensionDeduction.toNumber()).toBe(3.2);
+  });
+});
+
+describe("payroll — datos para el Excel de horas y pago", () => {
+  it("incluye una fila por trabajador activo que marca horario, con horas, bruto, seguros y neto; sin tarifa no rompe", async () => {
+    await updateSettings({ pensionRatePct: 2, aovRatePct: 6, azvRatePct: 1 });
+    const { user: withRate } = await createTestUser({ role: Role.TRABAJADOR_CAMPO, hourlyRate: 20, name: "Con Tarifa" });
+    const { user: noRate } = await createTestUser({ role: Role.TRABAJADOR_CAMPO, name: "Sin Tarifa" });
+    await createTestUser({ role: Role.GERENTE, name: "No Marca" });
+    await punchFullDay(withRate.id, "2026-08-03");
+    await punchFullDay(noRate.id, "2026-08-03");
+
+    const rows = await getPayrollExportRows({ from: "2026-08-03", to: "2026-08-03" });
+
+    expect(rows.map((r) => r.user.name).sort()).toEqual(["Con Tarifa", "Sin Tarifa"]);
+    const withRow = rows.find((r) => r.user.id === withRate.id)!;
+    expect(withRow).toMatchObject({ normalMinutes: 480, normalPay: 160, pensionDeduction: 3.2, netPay: 145.6, rateMissing: false });
+    const noRow = rows.find((r) => r.user.id === noRate.id)!;
+    expect(noRow).toMatchObject({ normalMinutes: 480, normalPay: 0, netPay: 0, rateMissing: true });
+  });
+
+  it("no se bloquea por un periodo ya pagado (es solo lectura del periodo pedido)", async () => {
+    const { user: worker } = await createTestUser({ role: Role.TRABAJADOR_CAMPO, hourlyRate: 20 });
+    const { user: manager } = await createTestUser({ role: Role.ADMINISTRADOR });
+    await punchFullDay(worker.id, "2026-08-03");
+    const run = await generatePayroll(manager.id, { userId: worker.id, periodStart: "2026-08-03", periodEnd: "2026-08-03" });
+    await markPayrollPaid(run.id);
+
+    const rows = await getPayrollExportRows({ from: "2026-08-03", to: "2026-08-03" });
+    expect(rows.find((r) => r.user.id === worker.id)?.normalPay).toBe(160);
   });
 });

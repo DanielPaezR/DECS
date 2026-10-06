@@ -7,7 +7,8 @@ import { useAuth } from "../context/AuthContext";
 import { useGeofenceCheck } from "../hooks/useGeofenceCheck";
 import { useMyUnresolvedEmergencies } from "../hooks/useMyUnresolvedEmergencies";
 import { flushEvidenceQueue } from "../offline/evidenceQueue";
-import { canPunchTimeClock, isInventoryRole, isManagerRole, isTimeTrackingRole, isTopManagerRole } from "../types/auth";
+import { getHoursTabs, isHoursPath } from "../utils/hoursTabs";
+import { isInventoryRole, isManagerRole, isTimeTrackingRole, isTopManagerRole } from "../types/auth";
 import type { Feature } from "../types/permissions";
 import { FloatingChatBubble } from "./FloatingChatBubble";
 import { LanguageIconSwitcher } from "./LanguageIconSwitcher";
@@ -155,8 +156,14 @@ export function Layout() {
                   {t("nav.agenda", { ns: "common" })}
                 </NavLink>
               )}
-              {canPunchTimeClock(user.role) && (
-                <NavLink to="/my-hours" className={navLinkClassName}>
+              {/* Un solo item "Horas" para toda la seccion (mis horas, equipo hoy,
+                  nomina, Excel, deducciones): las pestañas viven en una barra
+                  inferior dentro de la seccion (ver HoursLayout). */}
+              {getHoursTabs(user.role, hasFeature("USUARIOS")).length > 0 && (
+                <NavLink
+                  to="/hours"
+                  className={() => (isHoursPath(location.pathname) ? "active" : undefined)}
+                >
                   {t("nav.myHours", { ns: "common" })}
                 </NavLink>
               )}
@@ -266,11 +273,6 @@ export function Layout() {
               {isTopManagerRole(user.role) && hasFeature("USUARIOS") && (
                 <NavLink to="/users" className={navLinkClassName}>
                   {t("nav.users", { ns: "common" })}
-                </NavLink>
-              )}
-              {isTopManagerRole(user.role) && hasFeature("USUARIOS") && (
-                <NavLink to="/payroll" className={navLinkClassName}>
-                  {t("nav.payroll", { ns: "common" })}
                 </NavLink>
               )}
               {/* Sin hasFeature a proposito: combina datos de sueldo y de cliente,

@@ -8,6 +8,7 @@ import { MediaLightbox } from "../components/MediaLightbox";
 import type { LightboxMedia } from "../components/MediaLightbox";
 import { MediaThumb } from "../components/MediaThumb";
 import { PageHeader } from "../components/PageHeader";
+import { VehicleMaterialsReadOnly } from "../components/VehicleMaterialsReadOnly";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
 import { isInventoryRole, isManagerRole } from "../types/auth";
@@ -345,6 +346,8 @@ export function VehicleDetailPage() {
                 </ul>
               ))}
           </section>
+
+          <VehicleMaterialsReadOnly vehicleId={vehicleId} />
 
           {isInventoryRole(user.role) && (
             <section>

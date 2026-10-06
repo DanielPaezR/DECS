@@ -23,6 +23,7 @@ import { toolAssignmentsRouter } from "../modules/tool-assignments/tool-assignme
 import { toolIncidentReportsRouter } from "../modules/tool-incident-reports/tool-incident-reports.routes";
 import { usersRouter } from "../modules/users/users.routes";
 import { vehiclesRouter } from "../modules/vehicles/vehicles.routes";
+import { vehicleMaterialsRouter } from "../modules/vehicle-materials/vehicle-materials.routes";
 
 export const apiRouter = Router();
 
@@ -47,6 +48,7 @@ apiRouter.use("/permissions", permissionsRouter);
 apiRouter.use("/payroll", payrollRouter);
 apiRouter.use("/financial-history", financialHistoryRouter);
 apiRouter.use("/vehicles", vehiclesRouter);
+apiRouter.use("/vehicle-materials", vehicleMaterialsRouter);
 apiRouter.use("/fuel-requests", fuelRequestsRouter);
 apiRouter.use("/emergencies", emergenciesRouter);
 apiRouter.use("/reports", reportsRouter);

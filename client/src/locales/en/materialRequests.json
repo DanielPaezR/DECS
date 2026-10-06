@@ -15,5 +15,13 @@
     "APROBADA": "Approve",
     "RECHAZADA": "Reject",
     "ENTREGADA": "Mark as delivered"
+  },
+  "depositReturns": {
+    "title": "Returns to the warehouse",
+    "empty": "No pending returns",
+    "from": "From: {{name}} ({{plate}})",
+    "accept": "Accept",
+    "reject": "Reject",
+    "sentAt": "Sent on"
   }
 }

@@ -64,6 +64,8 @@ export function useShiftPunch() {
   // capture="environment" abre la camara directo en celulares en vez de la
   // galeria (ver comentario en el input en ShiftPunchCard).
   const entradaPhotoInputRef = useRef<HTMLInputElement>(null);
+  // Modal de camara (webcam) para computadores -- ver handleEntradaButtonClick.
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
 
   const loadStatus = useCallback(async () => {
     try {
@@ -110,6 +112,30 @@ export function useShiftPunch() {
   }
 
   function handleEntradaButtonClick() {
+    // Celular (puntero tactil): el input con capture="environment" abre la app
+    // de camara nativa, mejor calidad y flujo que un video embebido. Computador:
+    // ese mismo input solo abre el explorador de archivos (no deja tomar una
+    // foto), asi que se usa la webcam via getUserMedia en un modal.
+    const isTouchDevice = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+    const hasWebcamApi = Boolean(navigator.mediaDevices?.getUserMedia);
+    if (hasWebcamApi && !isTouchDevice) {
+      setIsCameraOpen(true);
+      return;
+    }
+    entradaPhotoInputRef.current?.click();
+  }
+
+  function handleCameraCaptured(file: File) {
+    setIsCameraOpen(false);
+    void handlePunch("ENTRADA", file);
+  }
+
+  function closeCamera() {
+    setIsCameraOpen(false);
+  }
+
+  function handleCameraFallbackToFile() {
+    setIsCameraOpen(false);
     entradaPhotoInputRef.current?.click();
   }
 
@@ -168,6 +194,10 @@ export function useShiftPunch() {
     entradaPhotoInputRef,
     handleEntradaButtonClick,
     handleEntradaPhotoSelected,
+    isCameraOpen,
+    handleCameraCaptured,
+    closeCamera,
+    handleCameraFallbackToFile,
     handlePunch,
     reload: loadStatus,
   };

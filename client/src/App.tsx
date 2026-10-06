@@ -1,5 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { HomeRedirect } from "./components/HomeRedirect";
+import { HoursIndexRedirect, HoursLayout } from "./components/HoursLayout";
+import { VehicleLayout } from "./components/VehicleLayout";
 import { Layout } from "./components/Layout";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
@@ -12,6 +14,9 @@ import { EmergenciesPage } from "./pages/EmergenciesPage";
 import { EvidencesReviewPage } from "./pages/EvidencesReviewPage";
 import { FinancialHistoryPage } from "./pages/FinancialHistoryPage";
 import { FuelRequestsPage } from "./pages/FuelRequestsPage";
+import { HoursDeductionsPage } from "./pages/HoursDeductionsPage";
+import { HoursExportPage } from "./pages/HoursExportPage";
+import { HoursTeamPage } from "./pages/HoursTeamPage";
 import { InventoryItemHistoryPage } from "./pages/InventoryItemHistoryPage";
 import { InventoryPage } from "./pages/InventoryPage";
 import { InvoicesQueuePage } from "./pages/InvoicesQueuePage";
@@ -20,7 +25,6 @@ import { MaterialRequestsPage } from "./pages/MaterialRequestsPage";
 import { MyEmergenciesPage } from "./pages/MyEmergenciesPage";
 import { MyHoursPage } from "./pages/MyHoursPage";
 import { MyToolsPage } from "./pages/MyToolsPage";
-import { MyVehiclePage } from "./pages/MyVehiclePage";
 import { PayrollPage } from "./pages/PayrollPage";
 import { PerformanceReportPage } from "./pages/PerformanceReportPage";
 import { PermissionsPage } from "./pages/PermissionsPage";
@@ -38,6 +42,9 @@ import { ToolAssignmentsPage } from "./pages/ToolAssignmentsPage";
 import { ToolIncidentsPage } from "./pages/ToolIncidentsPage";
 import { UsersManagementPage } from "./pages/UsersManagementPage";
 import { VehicleDetailPage } from "./pages/VehicleDetailPage";
+import { VehicleFuelPage } from "./pages/VehicleFuelPage";
+import { VehicleMaterialsPage } from "./pages/VehicleMaterialsPage";
+import { VehicleSendPage } from "./pages/VehicleSendPage";
 import { VehicleIncidentsPage } from "./pages/VehicleIncidentsPage";
 import { VehiclesPage } from "./pages/VehiclesPage";
 import { WorkerProfilePage } from "./pages/WorkerProfilePage";
@@ -53,7 +60,14 @@ function App() {
               <Route element={<ProtectedRoute />}>
                 <Route path="/" element={<HomeRedirect />} />
                 <Route path="/dashboard" element={<SupervisorDashboardPage />} />
-                <Route path="/my-hours" element={<MyHoursPage />} />
+                <Route path="/hours" element={<HoursIndexRedirect />} />
+                <Route element={<HoursLayout />}>
+                  <Route path="/my-hours" element={<MyHoursPage />} />
+                  <Route path="/hours/team" element={<HoursTeamPage />} />
+                  <Route path="/payroll" element={<PayrollPage />} />
+                  <Route path="/hours/export" element={<HoursExportPage />} />
+                  <Route path="/hours/deductions" element={<HoursDeductionsPage />} />
+                </Route>
                 <Route path="/my-emergencies" element={<MyEmergenciesPage />} />
                 <Route path="/emergencies" element={<EmergenciesPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
@@ -69,7 +83,6 @@ function App() {
                 <Route path="/reports/activities" element={<ActivitiesReportPage />} />
                 <Route path="/users" element={<UsersManagementPage />} />
                 <Route path="/users/:userId" element={<WorkerProfilePage />} />
-                <Route path="/payroll" element={<PayrollPage />} />
                 <Route path="/financial-history" element={<FinancialHistoryPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/team-map" element={<TeamMapPage />} />
@@ -82,7 +95,11 @@ function App() {
                 <Route path="/tool-assignments" element={<ToolAssignmentsPage />} />
                 <Route path="/tool-incidents" element={<ToolIncidentsPage />} />
                 <Route path="/my-tools" element={<MyToolsPage />} />
-                <Route path="/my-vehicle" element={<MyVehiclePage />} />
+                <Route path="/my-vehicle" element={<VehicleLayout />}>
+                  <Route path="materials" element={<VehicleMaterialsPage />} />
+                  <Route path="fuel" element={<VehicleFuelPage />} />
+                  <Route path="send" element={<VehicleSendPage />} />
+                </Route>
                 <Route path="/request-materials" element={<RequestMaterialsPage />} />
                 <Route path="/permissions" element={<PermissionsPage />} />
                 <Route path="/vehicles" element={<VehiclesPage />} />

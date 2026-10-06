@@ -34,12 +34,51 @@
     "dark": "Skur"
   },
   "calendar": {
-    "weekdaysShort": ["dom", "lun", "mar", "ras", "hue", "bie", "sab"],
-    "weekdaysLong": ["diadomingo", "dialuna", "diamars", "diarason", "diahuebs", "diabierna", "diasabra"],
-    "monthsShort": ["jan", "feb", "mar", "apr", "mei", "jun", "jul", "oug", "sep", "okt", "nov", "des"],
+    "weekdaysShort": [
+      "dom",
+      "lun",
+      "mar",
+      "ras",
+      "hue",
+      "bie",
+      "sab"
+    ],
+    "weekdaysLong": [
+      "diadomingo",
+      "dialuna",
+      "diamars",
+      "diarason",
+      "diahuebs",
+      "diabierna",
+      "diasabra"
+    ],
+    "monthsShort": [
+      "jan",
+      "feb",
+      "mar",
+      "apr",
+      "mei",
+      "jun",
+      "jul",
+      "oug",
+      "sep",
+      "okt",
+      "nov",
+      "des"
+    ],
     "monthsLong": [
-      "januari", "febrüari", "mart", "aprel", "mei", "juni",
-      "juli", "ougùstùs", "sèptèmber", "òktober", "novèmber", "desèmber"
+      "januari",
+      "febrüari",
+      "mart",
+      "aprel",
+      "mei",
+      "juni",
+      "juli",
+      "ougùstùs",
+      "sèptèmber",
+      "òktober",
+      "novèmber",
+      "desèmber"
     ],
     "dayMonthShort": "{{day}} {{month}}",
     "monthYear": "{{month}} {{year}}",
@@ -195,7 +234,13 @@
       "NO_OPEN_ENTRY_FOR_LUNCH": "Bo no tin un entrada habrí pa marka almuerzo",
       "CANNOT_EXIT_DURING_LUNCH": "Bo mester finalisá bo almuerzo promé bo marka salida",
       "FEATURE_ACCESS_DENIED": "Bo no tin akseso na e sekshon aki. Kontakta e Gerente.",
-      "INVALID_EMERGENCY_TRANSITION": "E akshon ei no ta permití pa e estado aktual di e emergensia"
+      "INVALID_EMERGENCY_TRANSITION": "E akshon ei no ta permití pa e estado aktual di e emergensia",
+      "ITEM_NOT_A_MATERIAL": "E ítem aki no ta un material",
+      "VEHICLE_MATERIAL_INSUFFICIENT_STOCK": "No tin sufisiente di e material aki den e Ban",
+      "MATERIAL_TRANSFER_NOT_FOUND": "No a haña e envío di material",
+      "MATERIAL_TRANSFER_ALREADY_RESOLVED": "E envío aki ya a wordu resolvé",
+      "MATERIAL_TRANSFER_NOT_YOURS_TO_RESOLVE": "Solamente esun ku ta risibí e material por aseptá òf rechasá e envío aki",
+      "MATERIAL_TRANSFER_SAME_VEHICLE": "E destino no por ta e mesun Ban di orígen"
     }
   }
 }

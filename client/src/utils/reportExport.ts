@@ -97,3 +97,20 @@ export async function downloadActivitiesReportExport(
     return blobErrorToMessage(t, error);
   }
 }
+
+/** Excel de horas y pago de todos los trabajadores en [from, to] (YYYY-MM-DD) -- GET /payroll/export. */
+export async function downloadPayrollExport(
+  t: TFunction,
+  range: { from: string; to: string },
+): Promise<string | null> {
+  try {
+    const response = await apiClient.get<Blob>("/payroll/export", { params: range, responseType: "blob" });
+    triggerBlobDownload(
+      response.data,
+      extractFilename(response.headers["content-disposition"], `horas-y-pago-${range.from}-al-${range.to}.xlsx`),
+    );
+    return null;
+  } catch (error) {
+    return blobErrorToMessage(t, error);
+  }
+}

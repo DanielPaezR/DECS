@@ -15,5 +15,13 @@
     "APROBADA": "Aprobá",
     "RECHAZADA": "Rechasá",
     "ENTREGADA": "Marka komo entregá"
+  },
+  "depositReturns": {
+    "title": "Debolushon na depósito",
+    "empty": "No tin debolushon pendiente",
+    "from": "Di: {{name}} ({{plate}})",
+    "accept": "Aseptá",
+    "reject": "Rechasá",
+    "sentAt": "Mandá dia"
   }
 }

@@ -15,5 +15,13 @@
     "APROBADA": "Aprobar",
     "RECHAZADA": "Rechazar",
     "ENTREGADA": "Marcar entregada"
+  },
+  "depositReturns": {
+    "title": "Devoluciones al depósito",
+    "empty": "No hay devoluciones pendientes",
+    "from": "De: {{name}} ({{plate}})",
+    "accept": "Aceptar",
+    "reject": "Rechazar",
+    "sentAt": "Enviado el"
   }
 }

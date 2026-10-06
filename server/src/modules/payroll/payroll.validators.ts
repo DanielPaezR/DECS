@@ -32,6 +32,14 @@ export const listPayrollQuerySchema = z.object({
   to: dateStringSchema.optional(),
 });
 
+export const exportPayrollQuerySchema = z
+  .object({ from: dateStringSchema, to: dateStringSchema })
+  .refine((data) => data.to >= data.from, {
+    message: "El periodo no puede terminar antes de que empiece",
+    path: ["to"],
+  });
+
+export type ExportPayrollQuery = z.infer<typeof exportPayrollQuerySchema>;
 export type PreviewPayrollQuery = z.infer<typeof previewPayrollQuerySchema>;
 export type GeneratePayrollInput = z.infer<typeof generatePayrollSchema>;
 export type ListPayrollQuery = z.infer<typeof listPayrollQuerySchema>;

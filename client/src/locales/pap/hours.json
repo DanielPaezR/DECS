@@ -30,5 +30,60 @@
     "normal": "Oranan normal",
     "overtime": "Ora ekstra",
     "lunchToday": "Almuerzo awe"
+  },
+  "camera": {
+    "title": "Foto di entrada",
+    "starting": "Ta primi kamera...",
+    "capture": "Tuma foto",
+    "cancel": "Kanselá",
+    "retry": "Purba ankor",
+    "permissionDenied": "No a podi aksesá e kamera. Duna pèrmit pa kamera den bo navegadó i purba ankor.",
+    "notFound": "No a haña ningun kamera riba e aparato aki.",
+    "useFile": "Skohe un foto for di e aparato"
+  },
+  "tabs": {
+    "label": "Seshonnan di ora",
+    "myHours": "Mi oranan",
+    "team": "Ekipo awe",
+    "payroll": "Nòmina",
+    "export": "Excel",
+    "deductions": "Dedukshon"
+  },
+  "team": {
+    "title": "Ekipo awe",
+    "dateLabel": "Fecha",
+    "refresh": "Aktualisá",
+    "empty": "No tin trahadó pa mustra",
+    "worker": "Trahadó",
+    "in": "Entrada",
+    "lunch": "Almuerso",
+    "out": "Salida",
+    "total": "Total",
+    "photoAlt": "Foto di entrada di {{name}}",
+    "status": {
+      "working": "Ta traha",
+      "onBreak": "Den deskanso",
+      "finished": "A terminá",
+      "absent": "No a marka"
+    }
+  },
+  "export": {
+    "title": "Eksportá pa Excel",
+    "description": "Baha e oranan trahá i pago estimá di kada trahadó den e periodo, ku dedukshon di Penshon, AOV i AZV.",
+    "from": "Di",
+    "to": "Te",
+    "download": "Baha Excel",
+    "downloading": "Ta generá..."
+  },
+  "deductions": {
+    "title": "Dedukshon",
+    "intro": "Porcentahe ku ta wordu deduktá di e pago brutu (oranan normal + ekstra) di kada likidashon. Ku 0% no ta dedukta nada.",
+    "pension": "Penshon (%)",
+    "aov": "AOV (%)",
+    "azv": "AZV (%)",
+    "save": "Warda",
+    "saving": "Ta warda...",
+    "saved": "Warda.",
+    "note": "Un kambio di porcentahe ta aplika so na e likidashonnan ku bo generá for di awor; esnan ku ya a wordu generá no ta kambia."
   }
 }

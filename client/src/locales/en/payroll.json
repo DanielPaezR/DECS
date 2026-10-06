@@ -17,7 +17,10 @@
     "overtimeHours": "Overtime hours",
     "advances": "Advances",
     "deductions": "Deductions",
-    "netPay": "Net pay"
+    "netPay": "Net pay",
+    "pension": "Pension",
+    "aov": "AOV",
+    "azv": "AZV"
   },
   "listTitle": "Generated payroll runs",
   "filterWorkerLabel": "Worker",

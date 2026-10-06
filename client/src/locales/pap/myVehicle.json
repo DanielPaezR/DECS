@@ -32,5 +32,63 @@
   "transferToVehicleLabel": "Pa",
   "transferRequestedAtLabel": "Solisitá dia",
   "transferApprove": "Aseptá",
-  "transferReject": "Rechasá"
+  "transferReject": "Rechasá",
+  "tabs": {
+    "label": "Seshonnan di Ban",
+    "materials": "Material",
+    "fuel": "Gasolin",
+    "send": "Mandá"
+  },
+  "technicianLabel": "Téknikó: {{name}}",
+  "vehicleSelectLabel": "Ban",
+  "materials": {
+    "toolsTitle": "Hermenshi",
+    "toolsEmpty": "No tin hermenshi karga den e Ban aki",
+    "materialsTitle": "Material",
+    "materialsEmpty": "Ainda no tin material registrá den e Ban aki",
+    "quantityLabel": "Kantidad",
+    "addButton": "Agregá material",
+    "addFormTitle": "Agregá material na e Ban",
+    "addItemLabel": "Material",
+    "addItemPlaceholder": "Skohe un material",
+    "addHint": "Registrá material ku bo ya tin den e Ban. Loke e depósito ta entregá bo ta karga outomátiko.",
+    "add": "Agregá",
+    "adding": "Ta agregá..."
+  },
+  "fuel": {
+    "problemsTitle": "Problema ku e vehíkulo"
+  },
+  "send": {
+    "title": "Mandá material",
+    "formTitle": "Mandá material",
+    "itemLabel": "Material",
+    "itemPlaceholder": "Skohe un material",
+    "available": "disponibel: {{count}}",
+    "quantityLabel": "Kantidad",
+    "destinationLabel": "Mandá pa",
+    "destinationPlaceholder": "Skohe un téknikó",
+    "destinationDeposit": "Depósito di kompania (debolvé sobrante)",
+    "noteLabel": "Nota (opshonal)",
+    "notePlaceholder": "p.e. Pa e obra di Paradera",
+    "submit": "Mandá",
+    "sentToTechnician": "Envío registrá — ta pendiente te ora e otro téknikó aseptá.",
+    "sentToDeposit": "Debolushon registrá — ta pendiente te ora gestion di inventario aseptá.",
+    "noStock": "Promé registrá material den bo Ban (pestaña Material) pa por mandá nan.",
+    "incomingTitle": "Envío ku nan a mandá bo",
+    "outgoingTitle": "Historial di envío",
+    "historyEmpty": "Ainda no tin envío",
+    "accept": "Aseptá",
+    "reject": "Rechasá",
+    "from": "Di: {{name}}",
+    "to": "Pa: {{name}}",
+    "toDeposit": "Depósito di kompania",
+    "sentAt": "Mandá dia",
+    "waitingFor": "Ta warda ku {{name}} aseptá",
+    "waitingForDeposit": "Ta warda gestion di inventario",
+    "status": {
+      "PENDIENTE": "Pendiente",
+      "APROBADA": "Aseptá",
+      "RECHAZADA": "Rechasá"
+    }
+  }
 }
