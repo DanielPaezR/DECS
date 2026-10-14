@@ -13,5 +13,10 @@
   "submitSuccess": "Solisitud mandá.",
   "myRequestsTitle": "Mi solisitudnan",
   "myRequestsEmpty": "Ainda bo no a hasi ningun solisitud",
-  "resolutionNoteLabel": "Nota"
+  "resolutionNoteLabel": "Nota",
+  "materialsTitle": "Material",
+  "materialNumber": "Material {{n}}",
+  "addMaterial": "+ Agregá otro material",
+  "removeMaterial": "Kita",
+  "reasonOptionalLabel": "Motibu (opshonal)"
 }

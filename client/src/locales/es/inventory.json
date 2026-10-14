@@ -27,5 +27,22 @@
   "itemType": {
     "HERRAMIENTA": "Herramienta",
     "MATERIAL": "Material"
-  }
+  },
+  "newFolderButton": "Nueva carpeta",
+  "newFolderTitle": "Nueva carpeta",
+  "renameFolderTitle": "Renombrar carpeta",
+  "folderNameLabel": "Nombre de la carpeta",
+  "folderLabel": "Carpeta",
+  "allFolders": "Todas las carpetas",
+  "itemCount_one": "{{count}} ítem",
+  "itemCount_other": "{{count}} ítems",
+  "deleteFolderTitle": "Eliminar carpeta",
+  "deleteFolderMessage": "¿Eliminar la carpeta \"{{name}}\"? Solo se puede si está vacía.",
+  "priceLabel": "Precio por unidad (opcional)",
+  "searchPlaceholder": "Buscar en esta carpeta",
+  "selectItem": "Seleccionar {{name}}",
+  "selectedCount_one": "{{count}} seleccionado",
+  "selectedCount_other": "{{count}} seleccionados",
+  "moveTo": "Mover a...",
+  "moveButton": "Mover"
 }

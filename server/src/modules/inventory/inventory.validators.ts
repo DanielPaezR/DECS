@@ -3,7 +3,15 @@ import { InventoryItemType } from "@prisma/client";
 
 export const listInventoryQuerySchema = z.object({
   type: z.nativeEnum(InventoryItemType).optional(),
+  folderId: z.string().min(1).optional(),
 });
+
+// Precio: igual que lowStockThreshold, "" (input vacio) limpia el valor.
+const priceField = z
+  .union([z.literal(""), z.coerce.number().min(0).max(99999999)])
+  .nullable()
+  .optional()
+  .transform((value) => (value === "" ? null : value));
 
 // multipart/form-data (va con imageUpload.single("photo") en la ruta, foto
 // opcional) — los campos que no son archivo llegan como string en
@@ -27,6 +35,8 @@ export const createInventoryItemSchema = z.object({
   stockQuantity: z.coerce.number().int().min(0).optional(),
   lowStockThreshold: lowStockThresholdField,
   notes: z.string().trim().optional(),
+  price: priceField,
+  folderId: z.string().trim().min(1).optional(),
 });
 
 export const updateInventoryItemSchema = createInventoryItemSchema.partial();
@@ -34,3 +44,15 @@ export const updateInventoryItemSchema = createInventoryItemSchema.partial();
 export type ListInventoryQuery = z.infer<typeof listInventoryQuerySchema>;
 export type CreateInventoryItemInput = z.infer<typeof createInventoryItemSchema>;
 export type UpdateInventoryItemInput = z.infer<typeof updateInventoryItemSchema>;
+
+export const folderBodySchema = z.object({
+  name: z.string().trim().min(1).max(60),
+});
+
+export const moveItemsSchema = z.object({
+  itemIds: z.array(z.string().min(1)).min(1).max(200),
+  folderId: z.string().min(1),
+});
+
+export type FolderBodyInput = z.infer<typeof folderBodySchema>;
+export type MoveItemsInput = z.infer<typeof moveItemsSchema>;

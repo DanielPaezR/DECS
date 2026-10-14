@@ -25,4 +25,7 @@ materialRequestsRouter.get("/mine", materialRequestsController.listMine);
 // (siempre crea la solicitud a nombre de quien llama), no gestion ajena.
 materialRequestsRouter.post("/", materialRequestsController.create);
 
+// Varias lineas de material para un proyecto, en un solo envio.
+materialRequestsRouter.post("/batch", materialRequestsController.createBatch);
+
 materialRequestsRouter.patch("/:requestId/resolve", authorize(...INVENTORY_ROLES), materialRequestsController.resolve);

@@ -3,7 +3,13 @@ import { prisma } from "../../config/prisma";
 import { deleteImage, INVENTORY_PHOTOS_FOLDER, uploadImage } from "../../config/storage";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
-import type { CreateInventoryItemInput, ListInventoryQuery, UpdateInventoryItemInput } from "./inventory.validators";
+import type {
+  CreateInventoryItemInput,
+  FolderBodyInput,
+  ListInventoryQuery,
+  MoveItemsInput,
+  UpdateInventoryItemInput,
+} from "./inventory.validators";
 
 async function getItemOrThrow(itemId: string) {
   const item = await prisma.inventoryItem.findUnique({ where: { id: itemId } });
@@ -13,13 +19,85 @@ async function getItemOrThrow(itemId: string) {
   return item;
 }
 
+/** El precio solo lo ven los roles de inventario y gerencia: al resto (tecnicos,
+ * supervisores) se les quita antes de responder. */
+export function stripPrice<T extends { price?: unknown }>(item: T, canSeePrice: boolean): T {
+  if (canSeePrice) {
+    return item;
+  }
+  const { price: _price, ...rest } = item;
+  return rest as T;
+}
+
 export async function listInventory(filters: ListInventoryQuery) {
   return prisma.inventoryItem.findMany({
     where: {
       ...(filters.type ? { type: filters.type } : {}),
+      ...(filters.folderId ? { folderId: filters.folderId } : {}),
     },
     orderBy: { name: "asc" },
   });
+}
+
+async function getFolderOrThrow(folderId: string) {
+  const folder = await prisma.inventoryFolder.findUnique({ where: { id: folderId } });
+  if (!folder) {
+    throw ApiError.notFound(ErrorCode.INVENTORY_FOLDER_NOT_FOUND, "Carpeta no encontrada");
+  }
+  return folder;
+}
+
+/** Carpeta madre. Se crea si no existe (instalaciones nuevas / tests). */
+export async function getDepositFolder() {
+  const existing = await prisma.inventoryFolder.findFirst({ where: { isDeposit: true } });
+  if (existing) {
+    return existing;
+  }
+  return prisma.inventoryFolder.create({ data: { name: "Depósito", isDeposit: true } });
+}
+
+export async function listFolders() {
+  await getDepositFolder();
+  const folders = await prisma.inventoryFolder.findMany({
+    orderBy: [{ isDeposit: "desc" }, { name: "asc" }],
+    include: { _count: { select: { items: true } } },
+  });
+  return folders.map(({ _count, ...folder }) => ({ ...folder, itemCount: _count.items }));
+}
+
+export async function createFolder(input: FolderBodyInput) {
+  return prisma.inventoryFolder.create({ data: { name: input.name } });
+}
+
+export async function renameFolder(folderId: string, input: FolderBodyInput) {
+  const folder = await getFolderOrThrow(folderId);
+  if (folder.isDeposit) {
+    throw ApiError.conflict(ErrorCode.INVENTORY_FOLDER_PROTECTED, "La carpeta Depósito no se puede renombrar");
+  }
+  return prisma.inventoryFolder.update({ where: { id: folderId }, data: { name: input.name } });
+}
+
+/** Una carpeta con items no se borra (no se pierden ni quedan huerfanos):
+ * primero hay que moverlos. */
+export async function deleteFolder(folderId: string) {
+  const folder = await getFolderOrThrow(folderId);
+  if (folder.isDeposit) {
+    throw ApiError.conflict(ErrorCode.INVENTORY_FOLDER_PROTECTED, "La carpeta Depósito no se puede eliminar");
+  }
+  const itemCount = await prisma.inventoryItem.count({ where: { folderId } });
+  if (itemCount > 0) {
+    throw ApiError.conflict(ErrorCode.INVENTORY_FOLDER_NOT_EMPTY, "La carpeta tiene ítems: muévelos antes de eliminarla");
+  }
+  await prisma.inventoryFolder.delete({ where: { id: folderId } });
+}
+
+export async function moveItems(input: MoveItemsInput) {
+  await getFolderOrThrow(input.folderId);
+  const result = await prisma.inventoryItem.updateMany({
+    where: { id: { in: input.itemIds } },
+    data: { folderId: input.folderId },
+  });
+  return { moved: result.count };
 }
 
 export async function createInventoryItem(input: CreateInventoryItemInput, photo?: Express.Multer.File) {
@@ -28,11 +106,18 @@ export async function createInventoryItem(input: CreateInventoryItemInput, photo
     const uploaded = await uploadImage(photo.buffer, { folder: INVENTORY_PHOTOS_FOLDER });
     photoFields = { photoUrl: uploaded.url, photoPublicId: uploaded.publicId };
   }
-  return prisma.inventoryItem.create({ data: { ...input, ...photoFields } });
+  if (input.folderId) {
+    await getFolderOrThrow(input.folderId);
+  }
+  const folderId = input.folderId ?? (await getDepositFolder()).id;
+  return prisma.inventoryItem.create({ data: { ...input, folderId, ...photoFields } });
 }
 
 export async function updateInventoryItem(itemId: string, input: UpdateInventoryItemInput, photo?: Express.Multer.File) {
   const existing = await getItemOrThrow(itemId);
+  if (input.folderId) {
+    await getFolderOrThrow(input.folderId);
+  }
 
   let photoFields: { photoUrl?: string; photoPublicId?: string } = {};
   if (photo) {

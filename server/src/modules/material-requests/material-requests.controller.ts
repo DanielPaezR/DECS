@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import { asyncHandler } from "../../utils/asyncHandler";
 import * as materialRequestsService from "./material-requests.service";
 import {
+  createMaterialRequestBatchSchema,
   createMaterialRequestSchema,
   listMaterialRequestsQuerySchema,
   resolveMaterialRequestSchema,
@@ -23,6 +24,12 @@ export const create = asyncHandler(async (req: Request, res: Response) => {
   const input = createMaterialRequestSchema.parse(req.body);
   const request = await materialRequestsService.createMaterialRequest(req.user!.id, input);
   res.status(201).json({ request });
+});
+
+export const createBatch = asyncHandler(async (req: Request, res: Response) => {
+  const input = createMaterialRequestBatchSchema.parse(req.body);
+  const requests = await materialRequestsService.createMaterialRequestBatch(req.user!.id, input);
+  res.status(201).json({ requests });
 });
 
 export const resolve = asyncHandler(async (req: Request, res: Response) => {

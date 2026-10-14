@@ -11,8 +11,19 @@ export interface InventoryItem {
   notes: string | null;
   photoUrl: string | null;
   photoPublicId: string | null;
+  // Decimal serializado como string; el servidor lo omite para quien no es
+  // Mercaderista/Admin/Gerente.
+  price?: string | null;
+  folderId: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface InventoryFolder {
+  id: string;
+  name: string;
+  isDeposit: boolean;
+  itemCount: number;
 }
 
 /** Vista resumida de un item, tal como llega embebida en ToolAssignment/
@@ -40,6 +51,7 @@ export interface MaterialRequest {
   project: { id: string; name: string } | null;
   quantity: number;
   reason: string;
+  batchId: string | null;
   status: MaterialRequestStatus;
   resolvedById: string | null;
   resolvedBy: { id: string; name: string } | null;

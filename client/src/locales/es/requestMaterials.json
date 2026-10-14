@@ -13,5 +13,10 @@
   "submitSuccess": "Solicitud enviada.",
   "myRequestsTitle": "Mis solicitudes",
   "myRequestsEmpty": "Todavía no hiciste ninguna solicitud",
-  "resolutionNoteLabel": "Nota"
+  "resolutionNoteLabel": "Nota",
+  "materialsTitle": "Materiales",
+  "materialNumber": "Material {{n}}",
+  "addMaterial": "+ Agregar otro material",
+  "removeMaterial": "Quitar",
+  "reasonOptionalLabel": "Motivo (opcional)"
 }

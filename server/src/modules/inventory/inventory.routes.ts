@@ -16,6 +16,13 @@ inventoryRouter.use(authenticate, requireFeature(Feature.INVENTARIO));
 // tambien necesitan ver el catalogo para saber que existe al pedir material.
 inventoryRouter.get("/", inventoryController.list);
 
+// Carpetas: antes de "/:itemId" para que "folders" no se lea como un id.
+inventoryRouter.get("/folders", inventoryController.listFolders);
+inventoryRouter.post("/folders", authorize(...INVENTORY_ROLES), inventoryController.createFolder);
+inventoryRouter.patch("/folders/:folderId", authorize(...INVENTORY_ROLES), inventoryController.renameFolder);
+inventoryRouter.delete("/folders/:folderId", authorize(...INVENTORY_ROLES), inventoryController.removeFolder);
+inventoryRouter.post("/move", authorize(...INVENTORY_ROLES), inventoryController.moveItems);
+
 inventoryRouter.post("/", authorize(...INVENTORY_ROLES), imageUpload.single("photo"), inventoryController.create);
 inventoryRouter.patch("/:itemId", authorize(...INVENTORY_ROLES), imageUpload.single("photo"), inventoryController.update);
 inventoryRouter.delete("/:itemId", authorize(...INVENTORY_ROLES), inventoryController.remove);

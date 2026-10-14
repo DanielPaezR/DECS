@@ -245,7 +245,10 @@
       "MANUAL_PUNCH_INVALID_SEQUENCE": "E marka aki no ta kuadra ku e sekuensia di e dia (entrada, almuerso, salida)",
       "ADVANCE_REQUEST_NOT_FOUND": "No a haña e solisitud di adelanto",
       "ADVANCE_REQUEST_ALREADY_PENDING": "Bo ya tin un solisitud di adelanto pendiente",
-      "ADVANCE_REQUEST_ALREADY_RESOLVED": "E solisitud aki ya a wordu resolvé"
+      "ADVANCE_REQUEST_ALREADY_RESOLVED": "E solisitud aki ya a wordu resolvé",
+      "INVENTORY_FOLDER_NOT_FOUND": "Karpeta no a haña",
+      "INVENTORY_FOLDER_PROTECTED": "E karpeta Depósito no por wòrdu kambiá nòmber of eliminá",
+      "INVENTORY_FOLDER_NOT_EMPTY": "E karpeta tin item: move nan promé ku eliminá"
     }
   }
 }

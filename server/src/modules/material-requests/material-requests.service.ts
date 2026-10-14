@@ -1,9 +1,11 @@
+import { randomUUID } from "crypto";
 import { MaterialRequestStatus } from "@prisma/client";
 import { creditVehicleStockForDelivery } from "../vehicle-materials/vehicle-materials.service";
 import { prisma } from "../../config/prisma";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
 import type {
+  CreateMaterialRequestBatchInput,
   CreateMaterialRequestInput,
   ListMaterialRequestsQuery,
   ResolveMaterialRequestInput,
@@ -88,6 +90,43 @@ export async function createMaterialRequest(requesterId: string, input: CreateMa
     },
     include: materialRequestInclude,
   });
+}
+
+/** Varias lineas de material en un solo envio: todas o ninguna (una sola
+ * transaccion), con el mismo proyecto, motivo y batchId. */
+export async function createMaterialRequestBatch(requesterId: string, input: CreateMaterialRequestBatchInput) {
+  const itemIds = [...new Set(input.items.map((line) => line.itemId).filter((id): id is string => Boolean(id)))];
+  if (itemIds.length > 0) {
+    const found = await prisma.inventoryItem.count({ where: { id: { in: itemIds } } });
+    if (found !== itemIds.length) {
+      throw ApiError.notFound(ErrorCode.INVENTORY_ITEM_NOT_FOUND, "Ítem de inventario no encontrado");
+    }
+  }
+
+  if (input.projectId) {
+    const project = await prisma.project.findUnique({ where: { id: input.projectId }, select: { id: true } });
+    if (!project) {
+      throw ApiError.notFound(ErrorCode.PROJECT_NOT_FOUND, "Proyecto no encontrado");
+    }
+  }
+
+  const batchId = randomUUID();
+  return prisma.$transaction(
+    input.items.map((line) =>
+      prisma.materialRequest.create({
+        data: {
+          requestedById: requesterId,
+          itemId: line.itemId,
+          itemNameFreeText: line.itemId ? undefined : line.itemNameFreeText,
+          projectId: input.projectId,
+          quantity: line.quantity,
+          reason: input.reason ?? "",
+          batchId,
+        },
+        include: materialRequestInclude,
+      }),
+    ),
+  );
 }
 
 /**

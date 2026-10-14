@@ -27,5 +27,22 @@
   "itemType": {
     "HERRAMIENTA": "Tool",
     "MATERIAL": "Material"
-  }
+  },
+  "newFolderButton": "New folder",
+  "newFolderTitle": "New folder",
+  "renameFolderTitle": "Rename folder",
+  "folderNameLabel": "Folder name",
+  "folderLabel": "Folder",
+  "allFolders": "All folders",
+  "itemCount_one": "{{count}} item",
+  "itemCount_other": "{{count}} items",
+  "deleteFolderTitle": "Delete folder",
+  "deleteFolderMessage": "Delete the folder \"{{name}}\"? It must be empty.",
+  "priceLabel": "Price per unit (optional)",
+  "searchPlaceholder": "Search this folder",
+  "selectItem": "Select {{name}}",
+  "selectedCount_one": "{{count}} selected",
+  "selectedCount_other": "{{count}} selected",
+  "moveTo": "Move to...",
+  "moveButton": "Move"
 }

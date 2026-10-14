@@ -27,5 +27,22 @@
   "itemType": {
     "HERRAMIENTA": "Hermenshi",
     "MATERIAL": "Material"
-  }
+  },
+  "newFolderButton": "Karpeta nobo",
+  "newFolderTitle": "Karpeta nobo",
+  "renameFolderTitle": "Kambia nòmber di karpeta",
+  "folderNameLabel": "Nòmber di karpeta",
+  "folderLabel": "Karpeta",
+  "allFolders": "Tur karpeta",
+  "itemCount_one": "{{count}} item",
+  "itemCount_other": "{{count}} item",
+  "deleteFolderTitle": "Eliminá karpeta",
+  "deleteFolderMessage": "Eliminá e karpeta \"{{name}}\"? Mester ta bashí.",
+  "priceLabel": "Preis pa unidat (opshonal)",
+  "searchPlaceholder": "Buska den e karpeta aki",
+  "selectItem": "Skohe {{name}}",
+  "selectedCount_one": "{{count}} skohé",
+  "selectedCount_other": "{{count}} skohé",
+  "moveTo": "Move pa...",
+  "moveButton": "Move"
 }

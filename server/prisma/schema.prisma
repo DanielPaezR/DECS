@@ -954,6 +954,14 @@ model InventoryItem {
   photoUrl      String?
   photoPublicId String?
 
+  // Precio unitario (solo lo ven Mercaderista/Admin/Gerente) y carpeta en la
+  // que vive el item (estilo Sortly). Carpeta nullable en DB por los items
+  // previos a las carpetas; el servicio siempre asigna una (Deposito por
+  // defecto).
+  price    Decimal?         @db.Decimal(10, 2)
+  folderId String?
+  folder   InventoryFolder? @relation(fields: [folderId], references: [id], onDelete: Restrict)
+
   toolAssignments   ToolAssignment[]
   materialRequests  MaterialRequest[]
   vehicleStocks     VehicleMaterialStock[]
@@ -962,7 +970,24 @@ model InventoryItem {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([folderId])
   @@map("inventory_items")
+}
+
+// Carpeta del inventario (Deposito, Herramientas Danadas, etc). "Proyectos" y
+// "Tecnicos" no son carpetas reales: son vistas derivadas (ver
+// inventory-views). isDeposit marca la carpeta madre, de donde salen las
+// entregas a tecnicos: no se puede borrar ni renombrar.
+model InventoryFolder {
+  id        String          @id @default(cuid())
+  name      String
+  isDeposit Boolean         @default(false)
+  items     InventoryItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("inventory_folders")
 }
 
 // Herramienta a cargo de un trabajador O cargada en un vehiculo (la Ban como
@@ -1031,6 +1056,12 @@ model MaterialRequest {
 
   status MaterialRequestStatus @default(PENDIENTE)
 
+  // Agrupa las lineas que el trabajador envio juntas en una sola solicitud
+  // (ej. "10 m de cable, 2 breakers y 2 PG para Paraguana"). Cada linea sigue
+  // siendo su propia fila: se aprueba/entrega por separado. Null = pedido
+  // suelto de antes de existir el envio multiple.
+  batchId String?
+
   resolvedById   String?
   resolvedBy     User?     @relation("MaterialRequestResolvedBy", fields: [resolvedById], references: [id])
   resolvedAt     DateTime?
@@ -1042,6 +1073,7 @@ model MaterialRequest {
   @@index([itemId])
   @@index([projectId])
   @@index([status])
+  @@index([batchId])
   @@map("material_requests")
 }
 

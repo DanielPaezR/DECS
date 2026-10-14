@@ -245,7 +245,10 @@
       "MANUAL_PUNCH_INVALID_SEQUENCE": "This punch does not fit the sequence of that day (clock in, lunch, clock out)",
       "ADVANCE_REQUEST_NOT_FOUND": "Advance request not found",
       "ADVANCE_REQUEST_ALREADY_PENDING": "You already have a pending advance request",
-      "ADVANCE_REQUEST_ALREADY_RESOLVED": "This request has already been resolved"
+      "ADVANCE_REQUEST_ALREADY_RESOLVED": "This request has already been resolved",
+      "INVENTORY_FOLDER_NOT_FOUND": "Folder not found",
+      "INVENTORY_FOLDER_PROTECTED": "The Warehouse folder can't be renamed or deleted",
+      "INVENTORY_FOLDER_NOT_EMPTY": "The folder has items: move them before deleting it"
     }
   }
 }

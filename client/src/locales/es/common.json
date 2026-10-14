@@ -245,7 +245,10 @@
       "MANUAL_PUNCH_INVALID_SEQUENCE": "Esta marcación no encaja en la secuencia de ese día (entrada, almuerzo, salida)",
       "ADVANCE_REQUEST_NOT_FOUND": "No se encontró la solicitud de adelanto",
       "ADVANCE_REQUEST_ALREADY_PENDING": "Ya tienes una solicitud de adelanto pendiente",
-      "ADVANCE_REQUEST_ALREADY_RESOLVED": "Esta solicitud ya fue resuelta"
+      "ADVANCE_REQUEST_ALREADY_RESOLVED": "Esta solicitud ya fue resuelta",
+      "INVENTORY_FOLDER_NOT_FOUND": "Carpeta no encontrada",
+      "INVENTORY_FOLDER_PROTECTED": "La carpeta Depósito no se puede renombrar ni eliminar",
+      "INVENTORY_FOLDER_NOT_EMPTY": "La carpeta tiene ítems: muévelos antes de eliminarla"
     }
   }
 }

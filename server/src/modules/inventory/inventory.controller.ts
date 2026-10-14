@@ -1,12 +1,23 @@
 import type { Request, Response } from "express";
 import { asyncHandler } from "../../utils/asyncHandler";
 import * as inventoryService from "./inventory.service";
-import { createInventoryItemSchema, listInventoryQuerySchema, updateInventoryItemSchema } from "./inventory.validators";
+import { isInventoryRole } from "../../middleware/auth.middleware";
+import {
+  createInventoryItemSchema,
+  folderBodySchema,
+  listInventoryQuerySchema,
+  moveItemsSchema,
+  updateInventoryItemSchema,
+} from "./inventory.validators";
+
+function canSeePrice(req: Request): boolean {
+  return Boolean(req.user && isInventoryRole(req.user.role));
+}
 
 export const list = asyncHandler(async (req: Request, res: Response) => {
   const filters = listInventoryQuerySchema.parse(req.query);
   const items = await inventoryService.listInventory(filters);
-  res.json({ items });
+  res.json({ items: items.map((item) => inventoryService.stripPrice(item, canSeePrice(req))) });
 });
 
 export const create = asyncHandler(async (req: Request, res: Response) => {
@@ -24,4 +35,27 @@ export const update = asyncHandler(async (req: Request, res: Response) => {
 export const remove = asyncHandler(async (req: Request, res: Response) => {
   await inventoryService.deleteInventoryItem(req.params.itemId);
   res.status(204).send();
+});
+
+export const listFolders = asyncHandler(async (_req: Request, res: Response) => {
+  res.json({ folders: await inventoryService.listFolders() });
+});
+
+export const createFolder = asyncHandler(async (req: Request, res: Response) => {
+  const folder = await inventoryService.createFolder(folderBodySchema.parse(req.body));
+  res.status(201).json({ folder });
+});
+
+export const renameFolder = asyncHandler(async (req: Request, res: Response) => {
+  const folder = await inventoryService.renameFolder(req.params.folderId, folderBodySchema.parse(req.body));
+  res.json({ folder });
+});
+
+export const removeFolder = asyncHandler(async (req: Request, res: Response) => {
+  await inventoryService.deleteFolder(req.params.folderId);
+  res.status(204).send();
+});
+
+export const moveItems = asyncHandler(async (req: Request, res: Response) => {
+  res.json(await inventoryService.moveItems(moveItemsSchema.parse(req.body)));
 });

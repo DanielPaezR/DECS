@@ -3516,3 +3516,204 @@ a.card-title:hover {
   max-height: 90vh;
   overflow-y: auto;
 }
+
+/* ---- Inventario por carpetas (estilo Sortly) ---- */
+.folder-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.folder-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-subtle);
+}
+
+.folder-card__open {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.folder-card__icon {
+  font-size: 2.2rem;
+  line-height: 1;
+}
+
+.folder-card__name {
+  color: var(--text-h);
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.folder-card__count {
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+.folder-card__actions {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+
+.inventory-breadcrumb {
+  margin: 4px 0 12px;
+  font-size: 0.95rem;
+}
+
+.inventory-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+  margin-bottom: 12px;
+}
+
+.inventory-toolbar input[type="search"] {
+  flex: 1 1 180px;
+}
+
+.inventory-move-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.inventory-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.inventory-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-subtle);
+}
+
+.inventory-tile__select {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 1;
+  width: 20px;
+  height: 20px;
+}
+
+.inventory-tile__placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 2rem;
+}
+
+.inventory-tile__name {
+  color: var(--text-h);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.inventory-tile__description {
+  font-size: 0.85rem;
+  opacity: 0.75;
+  overflow-wrap: anywhere;
+}
+
+.inventory-tile__facts {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+
+.inventory-tile .card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.inventory-tile .card-actions button,
+.inventory-tile .card-actions a {
+  flex: 1 1 auto;
+  padding: 6px 8px;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.inventory-breadcrumb .link-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+.inventory-toolbar input[type="search"] {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--text-h);
+  font: inherit;
+}
+
+.material-line {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.material-line legend {
+  padding: 0 6px;
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.request-lines {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}

@@ -23,6 +23,25 @@ export const createMaterialRequestSchema = z
     path: ["itemId"],
   });
 
+const batchLineSchema = z
+  .object({
+    itemId: z.string().min(1).optional(),
+    itemNameFreeText: z.string().trim().min(1).optional(),
+    quantity: z.number().int().positive(),
+  })
+  .refine((data) => Boolean(data.itemId) || Boolean(data.itemNameFreeText), {
+    message: "Debe indicar un ítem del catálogo o un nombre libre",
+    path: ["itemId"],
+  });
+
+// Varias lineas de material para un mismo proyecto, en un solo envio. El
+// motivo es opcional (uno compartido por todas las lineas).
+export const createMaterialRequestBatchSchema = z.object({
+  projectId: z.string().min(1).optional(),
+  reason: z.string().trim().optional(),
+  items: z.array(batchLineSchema).min(1).max(40),
+});
+
 export const resolveMaterialRequestSchema = z.object({
   status: z.enum([MaterialRequestStatus.APROBADA, MaterialRequestStatus.RECHAZADA, MaterialRequestStatus.ENTREGADA]),
   resolutionNote: z.string().trim().min(1).optional(),
@@ -30,4 +49,5 @@ export const resolveMaterialRequestSchema = z.object({
 
 export type ListMaterialRequestsQuery = z.infer<typeof listMaterialRequestsQuerySchema>;
 export type CreateMaterialRequestInput = z.infer<typeof createMaterialRequestSchema>;
+export type CreateMaterialRequestBatchInput = z.infer<typeof createMaterialRequestBatchSchema>;
 export type ResolveMaterialRequestInput = z.infer<typeof resolveMaterialRequestSchema>;
