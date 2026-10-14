@@ -3,6 +3,7 @@ import { prisma } from "../../config/prisma";
 import { uploadImage, VEHICLE_INCIDENT_PHOTOS_FOLDER } from "../../config/storage";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
+import { notifyRoles, sendPushToUser } from "../../utils/push";
 import type {
   CreateFuelLogInput,
   CreateVehicleIncidentInput,
@@ -180,7 +181,7 @@ export async function createVehicleIncident(
     photoFields = { photoUrl: uploaded.url, photoPublicId: uploaded.publicId };
   }
 
-  return prisma.vehicleIncidentReport.create({
+  const created = await prisma.vehicleIncidentReport.create({
     data: {
       vehicleId,
       type: input.type,
@@ -191,6 +192,17 @@ export async function createVehicleIncident(
     },
     include: vehicleIncidentInclude,
   });
+
+  // Quienes atienden los reportes de vehiculo: gestion (no Mercaderista, ver vehicles.routes.ts).
+  notifyRoles([Role.ADMINISTRADOR, Role.GERENTE, Role.SUPERVISOR], {
+    title: "Reporte de vehículo",
+    body: `${created.reportedBy.name}: ${created.vehicle.plate} — ${created.vehicle.brand} ${created.vehicle.model}`,
+    url: "/vehicle-incidents",
+  }).catch((error) => {
+    console.error(`No se pudo notificar el reporte de vehículo ${created.id}:`, error);
+  });
+
+  return created;
 }
 
 export async function listVehicleIncidents(filters: ListVehicleIncidentsQuery) {
@@ -214,10 +226,20 @@ export async function resolveVehicleIncident(incidentId: string, input: ResolveV
     throw ApiError.forbidden(ErrorCode.VEHICLE_INCIDENT_ALREADY_RESOLVED, "Este reporte ya fue resuelto");
   }
 
-  return prisma.vehicleIncidentReport.update({
+  const resolved = await prisma.vehicleIncidentReport.update({
     where: { id: incidentId },
     data: { resolvedAt: new Date(), resolutionNote: input.resolutionNote },
     include: vehicleIncidentInclude,
   });
+
+  sendPushToUser(resolved.reportedById, {
+    title: "Reporte de vehículo atendido",
+    body: `${resolved.vehicle.plate} — ${resolved.vehicle.brand} ${resolved.vehicle.model}`,
+    url: "/my-vehicle",
+  }).catch((error) => {
+    console.error(`No se pudo notificar al usuario ${resolved.reportedById} de la resolucion:`, error);
+  });
+
+  return resolved;
 }
 

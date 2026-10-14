@@ -250,5 +250,11 @@
       "INVENTORY_FOLDER_PROTECTED": "E karpeta Depósito no por wòrdu kambiá nòmber of eliminá",
       "INVENTORY_FOLDER_NOT_EMPTY": "E karpeta tin item: move nan promé ku eliminá"
     }
+  },
+  "notifications": {
+    "enablePrompt": "Aktivá notifikashon pa tuma nota na ora di solisitud i mensahe nobo.",
+    "blocked": "Notifikashon ta blokeá riba e aparato aki. Aktivá nan den konfigurashon di e browser (e kandado banda di e adres) pa risibí avisu.",
+    "enable": "Aktivá notifikashon",
+    "dismiss": "Awor no"
   }
 }

@@ -4,6 +4,7 @@ import { creditVehicleStockForDelivery } from "../vehicle-materials/vehicle-mate
 import { prisma } from "../../config/prisma";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
+import { notifyInventoryRoles, sendPushToUser } from "../../utils/push";
 import type {
   CreateMaterialRequestBatchInput,
   CreateMaterialRequestInput,
@@ -79,7 +80,7 @@ export async function createMaterialRequest(requesterId: string, input: CreateMa
     }
   }
 
-  return prisma.materialRequest.create({
+  const created = await prisma.materialRequest.create({
     data: {
       requestedById: requesterId,
       itemId: input.itemId,
@@ -89,6 +90,25 @@ export async function createMaterialRequest(requesterId: string, input: CreateMa
       reason: input.reason,
     },
     include: materialRequestInclude,
+  });
+
+  void notifyNewMaterialRequest(created.requestedBy.name, created.project?.name ?? null, [
+    `${created.quantity} ${created.item?.name ?? created.itemNameFreeText ?? ""}`.trim(),
+  ]);
+
+  return created;
+}
+
+/** Aviso a Mercaderista/Admin/Gerente de un pedido nuevo (una sola
+ * notificacion por envio, aunque traiga varios materiales). */
+async function notifyNewMaterialRequest(workerName: string, projectName: string | null, lines: string[]): Promise<void> {
+  const summary = lines.length <= 2 ? lines.join(", ") : `${lines.slice(0, 2).join(", ")} y ${lines.length - 2} más`;
+  await notifyInventoryRoles({
+    title: "Solicitud de materiales",
+    body: `${workerName}${projectName ? ` · ${projectName}` : ""}: ${summary}`,
+    url: "/material-requests",
+  }).catch((error) => {
+    console.error("No se pudo notificar la solicitud de materiales:", error);
   });
 }
 
@@ -111,7 +131,7 @@ export async function createMaterialRequestBatch(requesterId: string, input: Cre
   }
 
   const batchId = randomUUID();
-  return prisma.$transaction(
+  const created = await prisma.$transaction(
     input.items.map((line) =>
       prisma.materialRequest.create({
         data: {
@@ -127,6 +147,14 @@ export async function createMaterialRequestBatch(requesterId: string, input: Cre
       }),
     ),
   );
+
+  void notifyNewMaterialRequest(
+    created[0].requestedBy.name,
+    created[0].project?.name ?? null,
+    created.map((line) => `${line.quantity} ${line.item?.name ?? line.itemNameFreeText ?? ""}`.trim()),
+  );
+
+  return created;
 }
 
 /**
@@ -147,6 +175,30 @@ export async function createMaterialRequestBatch(requesterId: string, input: Cre
  * momento", sin necesidad de SELECT ... FOR UPDATE explicito.
  */
 export async function resolveMaterialRequest(
+  resolverId: string,
+  requestId: string,
+  input: ResolveMaterialRequestInput,
+) {
+  const resolved = await applyMaterialRequestResolution(resolverId, requestId, input);
+
+  // Avisa al trabajador que pidio (mismo patron que la tanqueada).
+  const verdict: Record<string, string> = {
+    APROBADA: "aprobada",
+    RECHAZADA: "rechazada",
+    ENTREGADA: "entregada",
+  };
+  sendPushToUser(resolved.requestedById, {
+    title: `Solicitud de materiales ${verdict[resolved.status] ?? "actualizada"}`,
+    body: `${resolved.quantity} ${resolved.item?.name ?? resolved.itemNameFreeText ?? ""}`.trim(),
+    url: "/request-materials",
+  }).catch((error) => {
+    console.error(`No se pudo notificar al trabajador ${resolved.requestedById} de la resolucion:`, error);
+  });
+
+  return resolved;
+}
+
+async function applyMaterialRequestResolution(
   resolverId: string,
   requestId: string,
   input: ResolveMaterialRequestInput,

@@ -13,6 +13,17 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   return array;
 }
 
+/** Estado de las notificaciones push en este dispositivo, para mostrar el
+ * aviso de "activar" solo cuando hace falta. */
+export type PushStatus = "unsupported" | "default" | "denied" | "granted";
+
+export function getPushStatus(): PushStatus {
+  if (!VAPID_PUBLIC_KEY || !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    return "unsupported";
+  }
+  return Notification.permission as PushStatus;
+}
+
 /**
  * Pide permiso de notificaciones y, si se concede, suscribe el push del
  * dispositivo actual y lo registra en el backend. Nunca lanza ni bloquea al

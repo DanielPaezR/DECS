@@ -41,12 +41,20 @@ self.addEventListener("push", (event) => {
   }
 
   event.waitUntil(
-    self.registration.showNotification(payload.title, {
-      body: payload.body,
-      icon: "/pwa-192x192.png",
-      badge: "/pwa-192x192.png",
-      data: { url: payload.url ?? "/" },
-    }),
+    Promise.all([
+      self.registration.showNotification(payload.title, {
+        body: payload.body,
+        icon: "/pwa-192x192.png",
+        badge: "/pwa-192x192.png",
+        data: { url: payload.url ?? "/" },
+      }),
+      // Las pestañas abiertas refrescan sus contadores (ver useNavAlerts.ts).
+      self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+        for (const client of clientList) {
+          client.postMessage({ type: "push-received" });
+        }
+      }),
+    ]),
   );
 });
 

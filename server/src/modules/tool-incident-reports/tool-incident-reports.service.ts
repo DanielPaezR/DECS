@@ -2,6 +2,7 @@ import { Role } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
+import { notifyInventoryRoles, sendPushToUser } from "../../utils/push";
 import type {
   CreateToolIncidentReportInput,
   ListToolIncidentReportsQuery,
@@ -56,7 +57,7 @@ export async function createToolIncidentReport(user: AuthUser, input: CreateTool
     throw ApiError.forbidden(ErrorCode.TOOL_NOT_ASSIGNED_TO_YOU, "Esta herramienta no está a tu cargo");
   }
 
-  return prisma.toolIncidentReport.create({
+  const created = await prisma.toolIncidentReport.create({
     data: {
       toolAssignmentId: input.toolAssignmentId,
       reportedById: user.id,
@@ -65,6 +66,16 @@ export async function createToolIncidentReport(user: AuthUser, input: CreateTool
     },
     include: toolIncidentReportInclude,
   });
+
+  notifyInventoryRoles({
+    title: created.type === "PERDIDA" ? "Herramienta perdida" : "Herramienta dañada",
+    body: `${created.reportedBy.name}: ${created.toolAssignment.item.name}`,
+    url: "/tool-incidents",
+  }).catch((error) => {
+    console.error(`No se pudo notificar el reporte de herramienta ${created.id}:`, error);
+  });
+
+  return created;
 }
 
 export async function resolveToolIncidentReport(reportId: string, input: ResolveToolIncidentReportInput) {
@@ -73,9 +84,19 @@ export async function resolveToolIncidentReport(reportId: string, input: Resolve
     throw ApiError.forbidden(ErrorCode.TOOL_INCIDENT_ALREADY_RESOLVED, "Este reporte ya fue resuelto");
   }
 
-  return prisma.toolIncidentReport.update({
+  const resolved = await prisma.toolIncidentReport.update({
     where: { id: reportId },
     data: { resolvedAt: new Date(), resolutionNote: input.resolutionNote },
     include: toolIncidentReportInclude,
   });
+
+  sendPushToUser(resolved.reportedById, {
+    title: "Reporte de herramienta atendido",
+    body: resolved.toolAssignment.item.name,
+    url: "/my-tools",
+  }).catch((error) => {
+    console.error(`No se pudo notificar al usuario ${resolved.reportedById} de la resolucion:`, error);
+  });
+
+  return resolved;
 }

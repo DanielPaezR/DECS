@@ -1,3 +1,4 @@
+import { Role } from "@prisma/client";
 import { WebPushError, type Urgency } from "web-push";
 import { prisma } from "../config/prisma";
 import { webpush } from "../config/webpush";
@@ -40,5 +41,27 @@ export async function sendPushToUser(
         }
       }
     }),
+  );
+}
+
+/** Push best-effort a todo Mercaderista/Administrador/Gerente activo (quienes
+ * atienden las colas de materiales y tanqueadas). Un fallo con un usuario no
+ * afecta a los demas ni a quien la llama. */
+export async function notifyInventoryRoles(payload: { title: string; body: string; url?: string }): Promise<void> {
+  await notifyRoles([Role.MERCADERISTA, Role.ADMINISTRADOR, Role.GERENTE], payload);
+}
+
+/** Push best-effort a todos los usuarios activos de los roles dados. */
+export async function notifyRoles(roles: Role[], payload: { title: string; body: string; url?: string }): Promise<void> {
+  const recipients = await prisma.user.findMany({
+    where: { isActive: true, role: { in: roles } },
+    select: { id: true },
+  });
+  await Promise.all(
+    recipients.map((recipient) =>
+      sendPushToUser(recipient.id, payload).catch((error) => {
+        console.error(`No se pudo notificar al usuario ${recipient.id}:`, error);
+      }),
+    ),
   );
 }

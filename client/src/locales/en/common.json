@@ -250,5 +250,11 @@
       "INVENTORY_FOLDER_PROTECTED": "The Warehouse folder can't be renamed or deleted",
       "INVENTORY_FOLDER_NOT_EMPTY": "The folder has items: move them before deleting it"
     }
+  },
+  "notifications": {
+    "enablePrompt": "Turn on notifications to find out right away about new requests and messages.",
+    "blocked": "Notifications are blocked on this device. Enable them in the browser settings (the lock next to the address) to get alerts.",
+    "enable": "Turn on notifications",
+    "dismiss": "Not now"
   }
 }

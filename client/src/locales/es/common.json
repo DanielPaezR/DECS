@@ -250,5 +250,11 @@
       "INVENTORY_FOLDER_PROTECTED": "La carpeta Depósito no se puede renombrar ni eliminar",
       "INVENTORY_FOLDER_NOT_EMPTY": "La carpeta tiene ítems: muévelos antes de eliminarla"
     }
+  },
+  "notifications": {
+    "enablePrompt": "Activa las notificaciones para enterarte al instante de solicitudes y mensajes nuevos.",
+    "blocked": "Las notificaciones están bloqueadas en este dispositivo. Actívalas en los ajustes del navegador (el candado junto a la dirección) para recibir avisos.",
+    "enable": "Activar notificaciones",
+    "dismiss": "Ahora no"
   }
 }

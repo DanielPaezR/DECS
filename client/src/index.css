@@ -3838,3 +3838,46 @@ a.card-title:hover {
   flex-direction: column;
   gap: 4px;
 }
+
+.hamburger-button {
+  position: relative;
+}
+
+.hamburger-dot {
+  top: 6px;
+  right: 6px;
+  min-width: 10px;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 2px solid var(--navy-900);
+  box-sizing: content-box;
+}
+
+.notification-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 16px;
+  background: var(--accent-bg);
+  color: var(--text-h);
+  border-bottom: 1px solid var(--border);
+}
+
+.notification-prompt p {
+  margin: 0;
+  flex: 1 1 240px;
+}
+
+.notification-prompt__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.notification-prompt__dismiss {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+}

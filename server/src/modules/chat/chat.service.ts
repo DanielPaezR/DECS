@@ -67,7 +67,7 @@ export async function getProjectChatRecipientIds(projectId: string): Promise<str
     where: {
       isActive: true,
       OR: [
-        { role: { in: [Role.ADMINISTRADOR, Role.GERENTE, Role.SUPERVISOR] } },
+        { role: { in: [Role.ADMINISTRADOR, Role.GERENTE, Role.SUPERVISOR, Role.MERCADERISTA] } },
         { role: Role.TRABAJADOR_CAMPO, activityAssignments: { some: { activity: { projectId } } } },
       ],
     },

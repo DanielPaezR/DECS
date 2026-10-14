@@ -6,13 +6,27 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../context/AuthContext";
 import { useGeofenceCheck } from "../hooks/useGeofenceCheck";
 import { useMyUnresolvedEmergencies } from "../hooks/useMyUnresolvedEmergencies";
+import { useNavAlerts } from "../hooks/useNavAlerts";
 import { flushEvidenceQueue } from "../offline/evidenceQueue";
 import { getHoursTabs, isHoursPath } from "../utils/hoursTabs";
 import { isInventoryRole, isManagerRole, isTimeTrackingRole, isTopManagerRole } from "../types/auth";
 import type { Feature } from "../types/permissions";
 import { FloatingChatBubble } from "./FloatingChatBubble";
 import { LanguageIconSwitcher } from "./LanguageIconSwitcher";
+import { NotificationPrompt } from "./NotificationPrompt";
 import { ThemeIconSwitcher } from "./ThemeIconSwitcher";
+
+/** Numerito rojo estilo WhatsApp al lado de un item del menu. */
+function NavCount({ count }: { count: number }) {
+  if (count <= 0) {
+    return null;
+  }
+  return (
+    <span className="unread-badge unread-badge--inline" aria-label={String(count)}>
+      {count > 9 ? "9+" : count}
+    </span>
+  );
+}
 
 function navLinkClassName({ isActive }: { isActive: boolean }) {
   return isActive ? "active" : undefined;
@@ -28,6 +42,8 @@ export function Layout() {
   const [isQuickSettingsOpen, setIsQuickSettingsOpen] = useState(false);
 
   useGeofenceCheck();
+
+  const { counts: alertCounts, total: alertTotal, refresh: refreshAlerts } = useNavAlerts(Boolean(user));
 
   // Cola offline de evidencias (ver offline/evidenceQueue.ts): Layout es el
   // unico componente montado en TODA la app autenticada (como
@@ -69,6 +85,7 @@ export function Layout() {
     // Refresco al abrir el menu (no hay polling en la app): asi el contador
     // no queda pegado al valor de cuando se cargo la pagina si paso un rato.
     refreshUnresolvedEmergencies();
+    refreshAlerts();
   }
 
   function closeDrawer() {
@@ -96,6 +113,7 @@ export function Layout() {
               aria-label={t("nav.openMenu", { ns: "common" })}
             >
               <Menu size={22} aria-hidden="true" />
+              {alertTotal > 0 && <span className="unread-badge hamburger-dot" aria-hidden="true" />}
             </button>
           )}
           <div className="brand">
@@ -107,6 +125,8 @@ export function Layout() {
           </div>
         </div>
       </header>
+
+      {user && <NotificationPrompt />}
 
       <AnimatePresence>
         {user && isDrawerOpen && (
@@ -165,6 +185,7 @@ export function Layout() {
                   className={() => (isHoursPath(location.pathname) ? "active" : undefined)}
                 >
                   {t("nav.myHours", { ns: "common" })}
+                  <NavCount count={alertCounts.advances} />
                 </NavLink>
               )}
               {isTimeTrackingRole(user.role) && (
@@ -211,6 +232,7 @@ export function Layout() {
               {isManagerRole(user.role) && hasFeature("EVIDENCIAS") && (
                 <NavLink to="/evidences" className={navLinkClassName}>
                   {t("nav.evidences", { ns: "common" })}
+                  <NavCount count={alertCounts.evidences} />
                 </NavLink>
               )}
               {isManagerRole(user.role) && hasFeature("EMERGENCIAS") && (
@@ -231,11 +253,13 @@ export function Layout() {
               {isInventoryRole(user.role) && hasFeature("INVENTARIO") && (
                 <NavLink to="/material-requests" className={navLinkClassName}>
                   {t("nav.materialRequests", { ns: "common" })}
+                  <NavCount count={alertCounts.materialRequests + alertCounts.depositReturns} />
                 </NavLink>
               )}
               {isInventoryRole(user.role) && hasFeature("INVENTARIO") && (
                 <NavLink to="/fuel-requests" className={navLinkClassName}>
                   {t("nav.fuelRequests", { ns: "common" })}
+                  <NavCount count={alertCounts.fuelRequests} />
                 </NavLink>
               )}
               {isInventoryRole(user.role) && hasFeature("INVENTARIO") && (
@@ -246,6 +270,7 @@ export function Layout() {
               {isInventoryRole(user.role) && hasFeature("INVENTARIO") && (
                 <NavLink to="/tool-incidents" className={navLinkClassName}>
                   {t("nav.toolIncidents", { ns: "common" })}
+                  <NavCount count={alertCounts.toolIncidents} />
                 </NavLink>
               )}
               {/* isManagerRole, no isInventoryRole: la flota queda fuera de
@@ -258,6 +283,7 @@ export function Layout() {
               {isManagerRole(user.role) && hasFeature("INVENTARIO") && (
                 <NavLink to="/vehicle-incidents" className={navLinkClassName}>
                   {t("nav.vehicleIncidents", { ns: "common" })}
+                  <NavCount count={alertCounts.vehicleIncidents} />
                 </NavLink>
               )}
               {isTopManagerRole(user.role) && hasFeature("FACTURAS") && (
