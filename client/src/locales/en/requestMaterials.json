@@ -1,9 +1,6 @@
 {
   "title": "Request materials",
   "formTitle": "New request",
-  "itemLabel": "Item",
-  "itemNotInCatalog": "Not in the catalog (specify)",
-  "freeTextLabel": "Item name",
   "projectLabel": "Project",
   "projectGeneralOption": "General / not tied to a project",
   "quantityLabel": "Quantity",
@@ -15,8 +12,14 @@
   "myRequestsEmpty": "You haven't made any requests yet",
   "resolutionNoteLabel": "Note",
   "materialsTitle": "Materials",
-  "materialNumber": "Material {{n}}",
-  "addMaterial": "+ Add another material",
+  "addMaterial": "Add material",
   "removeMaterial": "Remove",
-  "reasonOptionalLabel": "Reason (optional)"
+  "reasonOptionalLabel": "Reason (optional)",
+  "searchMaterial": "Search material",
+  "clearMaterial": "Clear the chosen material",
+  "useFreeText": "Use \"{{name}}\" (not in the catalog)",
+  "projectPlaceholder": "Select a project",
+  "noProjects": "You have no projects assigned yet: a request can't be sent without a project.",
+  "addHint": "Pick the material, the quantity and tap + to add another.",
+  "noMaterials": "Add at least one material."
 }

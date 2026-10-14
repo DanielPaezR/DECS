@@ -3,23 +3,23 @@ import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
+import { MaterialPicker } from "../components/MaterialPicker";
+import type { MaterialChoice } from "../components/MaterialPicker";
 import { PageHeader } from "../components/PageHeader";
 import { translateStatus } from "../i18n/statusLabel";
 import type { Activity } from "../types/activity";
 import type { InventoryItem, MaterialRequest } from "../types/inventory";
+import type { Project } from "../types/project";
 
-const FREE_TEXT_OPTION = "__free_text__";
-
-interface MaterialLine {
+interface MaterialLine extends MaterialChoice {
   key: number;
-  itemId: string; // "" o FREE_TEXT_OPTION = texto libre
-  freeText: string;
   quantity: string;
 }
 
 let nextLineKey = 1;
-function emptyLine(): MaterialLine {
-  return { key: nextLineKey++, itemId: "", freeText: "", quantity: "1" };
+
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
 
 /** Agrupa el historial: las lineas enviadas juntas (mismo batchId) forman una
@@ -37,20 +37,20 @@ function groupRequests(requests: MaterialRequest[]): MaterialRequest[][] {
   }
   return [...groups.values()];
 }
-const GENERAL_PROJECT_OPTION = "__general__";
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
-}
 
 export function RequestMaterialsPage() {
   const { t } = useTranslation(["requestMaterials", "common"]);
 
   const [items, setItems] = useState<InventoryItem[]>([]);
-  const [lines, setLines] = useState<MaterialLine[]>(() => [emptyLine()]);
   const [projects, setProjects] = useState<{ id: string; name: string }[]>([]);
-  const [selectedProjectId, setSelectedProjectId] = useState<string>(GENERAL_PROJECT_OPTION);
+  const [selectedProjectId, setSelectedProjectId] = useState("");
+
+  // Materiales ya agregados + la fila de abajo (buscador + cantidad + "+").
+  const [lines, setLines] = useState<MaterialLine[]>([]);
+  const [draftChoice, setDraftChoice] = useState<MaterialChoice | null>(null);
+  const [draftQuantity, setDraftQuantity] = useState("1");
   const [reason, setReason] = useState("");
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState(false);
@@ -64,26 +64,35 @@ export function RequestMaterialsPage() {
       const response = await apiClient.get<{ items: InventoryItem[] }>("/inventory");
       setItems(response.data.items);
     } catch {
-      // El picker queda vacio (siempre queda la opcion de texto libre); el
-      // formulario sigue siendo usable igual.
+      // El buscador queda sin catalogo (siempre se puede escribir el nombre
+      // a mano); el formulario sigue siendo usable igual.
     }
   }
 
-  /** Proyectos donde el trabajador tiene alguna actividad asignada, deducidos
-   * de GET /activities/mine (no hay un endpoint dedicado de "mis proyectos") —
-   * mas la opcion "General" para solicitudes no atadas a un proyecto. */
+  /** Proyectos que el usuario puede ver (un trabajador, solo donde tiene una
+   * actividad asignada; los demas roles, todos), sin los ya cerrados. Si ese
+   * endpoint no esta disponible para el rol, cae a deducirlos de las actividades. */
   async function loadProjects() {
     try {
-      const response = await apiClient.get<{ activities: Activity[] }>("/activities/mine");
-      const seen = new Map<string, string>();
-      for (const activity of response.data.activities) {
-        if (activity.project) {
-          seen.set(activity.project.id, activity.project.name);
-        }
-      }
-      setProjects(Array.from(seen, ([id, name]) => ({ id, name })));
+      const response = await apiClient.get<{ projects: Project[] }>("/projects");
+      setProjects(
+        response.data.projects
+          .filter((project) => project.status !== "COMPLETADO" && project.status !== "CANCELADO")
+          .map(({ id, name }) => ({ id, name })),
+      );
     } catch {
-      // El selector queda solo con la opcion "General"; el formulario sigue usable.
+      try {
+        const response = await apiClient.get<{ activities: Activity[] }>("/activities/mine");
+        const seen = new Map<string, string>();
+        for (const activity of response.data.activities) {
+          if (activity.project) {
+            seen.set(activity.project.id, activity.project.name);
+          }
+        }
+        setProjects(Array.from(seen, ([id, name]) => ({ id, name })));
+      } catch {
+        // Sin proyectos no se puede enviar (es obligatorio); se muestra el aviso.
+      }
     }
   }
 
@@ -107,26 +116,49 @@ export function RequestMaterialsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  function addDraftLine() {
+    if (!draftChoice) {
+      return;
+    }
+    setLines((previous) => [...previous, { ...draftChoice, key: nextLineKey++, quantity: draftQuantity || "1" }]);
+    setDraftChoice(null);
+    setDraftQuantity("1");
+  }
+
+  function updateLineQuantity(key: number, quantity: string) {
+    setLines((previous) => previous.map((line) => (line.key === key ? { ...line, quantity } : line)));
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitError(null);
     setSubmitSuccess(false);
+
+    // Si dejo un material elegido en la fila de abajo sin tocar "+", cuenta igual.
+    const allLines: Array<MaterialChoice & { quantity: string }> = [...lines];
+    if (draftChoice) {
+      allLines.push({ ...draftChoice, quantity: draftQuantity || "1" });
+    }
+    if (allLines.length === 0) {
+      setSubmitError(t("noMaterials", { ns: "requestMaterials" }));
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       await apiClient.post("/material-requests/batch", {
-        projectId: selectedProjectId === GENERAL_PROJECT_OPTION ? undefined : selectedProjectId,
+        projectId: selectedProjectId,
         reason: reason || undefined,
-        items: lines.map((line) => {
-          const isFreeText = line.itemId === FREE_TEXT_OPTION || line.itemId === "";
-          return {
-            itemId: isFreeText ? undefined : line.itemId,
-            itemNameFreeText: isFreeText ? line.freeText : undefined,
-            quantity: Number(line.quantity),
-          };
-        }),
+        items: allLines.map((line) => ({
+          itemId: line.itemId ?? undefined,
+          itemNameFreeText: line.itemId ? undefined : line.name,
+          quantity: Number(line.quantity),
+        })),
       });
-      setLines([emptyLine()]);
-      setSelectedProjectId(GENERAL_PROJECT_OPTION);
+      setLines([]);
+      setDraftChoice(null);
+      setDraftQuantity("1");
+      setSelectedProjectId("");
       setReason("");
       setSubmitSuccess(true);
       await loadMyRequests();
@@ -137,82 +169,84 @@ export function RequestMaterialsPage() {
     }
   }
 
-  function updateLine(key: number, patch: Partial<MaterialLine>) {
-    setLines((previous) => previous.map((line) => (line.key === key ? { ...line, ...patch } : line)));
-  }
-
   return (
     <div className="request-materials-page">
       <PageHeader title={t("title", { ns: "requestMaterials" })} />
 
       <form className="inline-form" onSubmit={(event) => void handleSubmit(event)}>
         <h2>{t("formTitle", { ns: "requestMaterials" })}</h2>
+
         <label>
           {t("projectLabel", { ns: "requestMaterials" })}
-          <select value={selectedProjectId} onChange={(event) => setSelectedProjectId(event.target.value)}>
+          <select value={selectedProjectId} onChange={(event) => setSelectedProjectId(event.target.value)} required>
+            <option value="">{t("projectPlaceholder", { ns: "requestMaterials" })}</option>
             {projects.map((project) => (
               <option key={project.id} value={project.id}>
                 {project.name}
               </option>
             ))}
-            <option value={GENERAL_PROJECT_OPTION}>{t("projectGeneralOption", { ns: "requestMaterials" })}</option>
           </select>
         </label>
+        {projects.length === 0 && <p className="form-hint">{t("noProjects", { ns: "requestMaterials" })}</p>}
 
         <h3 className="section-label">{t("materialsTitle", { ns: "requestMaterials" })}</h3>
-        {lines.map((line, index) => {
-          const isFreeTextMode = line.itemId === FREE_TEXT_OPTION || line.itemId === "";
-          return (
-            <fieldset key={line.key} className="material-line">
-              <legend>{t("materialNumber", { ns: "requestMaterials", n: index + 1 })}</legend>
-              <label>
-                {t("itemLabel", { ns: "requestMaterials" })}
-                <select value={line.itemId} onChange={(event) => updateLine(line.key, { itemId: event.target.value })}>
-                  <option value={FREE_TEXT_OPTION}>{t("itemNotInCatalog", { ns: "requestMaterials" })}</option>
-                  {items.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {isFreeTextMode && (
-                <label>
-                  {t("freeTextLabel", { ns: "requestMaterials" })}
-                  <input
-                    value={line.freeText}
-                    onChange={(event) => updateLine(line.key, { freeText: event.target.value })}
-                    required
-                    minLength={1}
-                  />
-                </label>
-              )}
-              <label>
-                {t("quantityLabel", { ns: "requestMaterials" })}
-                <input
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={line.quantity}
-                  onChange={(event) => updateLine(line.key, { quantity: event.target.value })}
-                  required
-                />
-              </label>
-              {lines.length > 1 && (
-                <button
-                  type="button"
-                  className="danger-button"
-                  onClick={() => setLines((previous) => previous.filter((other) => other.key !== line.key))}
-                >
-                  {t("removeMaterial", { ns: "requestMaterials" })}
-                </button>
-              )}
-            </fieldset>
-          );
-        })}
-        <button type="button" onClick={() => setLines((previous) => [...previous, emptyLine()])}>
-          {t("addMaterial", { ns: "requestMaterials" })}
-        </button>
+
+        <ul className="material-rows">
+          {lines.map((line) => (
+            <li key={line.key} className="material-row">
+              <span className="material-row__name">{line.name}</span>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                className="material-row__qty"
+                value={line.quantity}
+                onChange={(event) => updateLineQuantity(line.key, event.target.value)}
+                aria-label={t("quantityLabel", { ns: "requestMaterials" })}
+                required
+              />
+              <span className="material-row__unit">{line.unit}</span>
+              <button
+                type="button"
+                className="material-row__remove"
+                onClick={() => setLines((previous) => previous.filter((other) => other.key !== line.key))}
+                aria-label={t("removeMaterial", { ns: "requestMaterials" })}
+              >
+                ✕
+              </button>
+            </li>
+          ))}
+
+          <li className="material-row material-row--draft">
+            <MaterialPicker
+              items={items}
+              choice={draftChoice}
+              onChoose={setDraftChoice}
+              placeholder={t("searchMaterial", { ns: "requestMaterials" })}
+            />
+            <input
+              type="number"
+              min="1"
+              step="1"
+              className="material-row__qty"
+              value={draftQuantity}
+              onChange={(event) => setDraftQuantity(event.target.value)}
+              aria-label={t("quantityLabel", { ns: "requestMaterials" })}
+              disabled={!draftChoice}
+            />
+            <span className="material-row__unit">{draftChoice?.unit}</span>
+            <button
+              type="button"
+              className="material-row__add"
+              onClick={addDraftLine}
+              disabled={!draftChoice}
+              aria-label={t("addMaterial", { ns: "requestMaterials" })}
+            >
+              +
+            </button>
+          </li>
+        </ul>
+        <p className="form-hint">{t("addHint", { ns: "requestMaterials" })}</p>
 
         <label>
           {t("reasonOptionalLabel", { ns: "requestMaterials" })}

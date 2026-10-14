@@ -35,9 +35,10 @@ const batchLineSchema = z
   });
 
 // Varias lineas de material para un mismo proyecto, en un solo envio. El
+// proyecto es obligatorio (para que quede registro de a cual pertenece); el
 // motivo es opcional (uno compartido por todas las lineas).
 export const createMaterialRequestBatchSchema = z.object({
-  projectId: z.string().min(1).optional(),
+  projectId: z.string().min(1),
   reason: z.string().trim().optional(),
   items: z.array(batchLineSchema).min(1).max(40),
 });

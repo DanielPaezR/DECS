@@ -43,10 +43,12 @@ describe("material-requests — envio de varios materiales en una sola solicitud
 
   it("el motivo es opcional", async () => {
     const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    const admin = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
+    const project = await createTestProject({ createdById: admin.user.id });
     const res = await request(app)
       .post("/api/material-requests/batch")
       .set(...authHeader(worker.accessToken))
-      .send({ items: [{ itemNameFreeText: "Cinta", quantity: 1 }] });
+      .send({ projectId: project.id, items: [{ itemNameFreeText: "Cinta", quantity: 1 }] });
     expect(res.status).toBe(201);
     expect(res.body.requests[0].reason).toBe("");
   });
@@ -54,24 +56,33 @@ describe("material-requests — envio de varios materiales en una sola solicitud
   it("es atomico: si un item no existe no se crea ninguna linea", async () => {
     const cable = await createInventoryItem({ type: InventoryItemType.MATERIAL });
     const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    const admin = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
+    const project = await createTestProject({ createdById: admin.user.id });
     const res = await request(app)
       .post("/api/material-requests/batch")
       .set(...authHeader(worker.accessToken))
-      .send({ items: [{ itemId: cable.id, quantity: 1 }, { itemId: "no-existe", quantity: 1 }] });
+      .send({
+        projectId: project.id,
+        items: [{ itemId: cable.id, quantity: 1 }, { itemId: "no-existe", quantity: 1 }],
+      });
     expect(res.status).toBe(404);
     expect(await prisma.materialRequest.count()).toBe(0);
   });
 
   it("rechaza una lista vacia, una linea sin item ni nombre y un proyecto inexistente", async () => {
     const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    const admin = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
+    const project = await createTestProject({ createdById: admin.user.id });
     const post = (body: object) =>
       request(app)
         .post("/api/material-requests/batch")
         .set(...authHeader(worker.accessToken))
         .send(body);
 
-    expect((await post({ items: [] })).status).toBe(400);
-    expect((await post({ items: [{ quantity: 1 }] })).status).toBe(400);
+    expect((await post({ projectId: project.id, items: [] })).status).toBe(400);
+    expect((await post({ projectId: project.id, items: [{ quantity: 1 }] })).status).toBe(400);
+    // El proyecto es obligatorio: sin el no se envia nada.
+    expect((await post({ items: [{ itemNameFreeText: "X", quantity: 1 }] })).status).toBe(400);
     expect((await post({ projectId: "no-existe", items: [{ itemNameFreeText: "X", quantity: 1 }] })).status).toBe(404);
     expect(await prisma.materialRequest.count()).toBe(0);
   });

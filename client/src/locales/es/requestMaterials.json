@@ -1,9 +1,6 @@
 {
   "title": "Solicitar materiales",
   "formTitle": "Nueva solicitud",
-  "itemLabel": "Ítem",
-  "itemNotInCatalog": "No está en el catálogo (especificar)",
-  "freeTextLabel": "Nombre del ítem",
   "projectLabel": "Proyecto",
   "projectGeneralOption": "General / no asociado a un proyecto",
   "quantityLabel": "Cantidad",
@@ -15,8 +12,14 @@
   "myRequestsEmpty": "Todavía no hiciste ninguna solicitud",
   "resolutionNoteLabel": "Nota",
   "materialsTitle": "Materiales",
-  "materialNumber": "Material {{n}}",
-  "addMaterial": "+ Agregar otro material",
+  "addMaterial": "Agregar material",
   "removeMaterial": "Quitar",
-  "reasonOptionalLabel": "Motivo (opcional)"
+  "reasonOptionalLabel": "Motivo (opcional)",
+  "searchMaterial": "Buscar material",
+  "clearMaterial": "Quitar el material elegido",
+  "useFreeText": "Usar «{{name}}» (no está en el catálogo)",
+  "projectPlaceholder": "Selecciona un proyecto",
+  "noProjects": "No tienes proyectos asignados todavía: sin proyecto no se puede enviar la solicitud.",
+  "addHint": "Elige el material, la cantidad y toca + para agregar otro.",
+  "noMaterials": "Agrega al menos un material."
 }
