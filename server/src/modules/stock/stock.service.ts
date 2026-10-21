@@ -1,0 +1,381 @@
+import { randomUUID } from "crypto";
+import { InventoryItemType, MaterialUsageSource, Prisma, Role } from "@prisma/client";
+import { prisma } from "../../config/prisma";
+import { INVENTORY_ROLES } from "../../middleware/auth.middleware";
+import { ApiError } from "../../utils/ApiError";
+import { ErrorCode } from "../../utils/errorCodes";
+import { arubaDayRangeUtc } from "../../utils/geo";
+import { sendPushToUser } from "../../utils/push";
+import { canAccessProject } from "../projects/projects.service";
+import type {
+  CreateDeliveryInput,
+  CreateUsageInput,
+  ListDeliveriesQuery,
+  ListUsagesQuery,
+  UpdateUsageInput,
+} from "./stock.validators";
+
+type AuthUser = { id: string; role: Role };
+
+// Quienes pueden recibir material del Deposito / marcar material usado.
+const MATERIAL_HOLDER_ROLES: Role[] = [Role.TRABAJADOR_CAMPO, Role.SUPERVISOR];
+
+export const itemSummarySelect = {
+  id: true,
+  name: true,
+  unit: true,
+  type: true,
+  photoUrl: true,
+  price: true,
+} as const;
+
+const deliveryInclude = {
+  item: { select: itemSummarySelect },
+  toUser: { select: { id: true, name: true } },
+  deliveredBy: { select: { id: true, name: true } },
+} as const;
+
+const usageInclude = {
+  item: { select: itemSummarySelect },
+  usedBy: { select: { id: true, name: true } },
+  editedBy: { select: { id: true, name: true } },
+  project: { select: { id: true, name: true } },
+  activity: { select: { id: true, title: true } },
+  vehicle: { select: { id: true, plate: true } },
+} as const;
+
+/** El precio es dato de gestion: nunca sale en respuestas a otros roles. */
+function stripUsagePrice<T extends { unitPrice?: unknown; item?: { price?: unknown } }>(row: T, canSeePrice: boolean) {
+  if (canSeePrice) {
+    return row;
+  }
+  const { unitPrice: _unitPrice, ...rest } = row;
+  const item = row.item ? (({ price: _price, ...itemRest }) => itemRest)(row.item as { price?: unknown }) : undefined;
+  return { ...rest, ...(item ? { item } : {}) } as T;
+}
+
+// ---------------------------------------------------------------------------
+// Entregas: Deposito -> tecnico
+// ---------------------------------------------------------------------------
+
+export async function createDelivery(user: AuthUser, input: CreateDeliveryInput) {
+  const recipient = await prisma.user.findUnique({ where: { id: input.toUserId } });
+  if (!recipient || !recipient.isActive || !MATERIAL_HOLDER_ROLES.includes(recipient.role)) {
+    throw ApiError.badRequest(ErrorCode.STOCK_RECIPIENT_INVALID, "La entrega debe ser a un técnico activo");
+  }
+
+  // Un mismo material repetido en el envio se suma.
+  const merged = new Map<string, number>();
+  for (const line of input.items) {
+    merged.set(line.itemId, (merged.get(line.itemId) ?? 0) + line.quantity);
+  }
+  const items = await prisma.inventoryItem.findMany({ where: { id: { in: [...merged.keys()] } } });
+  if (items.length !== merged.size) {
+    throw ApiError.notFound(ErrorCode.INVENTORY_ITEM_NOT_FOUND, "Ítem de inventario no encontrado");
+  }
+  if (items.some((item) => item.type !== InventoryItemType.MATERIAL)) {
+    // Las herramientas se asignan (ToolAssignment), no se entregan por cantidad.
+    throw ApiError.badRequest(ErrorCode.ITEM_NOT_A_MATERIAL, "Solo se entregan materiales; las herramientas se asignan");
+  }
+
+  const batchId = randomUUID();
+  const deliveries = await prisma.$transaction(async (tx) => {
+    const created = [];
+    for (const item of items) {
+      const quantity = merged.get(item.id)!;
+      // UPDATE condicional atomico (ver material-requests.service.ts): evita
+      // que dos entregas concurrentes dejen el Deposito en negativo.
+      const decremented = await tx.inventoryItem.updateMany({
+        where: { id: item.id, stockQuantity: { gte: quantity } },
+        data: { stockQuantity: { decrement: quantity } },
+      });
+      if (decremented.count === 0) {
+        const current = await tx.inventoryItem.findUnique({ where: { id: item.id }, select: { stockQuantity: true } });
+        throw ApiError.badRequest(
+          ErrorCode.INSUFFICIENT_STOCK,
+          `No hay stock suficiente de ${item.name}: quedan ${current?.stockQuantity ?? 0}, se pidieron ${quantity}`,
+        );
+      }
+      await tx.userMaterialStock.upsert({
+        where: { userId_itemId: { userId: recipient.id, itemId: item.id } },
+        update: { quantity: { increment: quantity } },
+        create: { userId: recipient.id, itemId: item.id, quantity },
+      });
+      created.push(
+        await tx.materialDelivery.create({
+          data: {
+            batchId,
+            itemId: item.id,
+            quantity,
+            unitPrice: item.price,
+            toUserId: recipient.id,
+            deliveredById: user.id,
+            note: input.note,
+          },
+          include: deliveryInclude,
+        }),
+      );
+    }
+    return created;
+  });
+
+  const summary = deliveries.map((delivery) => `${delivery.quantity} ${delivery.item.name}`).join(", ");
+  sendPushToUser(recipient.id, { title: "Te entregaron material", body: summary, url: "/my-tools" }).catch((error) => {
+    console.error(`No se pudo notificar la entrega a ${recipient.id}:`, error);
+  });
+
+  return deliveries;
+}
+
+/** Al ENTREGAR una solicitud de material: lo entregado queda a nombre de quien
+ * lo pidio (stock personal) y se registra como entrega. El descuento del
+ * Deposito ya lo hizo quien llama. Las herramientas no se cargan por cantidad. */
+export async function creditUserStockForDelivery(
+  tx: Prisma.TransactionClient,
+  input: { recipientId: string; deliveredById: string; itemId: string; quantity: number; note?: string | null },
+): Promise<void> {
+  const item = await tx.inventoryItem.findUnique({ where: { id: input.itemId } });
+  if (!item || item.type !== InventoryItemType.MATERIAL) {
+    return;
+  }
+  await tx.userMaterialStock.upsert({
+    where: { userId_itemId: { userId: input.recipientId, itemId: input.itemId } },
+    update: { quantity: { increment: input.quantity } },
+    create: { userId: input.recipientId, itemId: input.itemId, quantity: input.quantity },
+  });
+  await tx.materialDelivery.create({
+    data: {
+      batchId: randomUUID(),
+      itemId: input.itemId,
+      quantity: input.quantity,
+      unitPrice: item.price,
+      toUserId: input.recipientId,
+      deliveredById: input.deliveredById,
+      note: input.note ?? "Entrega de solicitud de materiales",
+    },
+  });
+}
+
+export async function listDeliveries(filters: ListDeliveriesQuery) {
+  return prisma.materialDelivery.findMany({
+    where: {
+      ...(filters.userId ? { toUserId: filters.userId } : {}),
+      ...(filters.from || filters.to
+        ? {
+            createdAt: {
+              ...(filters.from ? { gte: arubaDayRangeUtc(filters.from).start } : {}),
+              ...(filters.to ? { lt: arubaDayRangeUtc(filters.to).end } : {}),
+            },
+          }
+        : {}),
+    },
+    include: deliveryInclude,
+    orderBy: { createdAt: "desc" },
+    take: 500,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Stock del propio trabajador (personal + Ban)
+// ---------------------------------------------------------------------------
+
+export async function getMyStock(user: AuthUser) {
+  const [personal, vehicles] = await Promise.all([
+    prisma.userMaterialStock.findMany({
+      where: { userId: user.id, quantity: { gt: 0 } },
+      include: { item: { select: { ...itemSummarySelect, price: false } } },
+      orderBy: { item: { name: "asc" } },
+    }),
+    prisma.vehicle.findMany({
+      where: { assignedToId: user.id },
+      select: {
+        id: true,
+        plate: true,
+        brand: true,
+        model: true,
+        materialStocks: {
+          where: { quantity: { gt: 0 } },
+          include: { item: { select: { ...itemSummarySelect, price: false } } },
+        },
+      },
+      orderBy: { plate: "asc" },
+    }),
+  ]);
+  return {
+    personal,
+    vehicles: vehicles.map(({ materialStocks, ...vehicle }) => ({ ...vehicle, stock: materialStocks })),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Material usado en proyectos
+// ---------------------------------------------------------------------------
+
+/** Baja `quantity` del stock de origen con UPDATE condicional atomico. */
+async function takeFromSource(
+  tx: Prisma.TransactionClient,
+  source: { source: MaterialUsageSource; userId: string; vehicleId: string | null; itemId: string },
+  quantity: number,
+): Promise<void> {
+  if (source.source === MaterialUsageSource.PERSONAL) {
+    const result = await tx.userMaterialStock.updateMany({
+      where: { userId: source.userId, itemId: source.itemId, quantity: { gte: quantity } },
+      data: { quantity: { decrement: quantity } },
+    });
+    if (result.count === 0) {
+      throw ApiError.badRequest(ErrorCode.USER_MATERIAL_INSUFFICIENT_STOCK, "No tienes suficiente de ese material a tu nombre");
+    }
+    return;
+  }
+  if (!source.vehicleId) {
+    // La Ban ya no existe (se borro): no hay stock que mover.
+    return;
+  }
+  const result = await tx.vehicleMaterialStock.updateMany({
+    where: { vehicleId: source.vehicleId, itemId: source.itemId, quantity: { gte: quantity } },
+    data: { quantity: { decrement: quantity } },
+  });
+  if (result.count === 0) {
+    throw ApiError.badRequest(ErrorCode.VEHICLE_MATERIAL_INSUFFICIENT_STOCK, "No hay suficiente de ese material en la Ban");
+  }
+}
+
+/** Devuelve `quantity` al stock de origen. */
+async function giveBackToSource(
+  tx: Prisma.TransactionClient,
+  source: { source: MaterialUsageSource; userId: string; vehicleId: string | null; itemId: string },
+  quantity: number,
+): Promise<void> {
+  if (source.source === MaterialUsageSource.PERSONAL) {
+    await tx.userMaterialStock.upsert({
+      where: { userId_itemId: { userId: source.userId, itemId: source.itemId } },
+      update: { quantity: { increment: quantity } },
+      create: { userId: source.userId, itemId: source.itemId, quantity },
+    });
+    return;
+  }
+  if (!source.vehicleId) {
+    return;
+  }
+  await tx.vehicleMaterialStock.upsert({
+    where: { vehicleId_itemId: { vehicleId: source.vehicleId, itemId: source.itemId } },
+    update: { quantity: { increment: quantity } },
+    create: { vehicleId: source.vehicleId, itemId: source.itemId, quantity },
+  });
+}
+
+export async function createUsage(user: AuthUser, input: CreateUsageInput) {
+  if (!(await canAccessProject(user, input.projectId))) {
+    throw ApiError.notFound(ErrorCode.PROJECT_NOT_FOUND, "Proyecto no encontrado");
+  }
+  if (input.activityId) {
+    const activity = await prisma.activity.findFirst({
+      where: { id: input.activityId, projectId: input.projectId },
+      select: { id: true },
+    });
+    if (!activity) {
+      throw ApiError.notFound(ErrorCode.ACTIVITY_NOT_FOUND, "Actividad no encontrada en ese proyecto");
+    }
+  }
+  const item = await prisma.inventoryItem.findUnique({ where: { id: input.itemId } });
+  if (!item) {
+    throw ApiError.notFound(ErrorCode.INVENTORY_ITEM_NOT_FOUND, "Ítem de inventario no encontrado");
+  }
+  if (item.type !== InventoryItemType.MATERIAL) {
+    throw ApiError.badRequest(ErrorCode.ITEM_NOT_A_MATERIAL, "Solo se registran materiales como usados");
+  }
+
+  let vehicleId: string | null = null;
+  if (input.source === MaterialUsageSource.VEHICLE) {
+    const vehicle = await prisma.vehicle.findUnique({ where: { id: input.vehicleId! } });
+    if (!vehicle) {
+      throw ApiError.notFound(ErrorCode.VEHICLE_NOT_FOUND, "Vehículo no encontrado");
+    }
+    if (vehicle.assignedToId !== user.id) {
+      throw ApiError.forbidden(ErrorCode.MATERIAL_USAGE_VEHICLE_NOT_YOURS, "Esa Ban no está a tu cargo");
+    }
+    vehicleId = vehicle.id;
+  }
+
+  return prisma.$transaction(async (tx) => {
+    await takeFromSource(tx, { source: input.source, userId: user.id, vehicleId, itemId: item.id }, input.quantity);
+    return tx.materialUsage.create({
+      data: {
+        projectId: input.projectId,
+        activityId: input.activityId,
+        itemId: item.id,
+        quantity: input.quantity,
+        unitPrice: item.price,
+        usedById: user.id,
+        source: input.source,
+        vehicleId,
+        note: input.note,
+      },
+      include: usageInclude,
+    });
+  });
+}
+
+export async function listUsages(user: AuthUser, filters: ListUsagesQuery) {
+  const canSeePrice = INVENTORY_ROLES.includes(user.role);
+  const usages = await prisma.materialUsage.findMany({
+    where: {
+      // Un trabajador solo ve lo que el mismo marco; la gestion de inventario, todo.
+      ...(canSeePrice ? {} : { usedById: user.id }),
+      ...(filters.projectId ? { projectId: filters.projectId } : {}),
+      ...(filters.activityId ? { activityId: filters.activityId } : {}),
+      ...(filters.userId && canSeePrice ? { usedById: filters.userId } : {}),
+    },
+    include: usageInclude,
+    orderBy: { createdAt: "desc" },
+    take: 500,
+  });
+  return usages.map((usage) => stripUsagePrice(usage, canSeePrice));
+}
+
+async function getUsageOrThrow(usageId: string) {
+  const usage = await prisma.materialUsage.findUnique({ where: { id: usageId } });
+  if (!usage) {
+    throw ApiError.notFound(ErrorCode.MATERIAL_USAGE_NOT_FOUND, "Registro de material usado no encontrado");
+  }
+  return usage;
+}
+
+/** Corrige la cantidad (o la nota) de un registro. La diferencia se ajusta en
+ * el stock de origen: si sube, sale mas; si baja, vuelve lo que sobro. */
+export async function updateUsage(editor: AuthUser, usageId: string, input: UpdateUsageInput) {
+  const usage = await getUsageOrThrow(usageId);
+  const delta = input.quantity !== undefined ? input.quantity - usage.quantity : 0;
+  const source = { source: usage.source, userId: usage.usedById, vehicleId: usage.vehicleId, itemId: usage.itemId };
+
+  return prisma.$transaction(async (tx) => {
+    if (delta > 0) {
+      await takeFromSource(tx, source, delta);
+    } else if (delta < 0) {
+      await giveBackToSource(tx, source, -delta);
+    }
+    return tx.materialUsage.update({
+      where: { id: usageId },
+      data: {
+        ...(input.quantity !== undefined ? { quantity: input.quantity } : {}),
+        ...(input.note !== undefined ? { note: input.note } : {}),
+        editedById: editor.id,
+        editedAt: new Date(),
+      },
+      include: usageInclude,
+    });
+  });
+}
+
+/** Borra el registro y devuelve todo al stock de origen. */
+export async function deleteUsage(usageId: string) {
+  const usage = await getUsageOrThrow(usageId);
+  await prisma.$transaction(async (tx) => {
+    await giveBackToSource(
+      tx,
+      { source: usage.source, userId: usage.usedById, vehicleId: usage.vehicleId, itemId: usage.itemId },
+      usage.quantity,
+    );
+    await tx.materialUsage.delete({ where: { id: usageId } });
+  });
+}

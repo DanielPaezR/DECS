@@ -248,7 +248,12 @@
       "ADVANCE_REQUEST_ALREADY_RESOLVED": "This request has already been resolved",
       "INVENTORY_FOLDER_NOT_FOUND": "Folder not found",
       "INVENTORY_FOLDER_PROTECTED": "The Warehouse folder can't be renamed or deleted",
-      "INVENTORY_FOLDER_NOT_EMPTY": "The folder has items: move them before deleting it"
+      "INVENTORY_FOLDER_NOT_EMPTY": "The folder has items: move them before deleting it",
+      "INVENTORY_ITEM_HAS_HISTORY": "Can't delete: this item has deliveries, project usage or stock held by technicians or vans",
+      "STOCK_RECIPIENT_INVALID": "The delivery must go to an active technician",
+      "USER_MATERIAL_INSUFFICIENT_STOCK": "You don't have enough of that material under your name",
+      "MATERIAL_USAGE_NOT_FOUND": "Material usage record not found",
+      "MATERIAL_USAGE_VEHICLE_NOT_YOURS": "That van isn't assigned to you"
     }
   },
   "notifications": {

@@ -1,4 +1,4 @@
-import { InventoryItemType, MaterialTransferStatus, Prisma, Role } from "@prisma/client";
+import { InventoryItemType, MaterialTransferStatus, Role } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { INVENTORY_ROLES } from "../../middleware/auth.middleware";
 import { ApiError } from "../../utils/ApiError";
@@ -73,8 +73,8 @@ export async function listVehicleStock(user: AuthUser, vehicleId: string) {
 }
 
 /** Registrar material que ya tiene fisicamente la Ban. No toca el stock del
- * deposito central (ese solo baja cuando se ENTREGA una solicitud, ver
- * creditVehicleStockForDelivery) -- esto es un conteo de "lo que hay aca". */
+ * deposito central (ese solo baja cuando se ENTREGA, ver stock.service.ts) --
+ * esto es un conteo de "lo que hay aca". */
 export async function addVehicleStock(user: AuthUser, input: AddStockInput) {
   const vehicle = await getVehicleOrThrow(input.vehicleId);
   assertCanActOnVehicle(user, vehicle);
@@ -85,30 +85,6 @@ export async function addVehicleStock(user: AuthUser, input: AddStockInput) {
     update: { quantity: { increment: input.quantity } },
     create: { vehicleId: input.vehicleId, itemId: input.itemId, quantity: input.quantity },
     include: { item: { select: itemSummarySelect } },
-  });
-}
-
-/** Al ENTREGAR una solicitud de material, lo entregado queda cargado en la
- * Ban de quien lo pidio (la primera que tenga asignada, por placa). Sin Ban
- * asignada no hace nada: la solicitud sigue siendo un registro valido. */
-export async function creditVehicleStockForDelivery(
-  tx: Prisma.TransactionClient,
-  requesterId: string,
-  itemId: string,
-  quantity: number,
-): Promise<void> {
-  const item = await tx.inventoryItem.findUnique({ where: { id: itemId }, select: { type: true } });
-  if (item?.type !== InventoryItemType.MATERIAL) {
-    return;
-  }
-  const vehicle = await tx.vehicle.findFirst({ where: { assignedToId: requesterId }, orderBy: { plate: "asc" } });
-  if (!vehicle) {
-    return;
-  }
-  await tx.vehicleMaterialStock.upsert({
-    where: { vehicleId_itemId: { vehicleId: vehicle.id, itemId } },
-    update: { quantity: { increment: quantity } },
-    create: { vehicleId: vehicle.id, itemId, quantity },
   });
 }
 

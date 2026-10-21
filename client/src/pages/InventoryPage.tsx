@@ -8,8 +8,10 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { MediaFilePreview } from "../components/MediaFilePreview";
 import { MediaLightbox } from "../components/MediaLightbox";
 import type { LightboxMedia } from "../components/MediaLightbox";
+import { DeliverMaterialPanel } from "../components/DeliverMaterialPanel";
 import { MediaThumb } from "../components/MediaThumb";
 import { PageHeader } from "../components/PageHeader";
+import { StockReportButtons } from "../components/StockReportButtons";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
 import { isInventoryRole } from "../types/auth";
@@ -60,7 +62,7 @@ function isLowStock(item: InventoryItem): boolean {
  * de sus items (foto, descripcion, precio y cantidad). La Mercaderista (y
  * Admin/Gerente) crea, renombra y elimina carpetas y mueve items entre ellas. */
 export function InventoryPage() {
-  const { t } = useTranslation(["inventory", "common"]);
+  const { t } = useTranslation(["inventory", "stock", "common"]);
   const { user } = useAuth();
   const canManage = Boolean(user && isInventoryRole(user.role));
   const [searchParams, setSearchParams] = useSearchParams();
@@ -99,6 +101,7 @@ export function InventoryPage() {
   const [moveError, setMoveError] = useState<string | null>(null);
 
   const [lightboxMedia, setLightboxMedia] = useState<LightboxMedia | null>(null);
+  const [isDeliverOpen, setIsDeliverOpen] = useState(false);
 
   const selectedFolder = folders?.find((folder) => folder.id === selectedFolderId) ?? null;
 
@@ -140,6 +143,7 @@ export function InventoryPage() {
     setSelectedItemIds(new Set());
     setMoveTargetId("");
     setSearch("");
+    setIsDeliverOpen(false);
     void loadItems();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [typeFilter, selectedFolderId]);
@@ -432,8 +436,32 @@ export function InventoryPage() {
 
         {!folders && !loadError && <p className="page-loading">{t("loading", { ns: "common" })}</p>}
 
+        {canManage && <StockReportButtons scope="general" label={t("generalReport", { ns: "stock" })} />}
+
         {folders && (
           <ul className="folder-grid">
+            {canManage && (
+              <>
+                <li className="folder-card">
+                  <Link to="/inventory/projects" className="folder-card__open">
+                    <span className="folder-card__icon" aria-hidden="true">
+                      📋
+                    </span>
+                    <span className="folder-card__name">{t("projectsFolder", { ns: "stock" })}</span>
+                    <span className="folder-card__count">{t("projectsFolderHint", { ns: "stock" })}</span>
+                  </Link>
+                </li>
+                <li className="folder-card">
+                  <Link to="/inventory/technicians" className="folder-card__open">
+                    <span className="folder-card__icon" aria-hidden="true">
+                      👷
+                    </span>
+                    <span className="folder-card__name">{t("techniciansFolder", { ns: "stock" })}</span>
+                    <span className="folder-card__count">{t("techniciansFolderHint", { ns: "stock" })}</span>
+                  </Link>
+                </li>
+              </>
+            )}
             {folders.map((folder) => (
               <li key={folder.id} className="folder-card">
                 <button type="button" className="folder-card__open" onClick={() => openFolder(folder.id)}>
@@ -511,6 +539,24 @@ export function InventoryPage() {
           </select>
         </label>
       </div>
+
+      {canManage && (
+        <div className="stock-folder-tools">
+          <StockReportButtons scope="folder" id={selectedFolderId} />
+          {selectedFolder?.isDeposit && (
+            <button type="button" onClick={() => setIsDeliverOpen((open) => !open)}>
+              {t("deliverButton", { ns: "stock" })}
+            </button>
+          )}
+        </div>
+      )}
+
+      {canManage && isDeliverOpen && (
+        <DeliverMaterialPanel
+          onDone={() => void Promise.all([loadItems(), loadFolders()])}
+          onCancel={() => setIsDeliverOpen(false)}
+        />
+      )}
 
       {canManage && selectedItemIds.size > 0 && (
         <div className="inventory-move-bar">

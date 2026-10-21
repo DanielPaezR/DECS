@@ -24,6 +24,8 @@ interface MaterialPickerProps {
   onChoose: (choice: MaterialChoice | null) => void;
   /** Texto de la lupa cuando todavia no hay nada escrito. */
   placeholder: string;
+  /** false = solo materiales del catalogo (ej. entregas del Deposito). */
+  allowFreeText?: boolean;
 }
 
 const MAX_RESULTS = 8;
@@ -31,7 +33,7 @@ const MAX_RESULTS = 8;
 /** Buscador de materiales con lupa: escribes y filtra el catalogo (la lista va
  * a ser larga). Si lo escrito no esta en el catalogo, ofrece usarlo tal cual
  * como texto libre. */
-export function MaterialPicker({ items, choice, onChoose, placeholder }: MaterialPickerProps) {
+export function MaterialPicker({ items, choice, onChoose, placeholder, allowFreeText = true }: MaterialPickerProps) {
   const { t } = useTranslation("requestMaterials");
   const listId = useId();
   const [query, setQuery] = useState("");
@@ -81,7 +83,7 @@ export function MaterialPicker({ items, choice, onChoose, placeholder }: Materia
           event.preventDefault();
           if (matches[0]) {
             choose({ itemId: matches[0].id, name: matches[0].name, unit: matches[0].unit });
-          } else if (needle) {
+          } else if (needle && allowFreeText) {
             choose({ itemId: null, name: query.trim(), unit: "" });
           }
         }}
@@ -96,7 +98,7 @@ export function MaterialPicker({ items, choice, onChoose, placeholder }: Materia
               </button>
             </li>
           ))}
-          {!hasExactMatch && (
+          {allowFreeText && !hasExactMatch && (
             <li role="option" aria-selected={false}>
               <button
                 type="button"

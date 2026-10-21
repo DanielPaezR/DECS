@@ -1,6 +1,6 @@
 import { randomUUID } from "crypto";
 import { MaterialRequestStatus } from "@prisma/client";
-import { creditVehicleStockForDelivery } from "../vehicle-materials/vehicle-materials.service";
+import { creditUserStockForDelivery } from "../stock/stock.service";
 import { prisma } from "../../config/prisma";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
@@ -254,9 +254,14 @@ async function applyMaterialRequestResolution(
       );
     }
 
-    // Lo entregado queda cargado en la Ban del tecnico que lo pidio (su
-    // "deposito"), si tiene una asignada.
-    await creditVehicleStockForDelivery(tx, existing.requestedById, existing.itemId!, existing.quantity);
+    // Lo entregado queda a nombre del tecnico que lo pidio (y se registra la
+    // entrega); lo que hay en su Ban se mueve aparte con las transferencias.
+    await creditUserStockForDelivery(tx, {
+      recipientId: existing.requestedById,
+      deliveredById: resolverId,
+      itemId: existing.itemId!,
+      quantity: existing.quantity,
+    });
 
     return tx.materialRequest.update({
       where: { id: requestId },

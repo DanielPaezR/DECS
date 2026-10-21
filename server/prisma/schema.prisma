@@ -35,6 +35,13 @@ enum InventoryItemType {
   MATERIAL
 }
 
+// De donde salio el material que se uso en un proyecto: del stock personal del
+// tecnico o del de su Ban.
+enum MaterialUsageSource {
+  PERSONAL
+  VEHICLE
+}
+
 enum MaterialRequestStatus {
   PENDIENTE
   APROBADA
@@ -342,6 +349,11 @@ model User {
 
   toolAssignments            ToolAssignment[]         @relation("ToolAssignmentUser")
   materialRequests           MaterialRequest[]        @relation("MaterialRequestRequestedBy")
+  materialStocks             UserMaterialStock[]
+  materialDeliveriesReceived MaterialDelivery[]       @relation("MaterialDeliveryTo")
+  materialDeliveriesMade     MaterialDelivery[]       @relation("MaterialDeliveryBy")
+  materialUsages             MaterialUsage[]          @relation("MaterialUsageBy")
+  materialUsagesEdited       MaterialUsage[]          @relation("MaterialUsageEditedBy")
   resolvedMaterialRequests   MaterialRequest[]        @relation("MaterialRequestResolvedBy")
   toolIncidentReports        ToolIncidentReport[]     @relation("ToolIncidentReportedBy")
   toolTransferRequestsFrom   ToolTransferRequest[]    @relation("ToolTransferRequestFromUser")
@@ -447,6 +459,7 @@ model Project {
   chatMessages     ChatMessage[]
   chatReadStates   ChatReadState[]
   materialRequests MaterialRequest[]
+  materialUsages   MaterialUsage[]
   emergencies      Emergency[]
 
   createdAt DateTime @default(now())
@@ -492,6 +505,7 @@ model Activity {
   assignments ActivityAssignment[]
   timeEntries TimeEntry[]
   evidences   Evidence[]
+  materialUsages MaterialUsage[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -965,6 +979,9 @@ model InventoryItem {
   toolAssignments   ToolAssignment[]
   materialRequests  MaterialRequest[]
   vehicleStocks     VehicleMaterialStock[]
+  userStocks        UserMaterialStock[]
+  deliveries        MaterialDelivery[]
+  usages            MaterialUsage[]
   materialTransfers MaterialTransfer[]
 
   createdAt DateTime @default(now())
@@ -1269,6 +1286,7 @@ model Vehicle {
   // La Ban como deposito de materiales del tecnico (cantidades por item) y
   // las transferencias de materiales hacia/desde ella.
   materialStocks        VehicleMaterialStock[]
+  materialUsages        MaterialUsage[]
   materialTransfersFrom MaterialTransfer[]     @relation("MaterialTransferFromVehicle")
   materialTransfersTo   MaterialTransfer[]     @relation("MaterialTransferToVehicle")
 
@@ -1546,4 +1564,93 @@ model EmergencyAssignment {
 
   @@unique([emergencyId, userId])
   @@map("emergency_assignments")
+}
+
+// Material que tiene a su nombre un tecnico (entregado desde el Deposito).
+// El de su Ban va aparte (VehicleMaterialStock).
+model UserMaterialStock {
+  id String @id @default(cuid())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  itemId String
+  item   InventoryItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  quantity  Int
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, itemId])
+  @@index([itemId])
+  @@map("user_material_stocks")
+}
+
+// Entrega de material del Deposito a un tecnico: baja el stock del Deposito y
+// sube el del tecnico. Una fila por material; las de un mismo envio comparten
+// batchId. unitPrice es una foto del precio al entregar (para los informes).
+model MaterialDelivery {
+  id      String @id @default(cuid())
+  batchId String
+
+  itemId String
+  item   InventoryItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  quantity  Int
+  unitPrice Decimal? @db.Decimal(10, 2)
+
+  toUserId String
+  toUser   User   @relation("MaterialDeliveryTo", fields: [toUserId], references: [id])
+
+  deliveredById String
+  deliveredBy   User   @relation("MaterialDeliveryBy", fields: [deliveredById], references: [id])
+
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([toUserId])
+  @@index([itemId])
+  @@index([batchId])
+  @@index([createdAt])
+  @@map("material_deliveries")
+}
+
+// Material que un trabajador marco como usado en un proyecto (opcionalmente
+// en una actividad). Baja del stock de origen (personal o de su Ban); la
+// Mercaderista puede corregirlo o borrarlo y el stock se ajusta de vuelta.
+model MaterialUsage {
+  id String @id @default(cuid())
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  activityId String?
+  activity   Activity? @relation(fields: [activityId], references: [id], onDelete: SetNull)
+
+  itemId String
+  item   InventoryItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  quantity  Int
+  unitPrice Decimal? @db.Decimal(10, 2)
+
+  usedById String
+  usedBy   User   @relation("MaterialUsageBy", fields: [usedById], references: [id])
+
+  source    MaterialUsageSource
+  vehicleId String?
+  vehicle   Vehicle?            @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+
+  note String?
+
+  editedById String?
+  editedBy   User?     @relation("MaterialUsageEditedBy", fields: [editedById], references: [id])
+  editedAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId])
+  @@index([activityId])
+  @@index([usedById])
+  @@index([itemId])
+  @@map("material_usages")
 }

@@ -6,12 +6,12 @@ import { apiClient } from "../api/client";
 import { MediaLightbox } from "../components/MediaLightbox";
 import type { LightboxMedia } from "../components/MediaLightbox";
 import { MediaThumb } from "../components/MediaThumb";
+import type { MyStock } from "../types/stock";
 import { PageHeader } from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
 import { TOOL_INCIDENT_TYPES } from "../types/inventory";
 import type {
-  MaterialRequest,
   ToolAssignment,
   ToolAssignmentVehicle,
   ToolIncidentType,
@@ -46,7 +46,7 @@ export function MyToolsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [materialRequests, setMaterialRequests] = useState<MaterialRequest[] | null>(null);
+  const [myStock, setMyStock] = useState<MyStock | null>(null);
   const [lightboxMedia, setLightboxMedia] = useState<LightboxMedia | null>(null);
 
   const [reportingId, setReportingId] = useState<string | null>(null);
@@ -82,14 +82,12 @@ export function MyToolsPage() {
     }
   }
 
-  async function loadMaterialRequests() {
+  async function loadMyStock() {
     try {
-      const response = await apiClient.get<{ requests: MaterialRequest[] }>("/material-requests/mine", {
-        params: { status: "ENTREGADA" },
-      });
-      setMaterialRequests(response.data.requests);
+      const response = await apiClient.get<MyStock>("/stock/mine");
+      setMyStock(response.data);
     } catch {
-      // La seccion de materiales recibidos simplemente no se muestra si falla;
+      // La seccion de material a mi nombre simplemente no se muestra si falla;
       // el error principal de la pagina (si lo hay) ya se ve via loadError.
     }
   }
@@ -125,7 +123,7 @@ export function MyToolsPage() {
 
   useEffect(() => {
     void loadAssignments();
-    void loadMaterialRequests();
+    void loadMyStock();
     void loadTransferRequests();
     void loadMyVehicles();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -382,42 +380,50 @@ export function MyToolsPage() {
         </section>
       )}
 
-      {!isLoading && !loadError && materialRequests && materialRequests.length > 0 && (
+      {!isLoading && !loadError && myStock && (
         <section>
-          <h2>{t("materialsSectionTitle", { ns: "myTools" })}</h2>
-          <ul className="card-list">
-            {materialRequests.map((materialRequest) => (
-              <li key={materialRequest.id} className="card">
-                {materialRequest.item?.photoUrl && (
-                  <MediaThumb
-                    url={materialRequest.item.photoUrl}
-                    alt={materialRequest.item.name}
-                    onClick={() =>
-                      setLightboxMedia({ url: materialRequest.item!.photoUrl as string, alt: materialRequest.item!.name })
-                    }
-                  />
-                )}
-                <div className="card-header">
-                  <span className="card-title">{materialRequest.item?.name ?? materialRequest.itemNameFreeText}</span>
-                </div>
-                <span className="card-meta">
-                  {t("materialQuantityLabel", { ns: "myTools" })}: {materialRequest.quantity}
-                </span>
-                {materialRequest.resolvedAt && (
-                  <span className="card-meta">
-                    {t("materialDeliveredAtLabel", { ns: "myTools" })}: {formatDate(materialRequest.resolvedAt)}
-                  </span>
-                )}
-              </li>
+          <h2>{t("myStockTitle", { ns: "stock" })}</h2>
+          {myStock.personal.length === 0 ? (
+            <p>{t("myStockEmpty", { ns: "stock" })}</p>
+          ) : (
+            <ul className="inventory-grid">
+              {myStock.personal.map((row) => (
+                <li key={row.id} className="inventory-tile">
+                  {row.item.photoUrl ? (
+                    <MediaThumb
+                      url={row.item.photoUrl}
+                      alt={row.item.name}
+                      onClick={() => setLightboxMedia({ url: row.item.photoUrl as string, alt: row.item.name })}
+                    />
+                  ) : (
+                    <div className="inventory-tile__placeholder" aria-hidden="true">
+                      📦
+                    </div>
+                  )}
+                  <span className="inventory-tile__name">{row.item.name}</span>
+                  <div className="inventory-tile__facts">
+                    <span>
+                      {row.quantity} {row.item.unit}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {myStock.vehicles
+            .filter((vehicle) => vehicle.stock.length > 0)
+            .map((vehicle) => (
+              <div key={vehicle.id} className="stock-van">
+                <h3>{t("myStockVan", { ns: "stock", plate: vehicle.plate })}</h3>
+                <ul className="request-lines">
+                  {vehicle.stock.map((row) => (
+                    <li key={row.id}>
+                      {row.quantity} {row.item.unit} — {row.item.name}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
-          </ul>
-        </section>
-      )}
-
-      {!isLoading && !loadError && materialRequests && materialRequests.length === 0 && (
-        <section>
-          <h2>{t("materialsSectionTitle", { ns: "myTools" })}</h2>
-          <p>{t("materialsEmpty", { ns: "myTools" })}</p>
         </section>
       )}
 

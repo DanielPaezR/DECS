@@ -21,6 +21,7 @@ import esMaterialRequests from "../locales/es/materialRequests.json";
 import esToolAssignments from "../locales/es/toolAssignments.json";
 import esToolIncidents from "../locales/es/toolIncidents.json";
 import esMyTools from "../locales/es/myTools.json";
+import esStock from "../locales/es/stock.json";
 import esRequestMaterials from "../locales/es/requestMaterials.json";
 import esAgenda from "../locales/es/agenda.json";
 import esToday from "../locales/es/today.json";
@@ -53,6 +54,7 @@ import enMaterialRequests from "../locales/en/materialRequests.json";
 import enToolAssignments from "../locales/en/toolAssignments.json";
 import enToolIncidents from "../locales/en/toolIncidents.json";
 import enMyTools from "../locales/en/myTools.json";
+import enStock from "../locales/en/stock.json";
 import enRequestMaterials from "../locales/en/requestMaterials.json";
 import enAgenda from "../locales/en/agenda.json";
 import enToday from "../locales/en/today.json";
@@ -85,6 +87,7 @@ import papMaterialRequests from "../locales/pap/materialRequests.json";
 import papToolAssignments from "../locales/pap/toolAssignments.json";
 import papToolIncidents from "../locales/pap/toolIncidents.json";
 import papMyTools from "../locales/pap/myTools.json";
+import papStock from "../locales/pap/stock.json";
 import papRequestMaterials from "../locales/pap/requestMaterials.json";
 import papAgenda from "../locales/pap/agenda.json";
 import papToday from "../locales/pap/today.json";
@@ -130,6 +133,7 @@ void i18n
         toolAssignments: esToolAssignments,
         toolIncidents: esToolIncidents,
         myTools: esMyTools,
+        stock: esStock,
         requestMaterials: esRequestMaterials,
         agenda: esAgenda,
         today: esToday,
@@ -164,6 +168,7 @@ void i18n
         toolAssignments: enToolAssignments,
         toolIncidents: enToolIncidents,
         myTools: enMyTools,
+        stock: enStock,
         requestMaterials: enRequestMaterials,
         agenda: enAgenda,
         today: enToday,
@@ -198,6 +203,7 @@ void i18n
         toolAssignments: papToolAssignments,
         toolIncidents: papToolIncidents,
         myTools: papMyTools,
+        stock: papStock,
         requestMaterials: papRequestMaterials,
         agenda: papAgenda,
         today: papToday,
@@ -235,6 +241,7 @@ void i18n
       "toolAssignments",
       "toolIncidents",
       "myTools",
+      "stock",
       "requestMaterials",
       "agenda",
       "today",

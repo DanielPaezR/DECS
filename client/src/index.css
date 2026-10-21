@@ -3881,3 +3881,49 @@ a.card-title:hover {
   color: var(--text);
   border: 1px solid var(--border);
 }
+
+.stock-report-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.stock-report-buttons__label {
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.stock-folder-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stock-van {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.stock-van h3,
+.stock-van h4 {
+  margin: 0 0 8px;
+  color: var(--text-h);
+}
+
+.material-usage-panel {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.material-usage-panel h4 {
+  margin: 0 0 8px;
+  color: var(--text-h);
+}

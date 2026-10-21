@@ -88,7 +88,7 @@ describe("vehicle-materials — la Ban como deposito de materiales", () => {
     expect(add.status).toBe(403);
   });
 
-  it("entregar una solicitud de material carga lo entregado en la Ban de quien lo pidio (y baja el deposito central)", async () => {
+  it("entregar una solicitud de material lo deja a nombre de quien lo pidio (no en la Ban), lo registra y baja el deposito central", async () => {
     const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
     const mercaderista = await createAndLoginUser(app, { role: Role.MERCADERISTA });
     const van = await createVehicle(worker.user.id);
@@ -103,11 +103,18 @@ describe("vehicle-materials — la Ban como deposito de materiales", () => {
       .send({ status: "ENTREGADA" });
     expect(res.status).toBe(200);
 
-    expect(await stockOf(van.id, item.id)).toBe(12);
+    expect(await stockOf(van.id, item.id)).toBe(0);
+    const personal = await prisma.userMaterialStock.findUniqueOrThrow({
+      where: { userId_itemId: { userId: worker.user.id, itemId: item.id } },
+    });
+    expect(personal.quantity).toBe(12);
+    const deliveries = await prisma.materialDelivery.findMany({ where: { toUserId: worker.user.id } });
+    expect(deliveries).toHaveLength(1);
+    expect(deliveries[0]).toMatchObject({ itemId: item.id, quantity: 12, deliveredById: mercaderista.user.id });
     expect((await prisma.inventoryItem.findUniqueOrThrow({ where: { id: item.id } })).stockQuantity).toBe(38);
   });
 
-  it("entregar a un trabajador SIN Ban no falla (solo no hay a donde cargarlo)", async () => {
+  it("entregar a un trabajador SIN Ban tambien queda a su nombre", async () => {
     const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
     const mercaderista = await createAndLoginUser(app, { role: Role.MERCADERISTA });
     const item = await createInventoryItem({ type: InventoryItemType.MATERIAL, stockQuantity: 50 });
@@ -121,6 +128,10 @@ describe("vehicle-materials — la Ban como deposito de materiales", () => {
       .send({ status: "ENTREGADA" });
     expect(res.status).toBe(200);
     expect(await prisma.vehicleMaterialStock.count()).toBe(0);
+    const personal = await prisma.userMaterialStock.findUniqueOrThrow({
+      where: { userId_itemId: { userId: worker.user.id, itemId: item.id } },
+    });
+    expect(personal.quantity).toBe(5);
   });
 });
 

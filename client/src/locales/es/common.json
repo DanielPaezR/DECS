@@ -248,7 +248,12 @@
       "ADVANCE_REQUEST_ALREADY_RESOLVED": "Esta solicitud ya fue resuelta",
       "INVENTORY_FOLDER_NOT_FOUND": "Carpeta no encontrada",
       "INVENTORY_FOLDER_PROTECTED": "La carpeta Depósito no se puede renombrar ni eliminar",
-      "INVENTORY_FOLDER_NOT_EMPTY": "La carpeta tiene ítems: muévelos antes de eliminarla"
+      "INVENTORY_FOLDER_NOT_EMPTY": "La carpeta tiene ítems: muévelos antes de eliminarla",
+      "INVENTORY_ITEM_HAS_HISTORY": "No se puede eliminar: este ítem tiene entregas, usos en proyectos o stock en técnicos o Bans",
+      "STOCK_RECIPIENT_INVALID": "La entrega debe ser a un técnico activo",
+      "USER_MATERIAL_INSUFFICIENT_STOCK": "No tienes suficiente de ese material a tu nombre",
+      "MATERIAL_USAGE_NOT_FOUND": "No se encontró el registro de material usado",
+      "MATERIAL_USAGE_VEHICLE_NOT_YOURS": "Esa Ban no está a tu cargo"
     }
   },
   "notifications": {

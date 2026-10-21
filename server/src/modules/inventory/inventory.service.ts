@@ -166,6 +166,24 @@ export async function deleteInventoryItem(itemId: string) {
     );
   }
 
+  // Filas de stock en 0 ya no cuentan para nada: se limpian para que la FK no estorbe.
+  await Promise.all([
+    prisma.userMaterialStock.deleteMany({ where: { itemId, quantity: { lte: 0 } } }),
+    prisma.vehicleMaterialStock.deleteMany({ where: { itemId, quantity: { lte: 0 } } }),
+  ]);
+  const [deliveries, usages, userStocks, vehicleStocks] = await Promise.all([
+    prisma.materialDelivery.count({ where: { itemId } }),
+    prisma.materialUsage.count({ where: { itemId } }),
+    prisma.userMaterialStock.count({ where: { itemId, quantity: { gt: 0 } } }),
+    prisma.vehicleMaterialStock.count({ where: { itemId, quantity: { gt: 0 } } }),
+  ]);
+  if (deliveries + usages + userStocks + vehicleStocks > 0) {
+    throw ApiError.conflict(
+      ErrorCode.INVENTORY_ITEM_HAS_HISTORY,
+      "No se puede eliminar: este ítem tiene entregas, usos en proyectos o stock en técnicos o Bans",
+    );
+  }
+
   const pendingRequest = await prisma.materialRequest.findFirst({
     where: { itemId, status: MaterialRequestStatus.PENDIENTE },
     select: { id: true },

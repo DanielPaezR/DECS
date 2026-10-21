@@ -1,0 +1,371 @@
+import { InventoryItemType, Role } from "@prisma/client";
+import { describe, expect, it, vi } from "vitest";
+import request from "supertest";
+import { app } from "../../app";
+import { prisma } from "../../config/prisma";
+import {
+  authHeader,
+  createAndLoginUser,
+  createInventoryItem,
+  createTestActivity,
+  createTestProject,
+} from "../../../tests/factories";
+
+// Nunca se manda un push real en tests.
+vi.mock("../../utils/push", () => ({
+  sendPushToUser: vi.fn().mockResolvedValue(undefined),
+  notifyInventoryRoles: vi.fn().mockResolvedValue(undefined),
+  notifyRoles: vi.fn().mockResolvedValue(undefined),
+}));
+
+let plateCounter = 0;
+async function createVehicle(assignedToId?: string) {
+  plateCounter += 1;
+  return prisma.vehicle.create({
+    data: { plate: `STK-${plateCounter}-${Date.now() % 100000}`, brand: "Toyota", model: "Hilux", year: 2020, assignedToId },
+  });
+}
+
+async function setup() {
+  const mercaderista = await createAndLoginUser(app, { role: Role.MERCADERISTA });
+  const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO, name: "Tecnico Uno" });
+  const admin = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
+  const cable = await createInventoryItem({ type: InventoryItemType.MATERIAL, name: "Cable", stockQuantity: 100 });
+  await prisma.inventoryItem.update({ where: { id: cable.id }, data: { price: 2.5 } });
+  return { mercaderista, worker, admin, cable };
+}
+
+async function personalStock(userId: string, itemId: string): Promise<number> {
+  const row = await prisma.userMaterialStock.findUnique({ where: { userId_itemId: { userId, itemId } } });
+  return row?.quantity ?? 0;
+}
+
+async function depositStock(itemId: string): Promise<number> {
+  return (await prisma.inventoryItem.findUniqueOrThrow({ where: { id: itemId } })).stockQuantity;
+}
+
+describe("stock — entregas del Deposito a un tecnico", () => {
+  it("baja el Deposito, sube el stock del tecnico y deja registro (varios materiales en un envio)", async () => {
+    const { mercaderista, worker, cable } = await setup();
+    const breaker = await createInventoryItem({ type: InventoryItemType.MATERIAL, name: "Breaker", stockQuantity: 10 });
+
+    const res = await request(app)
+      .post("/api/stock/deliveries")
+      .set(...authHeader(mercaderista.accessToken))
+      .send({
+        toUserId: worker.user.id,
+        note: "Para Paraguana",
+        items: [
+          { itemId: cable.id, quantity: 30 },
+          { itemId: breaker.id, quantity: 2 },
+        ],
+      });
+    expect(res.status).toBe(201);
+    expect(res.body.deliveries).toHaveLength(2);
+    expect(new Set(res.body.deliveries.map((d: { batchId: string }) => d.batchId)).size).toBe(1);
+
+    expect(await depositStock(cable.id)).toBe(70);
+    expect(await depositStock(breaker.id)).toBe(8);
+    expect(await personalStock(worker.user.id, cable.id)).toBe(30);
+    expect(await personalStock(worker.user.id, breaker.id)).toBe(2);
+    const delivery = await prisma.materialDelivery.findFirstOrThrow({ where: { itemId: cable.id } });
+    expect(Number(delivery.unitPrice)).toBe(2.5);
+    expect(delivery.deliveredById).toBe(mercaderista.user.id);
+  });
+
+  it("es atomica: sin stock suficiente en uno de los materiales no se entrega ninguno", async () => {
+    const { mercaderista, worker, cable } = await setup();
+    const scarce = await createInventoryItem({ type: InventoryItemType.MATERIAL, name: "Escaso", stockQuantity: 1 });
+
+    const res = await request(app)
+      .post("/api/stock/deliveries")
+      .set(...authHeader(mercaderista.accessToken))
+      .send({
+        toUserId: worker.user.id,
+        items: [
+          { itemId: cable.id, quantity: 10 },
+          { itemId: scarce.id, quantity: 5 },
+        ],
+      });
+    expect(res.status).toBe(400);
+    expect(res.body.errorCode).toBe("INSUFFICIENT_STOCK");
+    expect(await depositStock(cable.id)).toBe(100);
+    expect(await personalStock(worker.user.id, cable.id)).toBe(0);
+    expect(await prisma.materialDelivery.count()).toBe(0);
+  });
+
+  it("rechaza herramientas, destinatarios que no son tecnicos y a quien no es de inventario", async () => {
+    const { mercaderista, worker, cable } = await setup();
+    const tool = await createInventoryItem({ type: InventoryItemType.HERRAMIENTA, stockQuantity: 5 });
+    const admin = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
+    const post = (token: string, body: object) =>
+      request(app).post("/api/stock/deliveries").set(...authHeader(token)).send(body);
+
+    expect((await post(mercaderista.accessToken, { toUserId: worker.user.id, items: [{ itemId: tool.id, quantity: 1 }] })).body.errorCode).toBe(
+      "ITEM_NOT_A_MATERIAL",
+    );
+    expect((await post(mercaderista.accessToken, { toUserId: admin.user.id, items: [{ itemId: cable.id, quantity: 1 }] })).body.errorCode).toBe(
+      "STOCK_RECIPIENT_INVALID",
+    );
+    expect((await post(worker.accessToken, { toUserId: worker.user.id, items: [{ itemId: cable.id, quantity: 1 }] })).status).toBe(403);
+  });
+
+  it("dos entregas concurrentes de lo ultimo que hay: solo una pasa y el Deposito no queda negativo", async () => {
+    const { mercaderista, worker } = await setup();
+    const last = await createInventoryItem({ type: InventoryItemType.MATERIAL, stockQuantity: 5 });
+    const send = () =>
+      request(app)
+        .post("/api/stock/deliveries")
+        .set(...authHeader(mercaderista.accessToken))
+        .send({ toUserId: worker.user.id, items: [{ itemId: last.id, quantity: 5 }] });
+
+    const results = await Promise.all([send(), send()]);
+    expect(results.map((r) => r.status).sort()).toEqual([201, 400]);
+    expect(await depositStock(last.id)).toBe(0);
+    expect(await personalStock(worker.user.id, last.id)).toBe(5);
+  });
+});
+
+describe("stock — material usado en proyectos", () => {
+  async function withProjectAndActivity() {
+    const base = await setup();
+    const project = await createTestProject({ createdById: base.admin.user.id, name: "Paraguana 7 E" });
+    const activity = await createTestActivity({ projectId: project.id, assignedUserIds: [base.worker.user.id] });
+    await prisma.userMaterialStock.create({ data: { userId: base.worker.user.id, itemId: base.cable.id, quantity: 20 } });
+    return { ...base, project, activity };
+  }
+
+  it("el trabajador marca material usado: baja su stock personal y queda en la carpeta del proyecto con el precio del momento", async () => {
+    const { worker, cable, project, activity, mercaderista } = await withProjectAndActivity();
+
+    const res = await request(app)
+      .post("/api/stock/usages")
+      .set(...authHeader(worker.accessToken))
+      .send({ projectId: project.id, activityId: activity.id, itemId: cable.id, quantity: 8, source: "PERSONAL", note: "tablero" });
+    expect(res.status).toBe(201);
+    expect(await personalStock(worker.user.id, cable.id)).toBe(12);
+
+    const detail = await request(app)
+      .get(`/api/stock/views/projects/${project.id}`)
+      .set(...authHeader(mercaderista.accessToken));
+    expect(detail.status).toBe(200);
+    expect(detail.body.usages).toHaveLength(1);
+    expect(detail.body.totals[0]).toMatchObject({ quantity: 8, cost: 20 });
+    expect(detail.body.totalCost).toBe(20);
+  });
+
+  it("no deja usar mas de lo que tiene a su nombre", async () => {
+    const { worker, cable, project } = await withProjectAndActivity();
+    const res = await request(app)
+      .post("/api/stock/usages")
+      .set(...authHeader(worker.accessToken))
+      .send({ projectId: project.id, itemId: cable.id, quantity: 21, source: "PERSONAL" });
+    expect(res.status).toBe(400);
+    expect(res.body.errorCode).toBe("USER_MATERIAL_INSUFFICIENT_STOCK");
+    expect(await personalStock(worker.user.id, cable.id)).toBe(20);
+    expect(await prisma.materialUsage.count()).toBe(0);
+  });
+
+  it("puede usar lo que hay en SU Ban, pero no la de otro", async () => {
+    const { worker, cable, project } = await withProjectAndActivity();
+    const ownVan = await createVehicle(worker.user.id);
+    const otherVan = await createVehicle();
+    await prisma.vehicleMaterialStock.create({ data: { vehicleId: ownVan.id, itemId: cable.id, quantity: 6 } });
+
+    const ok = await request(app)
+      .post("/api/stock/usages")
+      .set(...authHeader(worker.accessToken))
+      .send({ projectId: project.id, itemId: cable.id, quantity: 4, source: "VEHICLE", vehicleId: ownVan.id });
+    expect(ok.status).toBe(201);
+    expect((await prisma.vehicleMaterialStock.findFirstOrThrow({ where: { vehicleId: ownVan.id } })).quantity).toBe(2);
+    expect(await personalStock(worker.user.id, cable.id)).toBe(20);
+
+    const foreign = await request(app)
+      .post("/api/stock/usages")
+      .set(...authHeader(worker.accessToken))
+      .send({ projectId: project.id, itemId: cable.id, quantity: 1, source: "VEHICLE", vehicleId: otherVan.id });
+    expect(foreign.status).toBe(403);
+    expect(foreign.body.errorCode).toBe("MATERIAL_USAGE_VEHICLE_NOT_YOURS");
+
+    const noVehicle = await request(app)
+      .post("/api/stock/usages")
+      .set(...authHeader(worker.accessToken))
+      .send({ projectId: project.id, itemId: cable.id, quantity: 1, source: "VEHICLE" });
+    expect(noVehicle.status).toBe(400);
+  });
+
+  it("un trabajador no puede registrar material en un proyecto donde no tiene actividades", async () => {
+    const { worker, cable, admin } = await withProjectAndActivity();
+    const foreignProject = await createTestProject({ createdById: admin.user.id, name: "Ajeno" });
+    const res = await request(app)
+      .post("/api/stock/usages")
+      .set(...authHeader(worker.accessToken))
+      .send({ projectId: foreignProject.id, itemId: cable.id, quantity: 1, source: "PERSONAL" });
+    expect(res.status).toBe(404);
+  });
+
+  it("la Mercaderista corrige la cantidad (el stock se ajusta) y borra el registro (todo vuelve)", async () => {
+    const { worker, cable, project, mercaderista } = await withProjectAndActivity();
+    const usage = (
+      await request(app)
+        .post("/api/stock/usages")
+        .set(...authHeader(worker.accessToken))
+        .send({ projectId: project.id, itemId: cable.id, quantity: 8, source: "PERSONAL" })
+    ).body.usage;
+    expect(await personalStock(worker.user.id, cable.id)).toBe(12);
+
+    const lower = await request(app)
+      .patch(`/api/stock/usages/${usage.id}`)
+      .set(...authHeader(mercaderista.accessToken))
+      .send({ quantity: 5 });
+    expect(lower.status).toBe(200);
+    expect(lower.body.usage.editedBy.id).toBe(mercaderista.user.id);
+    expect(await personalStock(worker.user.id, cable.id)).toBe(15);
+
+    const tooMuch = await request(app)
+      .patch(`/api/stock/usages/${usage.id}`)
+      .set(...authHeader(mercaderista.accessToken))
+      .send({ quantity: 50 });
+    expect(tooMuch.status).toBe(400);
+    expect(await personalStock(worker.user.id, cable.id)).toBe(15);
+
+    const removed = await request(app)
+      .delete(`/api/stock/usages/${usage.id}`)
+      .set(...authHeader(mercaderista.accessToken));
+    expect(removed.status).toBe(204);
+    expect(await personalStock(worker.user.id, cable.id)).toBe(20);
+    expect(await prisma.materialUsage.count()).toBe(0);
+
+    const asWorker = await request(app)
+      .patch(`/api/stock/usages/${usage.id}`)
+      .set(...authHeader(worker.accessToken))
+      .send({ quantity: 1 });
+    expect(asWorker.status).toBe(403);
+  });
+
+  it("el trabajador solo ve sus propios registros y sin precios", async () => {
+    const { worker, cable, project } = await withProjectAndActivity();
+    const other = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    await createTestActivity({ projectId: project.id, assignedUserIds: [other.user.id] });
+    await prisma.userMaterialStock.create({ data: { userId: other.user.id, itemId: cable.id, quantity: 5 } });
+
+    await request(app)
+      .post("/api/stock/usages")
+      .set(...authHeader(worker.accessToken))
+      .send({ projectId: project.id, itemId: cable.id, quantity: 1, source: "PERSONAL" });
+    await request(app)
+      .post("/api/stock/usages")
+      .set(...authHeader(other.accessToken))
+      .send({ projectId: project.id, itemId: cable.id, quantity: 2, source: "PERSONAL" });
+
+    const mine = await request(app).get("/api/stock/usages").set(...authHeader(worker.accessToken));
+    expect(mine.body.usages).toHaveLength(1);
+    expect(mine.body.usages[0]).not.toHaveProperty("unitPrice");
+    expect(mine.body.usages[0].item).not.toHaveProperty("price");
+
+    const myStock = await request(app).get("/api/stock/mine").set(...authHeader(worker.accessToken));
+    expect(myStock.body.personal[0].quantity).toBe(19);
+    expect(myStock.body.personal[0].item).not.toHaveProperty("price");
+  });
+});
+
+describe("stock — carpetas virtuales Tecnicos y Proyectos, borrado de items e informes", () => {
+  it("Tecnicos: muestra herramientas, materiales a su nombre y lo de su Ban por separado", async () => {
+    const { mercaderista, worker, cable } = await setup();
+    const taladro = await createInventoryItem({ type: InventoryItemType.HERRAMIENTA, name: "Taladro" });
+    await prisma.toolAssignment.create({ data: { itemId: taladro.id, userId: worker.user.id } });
+    await prisma.userMaterialStock.create({ data: { userId: worker.user.id, itemId: cable.id, quantity: 7 } });
+    const van = await createVehicle(worker.user.id);
+    await prisma.vehicleMaterialStock.create({ data: { vehicleId: van.id, itemId: cable.id, quantity: 3 } });
+
+    const list = await request(app).get("/api/stock/views/technicians").set(...authHeader(mercaderista.accessToken));
+    expect(list.status).toBe(200);
+    const row = list.body.technicians.find((t: { id: string }) => t.id === worker.user.id);
+    expect(row).toMatchObject({ toolCount: 1, materialCount: 1, vanMaterialCount: 1 });
+
+    const detail = await request(app)
+      .get(`/api/stock/views/technicians/${worker.user.id}`)
+      .set(...authHeader(mercaderista.accessToken));
+    expect(detail.body.tools).toHaveLength(1);
+    expect(detail.body.materials[0].quantity).toBe(7);
+    expect(detail.body.vehicles[0].materials[0].quantity).toBe(3);
+
+    const forbidden = await request(app).get("/api/stock/views/technicians").set(...authHeader(worker.accessToken));
+    expect(forbidden.status).toBe(403);
+  });
+
+  it("no se puede borrar un item con stock en tecnicos o con historial de entregas", async () => {
+    const { mercaderista, worker, cable } = await setup();
+    await request(app)
+      .post("/api/stock/deliveries")
+      .set(...authHeader(mercaderista.accessToken))
+      .send({ toUserId: worker.user.id, items: [{ itemId: cable.id, quantity: 1 }] });
+
+    const res = await request(app).delete(`/api/inventory/${cable.id}`).set(...authHeader(mercaderista.accessToken));
+    expect(res.status).toBe(409);
+    expect(res.body.errorCode).toBe("INVENTORY_ITEM_HAS_HISTORY");
+  });
+
+  it("los informes se descargan en Excel y en PDF para proyecto, tecnico, carpeta, entregas y general", async () => {
+    const { mercaderista, worker, cable, admin } = await setup();
+    const project = await createTestProject({ createdById: admin.user.id, name: "Paraguana 7 E" });
+    await createTestActivity({ projectId: project.id, assignedUserIds: [worker.user.id] });
+    await request(app)
+      .post("/api/stock/deliveries")
+      .set(...authHeader(mercaderista.accessToken))
+      .send({ toUserId: worker.user.id, items: [{ itemId: cable.id, quantity: 10 }] });
+    await request(app)
+      .post("/api/stock/usages")
+      .set(...authHeader(worker.accessToken))
+      .send({ projectId: project.id, itemId: cable.id, quantity: 4, source: "PERSONAL" });
+    const deposit = await request(app).get("/api/inventory/folders").set(...authHeader(mercaderista.accessToken));
+    const folderId = deposit.body.folders[0].id;
+
+    const scopes: Array<[string, string | undefined]> = [
+      ["project", project.id],
+      ["technician", worker.user.id],
+      ["folder", folderId],
+      ["deliveries", undefined],
+      ["general", undefined],
+    ];
+    for (const [scope, id] of scopes) {
+      const xlsx = await request(app)
+        .get("/api/stock/export")
+        .query({ scope, id, format: "xlsx" })
+        .set(...authHeader(mercaderista.accessToken))
+        .buffer(true)
+        .parse((res, cb) => {
+          const chunks: Buffer[] = [];
+          res.on("data", (chunk: Buffer) => chunks.push(chunk));
+          res.on("end", () => cb(null, Buffer.concat(chunks)));
+        });
+      expect(xlsx.status).toBe(200);
+      expect(xlsx.headers["content-disposition"]).toContain(".xlsx");
+      expect((xlsx.body as Buffer).subarray(0, 2).toString()).toBe("PK");
+
+      const pdf = await request(app)
+        .get("/api/stock/export")
+        .query({ scope, id, format: "pdf" })
+        .set(...authHeader(mercaderista.accessToken))
+        .buffer(true)
+        .parse((res, cb) => {
+          const chunks: Buffer[] = [];
+          res.on("data", (chunk: Buffer) => chunks.push(chunk));
+          res.on("end", () => cb(null, Buffer.concat(chunks)));
+        });
+      expect(pdf.status).toBe(200);
+      expect((pdf.body as Buffer).subarray(0, 4).toString()).toBe("%PDF");
+    }
+
+    const missingId = await request(app)
+      .get("/api/stock/export")
+      .query({ scope: "project" })
+      .set(...authHeader(mercaderista.accessToken));
+    expect(missingId.status).toBe(400);
+    const asWorker = await request(app)
+      .get("/api/stock/export")
+      .query({ scope: "general" })
+      .set(...authHeader(worker.accessToken));
+    expect(asWorker.status).toBe(403);
+  });
+});

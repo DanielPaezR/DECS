@@ -248,7 +248,12 @@
       "ADVANCE_REQUEST_ALREADY_RESOLVED": "E solisitud aki ya a wordu resolvé",
       "INVENTORY_FOLDER_NOT_FOUND": "Karpeta no a haña",
       "INVENTORY_FOLDER_PROTECTED": "E karpeta Depósito no por wòrdu kambiá nòmber of eliminá",
-      "INVENTORY_FOLDER_NOT_EMPTY": "E karpeta tin item: move nan promé ku eliminá"
+      "INVENTORY_FOLDER_NOT_EMPTY": "E karpeta tin item: move nan promé ku eliminá",
+      "INVENTORY_ITEM_HAS_HISTORY": "No por eliminá: e item aki tin entrega, uso den proyekto of stock ku técniko of ban",
+      "STOCK_RECIPIENT_INVALID": "E entrega mester ta pa un técniko aktivo",
+      "USER_MATERIAL_INSUFFICIENT_STOCK": "Bo no tin sufisiente di e material ei riba bo nòmber",
+      "MATERIAL_USAGE_NOT_FOUND": "No a haña e registro di material usá",
+      "MATERIAL_USAGE_VEHICLE_NOT_YOURS": "E ban ei no ta bo kargo"
     }
   },
   "notifications": {

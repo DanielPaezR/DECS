@@ -26,6 +26,7 @@ import { vehiclesRouter } from "../modules/vehicles/vehicles.routes";
 import { vehicleMaterialsRouter } from "../modules/vehicle-materials/vehicle-materials.routes";
 import { advancesRouter } from "../modules/advances/advances.routes";
 import { alertsRouter } from "../modules/alerts/alerts.routes";
+import { stockRouter } from "../modules/stock/stock.routes";
 
 export const apiRouter = Router();
 
@@ -53,6 +54,7 @@ apiRouter.use("/vehicles", vehiclesRouter);
 apiRouter.use("/vehicle-materials", vehicleMaterialsRouter);
 apiRouter.use("/advances", advancesRouter);
 apiRouter.use("/alerts", alertsRouter);
+apiRouter.use("/stock", stockRouter);
 apiRouter.use("/fuel-requests", fuelRequestsRouter);
 apiRouter.use("/emergencies", emergenciesRouter);
 apiRouter.use("/reports", reportsRouter);

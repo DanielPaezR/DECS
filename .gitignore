@@ -1,3 +1,6 @@
 .DS_Store
 Thumbs.db
 *.log
+
+# Datos reales de inventario de la empresa (no subir)
+datos-inventario/

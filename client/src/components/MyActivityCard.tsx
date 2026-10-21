@@ -12,6 +12,7 @@ import {
   ImageIcon,
   MapPin,
   MessageCircle,
+  Package,
   Play,
   RotateCw,
   SkipForward,
@@ -26,6 +27,7 @@ import { translateApiError, translateErrorCode } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useOfflineEvidenceQueue } from "../hooks/useOfflineEvidenceQueue";
+import { MaterialUsagePanel } from "./MaterialUsagePanel";
 import { translateStatus } from "../i18n/statusLabel";
 import type { Activity, ActivityStatus } from "../types/activity";
 import type { Evidence } from "../types/evidence";
@@ -87,7 +89,7 @@ function activityStatusBadgeClassName(status: ActivityStatus): string {
 }
 
 export function MyActivityCard({ activity, onActivityUpdated, className }: MyActivityCardProps) {
-  const { t } = useTranslation(["activities", "common"]);
+  const { t } = useTranslation(["activities", "stock", "common"]);
   const { user } = useAuth();
 
   const [isChangingStatus, setIsChangingStatus] = useState(false);
@@ -103,6 +105,7 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
   const [removeEvidenceError, setRemoveEvidenceError] = useState<string | null>(null);
 
   const [isUploadFormOpen, setIsUploadFormOpen] = useState(false);
+  const [isUsageOpen, setIsUsageOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadDescription, setUploadDescription] = useState("");
   const [isUploading, setIsUploading] = useState(false);
@@ -386,6 +389,14 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
                 : t("mine.viewEvidencesButton", { ns: "activities", count: activity._count?.evidences ?? 0 })}
           </span>
         </button>
+        <button
+          type="button"
+          className="activity-action-button activity-action-button--secondary"
+          onClick={() => setIsUsageOpen((open) => !open)}
+        >
+          <Package size={18} aria-hidden="true" />
+          <span>{t("usageButton", { ns: "stock" })}</span>
+        </button>
         {isSkippable && (
           <button
             type="button"
@@ -403,6 +414,8 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
           {statusError}
         </p>
       )}
+
+      {isUsageOpen && <MaterialUsagePanel projectId={activity.projectId} activityId={activity.id} />}
 
       {isSkipFormOpen && (
         <form className="inline-form" onSubmit={(event) => void handleSkip(event)}>

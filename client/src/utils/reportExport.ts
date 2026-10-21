@@ -115,6 +115,28 @@ export async function downloadPayrollExport(
   }
 }
 
+export interface StockExportParams {
+  scope: "general" | "folder" | "project" | "technician" | "deliveries";
+  id?: string;
+  from?: string;
+  to?: string;
+  format: ReportExportFormat;
+}
+
+/** Informe de inventario (carpeta, proyecto, tecnico, entregas o general) en Excel o PDF -- GET /stock/export. */
+export async function downloadStockExport(t: TFunction, params: StockExportParams): Promise<string | null> {
+  try {
+    const response = await apiClient.get<Blob>("/stock/export", { params, responseType: "blob" });
+    triggerBlobDownload(
+      response.data,
+      extractFilename(response.headers["content-disposition"], `inventario-${params.scope}.${params.format}`),
+    );
+    return null;
+  } catch (error) {
+    return blobErrorToMessage(t, error);
+  }
+}
+
 /** Excel del informe de horas en [from, to] (YYYY-MM-DD), de todos o de un trabajador -- GET /time-entries/export. */
 export async function downloadHoursExport(
   t: TFunction,

@@ -20,6 +20,8 @@ import { HoursExportPage } from "./pages/HoursExportPage";
 import { HoursTeamPage } from "./pages/HoursTeamPage";
 import { HoursTimesheetsPage } from "./pages/HoursTimesheetsPage";
 import { InventoryItemHistoryPage } from "./pages/InventoryItemHistoryPage";
+import { InventoryProjectsPage } from "./pages/InventoryProjectsPage";
+import { InventoryTechniciansPage } from "./pages/InventoryTechniciansPage";
 import { InventoryPage } from "./pages/InventoryPage";
 import { InvoicesQueuePage } from "./pages/InvoicesQueuePage";
 import { LoginPage } from "./pages/LoginPage";
@@ -93,6 +95,10 @@ function App() {
                 <Route path="/hoy" element={<TodayPage />} />
                 <Route path="/agenda" element={<AgendaPage />} />
                 <Route path="/inventory" element={<InventoryPage />} />
+                <Route path="/inventory/technicians" element={<InventoryTechniciansPage />} />
+                <Route path="/inventory/technicians/:userId" element={<InventoryTechniciansPage />} />
+                <Route path="/inventory/projects" element={<InventoryProjectsPage />} />
+                <Route path="/inventory/projects/:projectId" element={<InventoryProjectsPage />} />
                 <Route path="/inventory/:itemId/history" element={<InventoryItemHistoryPage />} />
                 <Route path="/material-requests" element={<MaterialRequestsPage />} />
                 <Route path="/fuel-requests" element={<FuelRequestsPage />} />
