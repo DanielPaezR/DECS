@@ -973,6 +973,9 @@ model InventoryItem {
   // previos a las carpetas; el servicio siempre asigna una (Deposito por
   // defecto).
   price    Decimal?         @db.Decimal(10, 2)
+  // Identificador del dato de origen (carga inicial desde Sortly): permite
+  // repetir la importacion sin duplicar. Null para lo creado a mano en la app.
+  externalRef String? @unique
   folderId String?
   folder   InventoryFolder? @relation(fields: [folderId], references: [id], onDelete: Restrict)
 
