@@ -4,7 +4,7 @@ import type { Application } from "express";
 import request from "supertest";
 import { prisma } from "../src/config/prisma";
 
-const DEFAULT_PASSWORD = "TestPassword123!";
+export const DEFAULT_PASSWORD = "TestPassword123!";
 let userCounter = 0;
 
 interface CreateUserOptions {
