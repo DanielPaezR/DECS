@@ -1,7 +1,7 @@
 import { PunchType } from "@prisma/client";
 import { arubaDayRangeUtc } from "../../utils/geo";
-import { renderReportXlsx, type ReportDocument } from "../reports/reportDocument";
-import { getSummary, PUNCHING_ROLES } from "./time-entries.service";
+import { buildTimesheetWorkbook, type SimpleSheet, type TimesheetDay } from "../reports/timesheetWorkbook";
+import { getSummary, PUNCHING_ROLES, type DaySummary } from "./time-entries.service";
 import type { ExportHoursQuery } from "./time-entries.validators";
 
 const TIME_FORMATTER = new Intl.DateTimeFormat("en-GB", {
@@ -65,45 +65,58 @@ export async function getHoursReportData(query: ExportHoursQuery) {
   return { summaryRows, detailRows };
 }
 
+/** Dias de la hoja de horas: registradas (trabajado + descanso), descanso sin
+ * pago, y la parte regular/extra de lo trabajado. */
+export function toTimesheetDays(byDay: DaySummary[]): TimesheetDay[] {
+  return byDay.map((day) => ({
+    date: day.date,
+    trackedMinutes: day.totalMinutes + day.lunchMinutes,
+    breakMinutes: day.lunchMinutes,
+    regularMinutes: day.normalMinutes,
+    overtimeMinutes: day.overtimeMinutes,
+  }));
+}
+
 export async function generateHoursExport(query: ExportHoursQuery) {
   const { summaryRows, detailRows } = await getHoursReportData(query);
+  const buckets = await getSummary({
+    from: arubaDayRangeUtc(query.from).start,
+    to: arubaDayRangeUtc(query.to).end,
+    userId: query.userId,
+    roles: PUNCHING_ROLES,
+  });
+  buckets.sort((a, b) => a.user.name.localeCompare(b.user.name));
 
-  const doc: ReportDocument = {
-    title: `Horas ${query.from} al ${query.to}`,
-    subtitle: query.userId ? "Informe de horas de un trabajador." : "Informe de horas de todos los trabajadores.",
-    generatedAt: new Date(),
-    summary: [
-      { label: "Período", value: `${query.from} al ${query.to}` },
-      { label: "Trabajadores", value: String(summaryRows.length) },
+  const summary: SimpleSheet = {
+    title: "Resumen",
+    columns: ["Trabajador", "Horas regulares", "Horas extra", "Total horas", "Días trabajados"],
+    rows: summaryRows.map((row) => [row[0], Number(row[1]), Number(row[2]), Number(row[3]), Number(row[4])]),
+  };
+  const detail: SimpleSheet = {
+    title: "Detalle de marcaciones",
+    columns: [
+      "Trabajador",
+      "Fecha",
+      "Entrada",
+      "Inicio almuerzo",
+      "Fin almuerzo",
+      "Salida",
+      "Horas normales",
+      "Horas extra",
+      "Total horas",
+      "Editada",
     ],
-    sections: [
-      {
-        // No se llama "Resumen": renderReportXlsx ya crea una hoja con ese nombre.
-        title: "Por trabajador",
-        columns: ["Trabajador", "Horas normales", "Horas extra", "Total horas", "Días trabajados"],
-        rows: summaryRows,
-      },
-      {
-        title: "Detalle por día",
-        columns: [
-          "Trabajador",
-          "Fecha",
-          "Entrada",
-          "Inicio almuerzo",
-          "Fin almuerzo",
-          "Salida",
-          "Horas normales",
-          "Horas extra",
-          "Total horas",
-          "Editada",
-        ],
-        rows: detailRows,
-      },
-    ],
+    rows: detailRows,
   };
 
   return {
-    buffer: await renderReportXlsx(doc),
+    buffer: await buildTimesheetWorkbook({
+      from: query.from,
+      to: query.to,
+      workers: buckets.map((bucket) => ({ name: bucket.user.name, days: toTimesheetDays(bucket.byDay) })),
+      summary,
+      extraSheets: [detail],
+    }),
     filename: `horas-${query.from}-al-${query.to}${query.userId ? "-trabajador" : ""}.xlsx`,
     contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   };

@@ -23,7 +23,7 @@ interface PayrollPeriodInput {
   periodEnd: string;
 }
 
-interface PayrollCalculation {
+export interface PayrollCalculation {
   userId: string;
   user: { id: string; name: string };
   periodStart: Date;
@@ -231,6 +231,7 @@ export async function getPayrollExportRows(query: ExportPayrollQuery): Promise<P
 }
 
 export interface AdjustmentExportRow {
+  userId: string;
   userName: string;
   date: string;
   type: string;
@@ -252,6 +253,7 @@ export async function getAdjustmentExportRows(query: ExportPayrollQuery): Promis
   });
   return adjustments
     .map((adjustment) => ({
+      userId: adjustment.userId,
       userName: adjustment.user.name,
       date: arubaDateKey(adjustment.effectiveDate),
       type: adjustment.type,

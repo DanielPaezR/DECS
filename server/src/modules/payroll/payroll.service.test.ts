@@ -233,8 +233,8 @@ describe("payroll — adelantos y descuentos del periodo en el Excel", () => {
     const rows = await getAdjustmentExportRows({ from: "2026-08-01", to: "2026-08-31" });
 
     expect(rows).toEqual([
-      { userName: "Ana", date: "2026-08-05", type: "ADELANTO", reason: "Adelanto de quincena", amount: 50 },
-      { userName: "Ana", date: "2026-08-10", type: "DESCUENTO", reason: "Queso", amount: 12.5 },
+      { userId: expect.any(String), userName: "Ana", date: "2026-08-05", type: "ADELANTO", reason: "Adelanto de quincena", amount: 50 },
+      { userId: expect.any(String), userName: "Ana", date: "2026-08-10", type: "DESCUENTO", reason: "Queso", amount: 12.5 },
     ]);
   });
 });

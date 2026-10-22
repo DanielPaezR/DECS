@@ -39,6 +39,8 @@ export interface DaySummary {
   totalMinutes: number;
   normalMinutes: number;
   overtimeMinutes: number;
+  // Descanso (almuerzo) de ese dia; no esta dentro de totalMinutes.
+  lunchMinutes: number;
   hasOpenEntry: boolean;
   entries: TimeEntry[];
 }

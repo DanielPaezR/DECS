@@ -342,6 +342,9 @@ export interface DaySummary {
   totalMinutes: number;
   normalMinutes: number;
   overtimeMinutes: number;
+  // Descanso (almuerzo) de las sesiones cerradas de ese dia; NO esta dentro
+  // de totalMinutes (el almuerzo nunca cuenta como trabajado).
+  lunchMinutes: number;
   // Hay una sesion de ese dia todavia sin SALIDA (no suma a totalMinutes).
   hasOpenEntry: boolean;
   // Marcaciones de ese dia (una sesion que cruza medianoche va entera al dia
@@ -680,12 +683,14 @@ export async function getSummary(
           schedule,
           settings.standardDailyMinutes,
         );
+        const dayWalk = walkClosedSessions(dayEntries);
         return {
           date,
           totalMinutes,
           normalMinutes: classified.normalMinutes,
           overtimeMinutes: classified.overtimeMinutes,
-          hasOpenEntry: walkClosedSessions(dayEntries).openEntradaAt !== null,
+          lunchMinutes: dayWalk.lunchMinutes,
+          hasOpenEntry: dayWalk.openEntradaAt !== null,
           entries: dayEntries,
         };
       });
