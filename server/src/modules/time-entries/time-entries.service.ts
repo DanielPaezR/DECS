@@ -80,15 +80,22 @@ async function ensureActivityAccessible(user: AuthUser, activityId: string) {
 // cero — la sesion vieja sin cerrar simplemente queda fuera de rango y se
 // ignora (walkClosedSessions ya trata una sesion abierta como "no contada",
 // no corrompe ningun total).
-function getLastEntry(userId: string): Promise<LastEntry> {
-  const start = arubaStartOfTodayUtc();
-  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+function getLastEntry(userId: string, at: Date = new Date()): Promise<LastEntry> {
+  // Dia (Aruba) de `at`: hoy para una marcacion normal, o el dia en que se
+  // hizo una marcacion guardada sin conexion.
+  const { start, end } = arubaDayRangeUtc(arubaDateKey(at));
   return prisma.timeEntry.findFirst({
-    where: { userId, timestamp: { gte: start, lt: end } },
+    where: { userId, timestamp: { gte: start, lt: end, lte: at } },
     orderBy: { timestamp: "desc" },
     select: { type: true },
   });
 }
+
+// Una marcacion hecha sin conexion se acepta hasta 7 dias despues; mas viejo
+// se corrige desde la hoja de horas (la edita el administrador).
+const OFFLINE_PUNCH_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+// Tolerancia por relojes de celular levemente adelantados.
+const CLOCK_SKEW_TOLERANCE_MS = 5 * 60 * 1000;
 
 /**
  * Secuencia de 4 estados (ver ultimo tipo marcado):
@@ -125,6 +132,34 @@ const ALL_PUNCH_TYPES: PunchType[] = [
 ];
 
 export async function createTimeEntry(user: AuthUser, input: CreateTimeEntryInput, photo?: Express.Multer.File) {
+  // Reenvio de una marcacion ya guardada (se perdio la respuesta, o el celular
+  // reintento): devuelve la misma, no crea otra.
+  if (input.clientEventId) {
+    const existing = await prisma.timeEntry.findUnique({
+      where: { clientEventId: input.clientEventId },
+      include: timeEntryInclude,
+    });
+    if (existing && existing.userId === user.id) {
+      return existing;
+    }
+  }
+
+  const now = new Date();
+  const occurredAt = input.occurredAt ?? now;
+  if (input.occurredAt) {
+    if (occurredAt.getTime() > now.getTime() + CLOCK_SKEW_TOLERANCE_MS) {
+      throw ApiError.badRequest(ErrorCode.PUNCH_IN_FUTURE, "La hora de la marcación está en el futuro");
+    }
+    if (now.getTime() - occurredAt.getTime() > OFFLINE_PUNCH_MAX_AGE_MS) {
+      throw ApiError.badRequest(
+        ErrorCode.PUNCH_TOO_OLD,
+        "La marcación es de hace más de 7 días: pide que la agreguen desde la hoja de horas",
+      );
+    }
+  }
+  const timestamp = occurredAt.getTime() > now.getTime() ? now : occurredAt;
+  const isOffline = Boolean(input.occurredAt) && now.getTime() - timestamp.getTime() > 60 * 1000;
+
   if (input.activityId) {
     await ensureActivityAccessible(user, input.activityId);
   }
@@ -140,7 +175,19 @@ export async function createTimeEntry(user: AuthUser, input: CreateTimeEntryInpu
     throw ApiError.badRequest(ErrorCode.IMAGE_REQUIRED, "Falta la foto para marcar tu entrada");
   }
 
-  const lastEntry = await getLastEntry(user.id);
+  // Una marcacion sin conexion no puede quedar ANTES de otra ya registrada
+  // (se enviaron fuera de orden): la secuencia no se podria validar.
+  if (isOffline) {
+    const later = await prisma.timeEntry.findFirst({
+      where: { userId: user.id, timestamp: { gt: timestamp } },
+      select: { id: true },
+    });
+    if (later) {
+      throw ApiError.conflict(ErrorCode.PUNCH_OUT_OF_ORDER, "Ya hay marcaciones posteriores a esta hora");
+    }
+  }
+
+  const lastEntry = await getLastEntry(user.id, timestamp);
 
   if (!isValidPunchSequence(lastEntry, input.type)) {
     const last = lastEntry?.type ?? null;
@@ -179,6 +226,9 @@ export async function createTimeEntry(user: AuthUser, input: CreateTimeEntryInpu
       photoPublicId: uploadedPhoto?.publicId,
       latitude: input.latitude,
       longitude: input.longitude,
+      timestamp,
+      clientEventId: input.clientEventId,
+      recordedOffline: isOffline,
     },
     include: timeEntryInclude,
   });

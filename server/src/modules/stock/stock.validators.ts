@@ -26,6 +26,8 @@ export const createUsageSchema = z
     source: z.nativeEnum(MaterialUsageSource),
     vehicleId: z.string().min(1).optional(),
     note: z.string().trim().max(300).optional(),
+    // Registro guardado sin conexion: id unico para no duplicarlo al reenviar.
+    clientEventId: z.string().uuid().optional(),
   })
   .refine((data) => data.source !== MaterialUsageSource.VEHICLE || Boolean(data.vehicleId), {
     message: "Indica la Ban de la que salió el material",

@@ -115,6 +115,18 @@ async function notifyNewMaterialRequest(workerName: string, projectName: string 
 /** Varias lineas de material en un solo envio: todas o ninguna (una sola
  * transaccion), con el mismo proyecto, motivo y batchId. */
 export async function createMaterialRequestBatch(requesterId: string, input: CreateMaterialRequestBatchInput) {
+  // Reenvio de un pedido ya guardado: devuelve el mismo, sin duplicar ni volver a avisar.
+  if (input.batchId) {
+    const existing = await prisma.materialRequest.findMany({
+      where: { batchId: input.batchId, requestedById: requesterId },
+      include: materialRequestInclude,
+      orderBy: { createdAt: "asc" },
+    });
+    if (existing.length > 0) {
+      return existing;
+    }
+  }
+
   const itemIds = [...new Set(input.items.map((line) => line.itemId).filter((id): id is string => Boolean(id)))];
   if (itemIds.length > 0) {
     const found = await prisma.inventoryItem.count({ where: { id: { in: itemIds } } });
@@ -130,7 +142,7 @@ export async function createMaterialRequestBatch(requesterId: string, input: Cre
     }
   }
 
-  const batchId = randomUUID();
+  const batchId = input.batchId ?? randomUUID();
   const created = await prisma.$transaction(
     input.items.map((line) =>
       prisma.materialRequest.create({

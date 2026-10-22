@@ -3,6 +3,8 @@ import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
+import { useAuth } from "../context/AuthContext";
+import { sendOrQueue } from "../offline/outbox";
 import type { MaterialUsage, MaterialUsageSource, MyStock } from "../types/stock";
 
 interface MaterialUsagePanelProps {
@@ -15,6 +17,7 @@ interface MaterialUsagePanelProps {
  * proyecto (donde la Mercaderista lo puede corregir). */
 export function MaterialUsagePanel({ projectId, activityId }: MaterialUsagePanelProps) {
   const { t } = useTranslation(["stock", "common"]);
+  const { user } = useAuth();
 
   const [stock, setStock] = useState<MyStock | null>(null);
   const [usages, setUsages] = useState<MaterialUsage[]>([]);
@@ -25,6 +28,7 @@ export function MaterialUsagePanel({ projectId, activityId }: MaterialUsagePanel
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [savedOffline, setSavedOffline] = useState(false);
 
   async function load() {
     try {
@@ -57,22 +61,49 @@ export function MaterialUsagePanel({ projectId, activityId }: MaterialUsagePanel
     event.preventDefault();
     setError(null);
     setSaved(false);
+    setSavedOffline(false);
     setIsSubmitting(true);
     try {
-      await apiClient.post("/stock/usages", {
-        projectId,
-        activityId,
-        itemId,
-        quantity: Number(quantity),
-        source: usageSource,
-        vehicleId: vehicleId ?? undefined,
-        note: note || undefined,
+      const clientEventId = crypto.randomUUID();
+      const result = await sendOrQueue({
+        id: clientEventId,
+        userId: user!.id,
+        kind: "usage",
+        label: t("offline.label.usage", { ns: "common", name: chosen?.item.name ?? "", quantity }),
+        method: "post",
+        url: "/stock/usages",
+        json: {
+          projectId,
+          activityId,
+          itemId,
+          quantity: Number(quantity),
+          source: usageSource,
+          vehicleId: vehicleId ?? undefined,
+          note: note || undefined,
+          clientEventId,
+        },
       });
       setItemId("");
       setQuantity("1");
       setNote("");
-      setSaved(true);
-      await load();
+      if (result.queued) {
+        // Sin conexion: se descuenta en pantalla para no usar dos veces lo mismo.
+        setSavedOffline(true);
+        setStock((previous) => {
+          if (!previous) {
+            return previous;
+          }
+          const take = Number(quantity);
+          const dec = (rows: typeof previous.personal) =>
+            rows.map((row) => (row.itemId === itemId ? { ...row, quantity: Math.max(0, row.quantity - take) } : row));
+          return vehicleId
+            ? { ...previous, vehicles: previous.vehicles.map((v) => (v.id === vehicleId ? { ...v, stock: dec(v.stock) } : v)) }
+            : { ...previous, personal: dec(previous.personal) };
+        });
+      } else {
+        setSaved(true);
+        await load();
+      }
     } catch (submitError) {
       setError(translateApiError(t, submitError));
     } finally {
@@ -138,6 +169,7 @@ export function MaterialUsagePanel({ projectId, activityId }: MaterialUsagePanel
             </p>
           )}
           {saved && <p className="card-description">{t("usageSaved", { ns: "stock" })}</p>}
+          {savedOffline && <p className="card-description">{t("offline.savedOffline", { ns: "common" })}</p>}
           <div className="form-actions">
             <button type="submit" disabled={isSubmitting || !itemId}>
               {isSubmitting ? t("usageSaving", { ns: "stock" }) : t("usageSubmit", { ns: "stock" })}

@@ -3,6 +3,12 @@ import { clientsClaim } from "workbox-core";
 import { createHandlerBoundToURL, precacheAndRoute } from "workbox-precaching";
 import { NavigationRoute, registerRoute } from "workbox-routing";
 
+// Mismo nombre que API_CACHE_NAME en offline/session.ts (el cliente lo borra al cerrar sesion).
+const API_CACHE = "decs-api-get";
+const API_NETWORK_TIMEOUT_MS = 8000;
+// Lo que no se guarda: descargas de informes y contadores que cambian solos.
+const API_NOT_CACHED = [/\/export(\?|$)/, /^\/api\/alerts/, /^\/api\/push/, /^\/api\/auth\//];
+
 declare let self: ServiceWorkerGlobalScope;
 
 // vite-plugin-pwa (injectManifest) reemplaza esto por la lista real de
@@ -17,6 +23,48 @@ registerRoute(
   new NavigationRoute(createHandlerBoundToURL("index.html"), {
     denylist: [/^\/api\//, /^\/uploads\//],
   }),
+);
+
+/**
+ * Datos de la API para ver SIN conexion: red primero (siempre lo mas fresco) y,
+ * si el servidor no responde (sin internet, timeout, o la pagina de error del
+ * hosting: 5xx / 404 sin JSON), la ultima copia guardada. Solo GET.
+ */
+registerRoute(
+  ({ url, request }) =>
+    request.method === "GET" && url.pathname.startsWith("/api/") && !API_NOT_CACHED.some((pattern) => pattern.test(url.pathname + url.search)),
+  async ({ request }) => {
+    const cache = await caches.open(API_CACHE);
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), API_NETWORK_TIMEOUT_MS);
+      const response = await fetch(request, { signal: controller.signal });
+      clearTimeout(timer);
+      if (response.ok) {
+        try {
+          await cache.put(request, response.clone());
+        } catch {
+          // Sin espacio o respuesta no guardable: la respuesta buena igual se entrega.
+        }
+        return response;
+      }
+      const isHostingError =
+        response.status >= 502 || (response.status === 404 && !(response.headers.get("content-type") ?? "").includes("json"));
+      if (isHostingError) {
+        const cached = await cache.match(request);
+        if (cached) {
+          return cached;
+        }
+      }
+      return response;
+    } catch (error) {
+      const cached = await cache.match(request);
+      if (cached) {
+        return cached;
+      }
+      throw error;
+    }
+  },
 );
 
 self.skipWaiting();

@@ -253,7 +253,10 @@
       "STOCK_RECIPIENT_INVALID": "La entrega debe ser a un técnico activo",
       "USER_MATERIAL_INSUFFICIENT_STOCK": "No tienes suficiente de ese material a tu nombre",
       "MATERIAL_USAGE_NOT_FOUND": "No se encontró el registro de material usado",
-      "MATERIAL_USAGE_VEHICLE_NOT_YOURS": "Esa Ban no está a tu cargo"
+      "MATERIAL_USAGE_VEHICLE_NOT_YOURS": "Esa Ban no está a tu cargo",
+      "PUNCH_TOO_OLD": "La marcación es de hace más de 7 días: pide que la agreguen desde la hoja de horas",
+      "PUNCH_IN_FUTURE": "La hora de la marcación está en el futuro (revisa la hora del teléfono)",
+      "PUNCH_OUT_OF_ORDER": "Ya hay marcaciones posteriores a esta hora"
     }
   },
   "notifications": {
@@ -261,5 +264,24 @@
     "blocked": "Las notificaciones están bloqueadas en este dispositivo. Actívalas en los ajustes del navegador (el candado junto a la dirección) para recibir avisos.",
     "enable": "Activar notificaciones",
     "dismiss": "Ahora no"
+  },
+  "offline": {
+    "down": "Sin conexión con el servidor. Sigue trabajando: lo que marques o registres se guarda en este teléfono y se envía solo cuando vuelva el servicio.",
+    "pending_one": "{{count}} envío pendiente",
+    "pending_other": "{{count}} envíos pendientes",
+    "sending": "Enviando...",
+    "retry": "Reintentar",
+    "discard": "Descartar",
+    "savedOffline": "Guardado en este teléfono: se enviará solo cuando vuelva la conexión.",
+    "label": {
+      "ENTRADA": "Marcar entrada",
+      "ALMUERZO_INICIO": "Inicio de almuerzo",
+      "ALMUERZO_FIN": "Fin de almuerzo",
+      "SALIDA": "Marcar salida",
+      "usage": "Material usado: {{quantity}} {{name}}",
+      "materialRequest_one": "Solicitud de {{count}} material",
+      "materialRequest_other": "Solicitud de {{count}} materiales",
+      "activityStatus": "Cambio de estado: {{title}}"
+    }
   }
 }

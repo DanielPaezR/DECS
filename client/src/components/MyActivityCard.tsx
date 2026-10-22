@@ -27,6 +27,7 @@ import { translateApiError, translateErrorCode } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useOfflineEvidenceQueue } from "../hooks/useOfflineEvidenceQueue";
+import { sendOrQueue } from "../offline/outbox";
 import { MaterialUsagePanel } from "./MaterialUsagePanel";
 import { translateStatus } from "../i18n/statusLabel";
 import type { Activity, ActivityStatus } from "../types/activity";
@@ -133,10 +134,18 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
     setStatusError(null);
     setIsChangingStatus(true);
     try {
-      const response = await apiClient.patch<{ activity: Activity }>(`/activities/${activity.id}/status`, {
-        status: nextStatus,
+      const result = await sendOrQueue<{ activity: Activity }>({
+        userId: user!.id,
+        kind: "activityStatus",
+        label: t("offline.label.activityStatus", { ns: "common", title: activity.title }),
+        method: "patch",
+        url: `/activities/${activity.id}/status`,
+        json: { status: nextStatus },
+        // Si ya estaba en ese estado (el envio anterior si llego), no hay nada que corregir.
+        okErrorCodes: ["INVALID_STATUS_TRANSITION"],
       });
-      onActivityUpdated(response.data.activity);
+      // Sin conexion: se muestra el nuevo estado ya, y se confirma al enviarse.
+      onActivityUpdated(result.queued ? { ...activity, status: nextStatus } : result.data.activity);
     } catch (error) {
       setStatusError(translateApiError(t, error));
     } finally {

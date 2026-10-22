@@ -253,7 +253,10 @@
       "STOCK_RECIPIENT_INVALID": "E entrega mester ta pa un técniko aktivo",
       "USER_MATERIAL_INSUFFICIENT_STOCK": "Bo no tin sufisiente di e material ei riba bo nòmber",
       "MATERIAL_USAGE_NOT_FOUND": "No a haña e registro di material usá",
-      "MATERIAL_USAGE_VEHICLE_NOT_YOURS": "E ban ei no ta bo kargo"
+      "MATERIAL_USAGE_VEHICLE_NOT_YOURS": "E ban ei no ta bo kargo",
+      "PUNCH_TOO_OLD": "E marka ta di mas di 7 dia: pidi pa agregá e for di e hoha di ora",
+      "PUNCH_IN_FUTURE": "E ora di e marka ta den futuro (revisá e ora di bo telefòn)",
+      "PUNCH_OUT_OF_ORDER": "Ya tin marka despues di e ora aki"
     }
   },
   "notifications": {
@@ -261,5 +264,24 @@
     "blocked": "Notifikashon ta blokeá riba e aparato aki. Aktivá nan den konfigurashon di e browser (e kandado banda di e adres) pa risibí avisu.",
     "enable": "Aktivá notifikashon",
     "dismiss": "Awor no"
+  },
+  "offline": {
+    "down": "No tin konekshon ku e servidor. Sigui traha: loke bo marka of registrá ta warda riba e telefòn aki i ta mandá ora e servisio bolbe.",
+    "pending_one": "{{count}} envio pendiente",
+    "pending_other": "{{count}} envio pendiente",
+    "sending": "Ta mandá...",
+    "retry": "Purba di nobo",
+    "discard": "Kita",
+    "savedOffline": "Warda riba e telefòn aki: lo e ta mandá ora e konekshon bolbe.",
+    "label": {
+      "ENTRADA": "Marka entrada",
+      "ALMUERZO_INICIO": "Kuminsá almuerzo",
+      "ALMUERZO_FIN": "Terminá almuerzo",
+      "SALIDA": "Marka salida",
+      "usage": "Material usá: {{quantity}} {{name}}",
+      "materialRequest_one": "Solisitud di {{count}} material",
+      "materialRequest_other": "Solisitud di {{count}} material",
+      "activityStatus": "Kambio di estado: {{title}}"
+    }
   }
 }

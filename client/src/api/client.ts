@@ -1,4 +1,5 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
+import { isServerUnavailable, setServerReachable } from "../offline/connectivity";
 import { getAccessToken, notifyUnauthorized, setAccessToken } from "./tokenStore";
 
 export const API_BASE_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:4000";
@@ -36,8 +37,17 @@ async function refreshAccessToken(): Promise<string | null> {
 }
 
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    setServerReachable(true);
+    return response;
+  },
   async (error: AxiosError) => {
+    // Una caida del hosting (sin respuesta, 502/503/504) no es un error de la
+    // API: se marca "sin conexion" para que la app guarde lo que se haga y lo
+    // envie despues (ver offline/outbox.ts). Cualquier otra respuesta real
+    // del servidor lo marca disponible.
+    setServerReachable(!isServerUnavailable(error));
+
     const originalRequest = error.config as RetryableConfig | undefined;
     const url = originalRequest?.url ?? "";
     const isAuthEndpoint = url.includes("/auth/login") || url.includes("/auth/refresh");

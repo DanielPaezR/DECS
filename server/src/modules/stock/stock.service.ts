@@ -265,6 +265,16 @@ async function giveBackToSource(
 }
 
 export async function createUsage(user: AuthUser, input: CreateUsageInput) {
+  if (input.clientEventId) {
+    const existing = await prisma.materialUsage.findUnique({
+      where: { clientEventId: input.clientEventId },
+      include: usageInclude,
+    });
+    if (existing && existing.usedById === user.id) {
+      return existing;
+    }
+  }
+
   if (!(await canAccessProject(user, input.projectId))) {
     throw ApiError.notFound(ErrorCode.PROJECT_NOT_FOUND, "Proyecto no encontrado");
   }
@@ -310,6 +320,7 @@ export async function createUsage(user: AuthUser, input: CreateUsageInput) {
         source: input.source,
         vehicleId,
         note: input.note,
+        clientEventId: input.clientEventId,
       },
       include: usageInclude,
     });

@@ -3,6 +3,8 @@ import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
+import { useAuth } from "../context/AuthContext";
+import { sendOrQueue } from "../offline/outbox";
 import { MaterialPicker } from "../components/MaterialPicker";
 import type { MaterialChoice } from "../components/MaterialPicker";
 import { PageHeader } from "../components/PageHeader";
@@ -40,6 +42,7 @@ function groupRequests(requests: MaterialRequest[]): MaterialRequest[][] {
 
 export function RequestMaterialsPage() {
   const { t } = useTranslation(["requestMaterials", "common"]);
+  const { user } = useAuth();
 
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [projects, setProjects] = useState<{ id: string; name: string }[]>([]);
@@ -54,6 +57,7 @@ export function RequestMaterialsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [savedOffline, setSavedOffline] = useState(false);
 
   const [myRequests, setMyRequests] = useState<MaterialRequest[] | null>(null);
   const [isLoadingRequests, setIsLoadingRequests] = useState(true);
@@ -133,6 +137,7 @@ export function RequestMaterialsPage() {
     event.preventDefault();
     setSubmitError(null);
     setSubmitSuccess(false);
+    setSavedOffline(false);
 
     // Si dejo un material elegido en la fila de abajo sin tocar "+", cuenta igual.
     const allLines: Array<MaterialChoice & { quantity: string }> = [...lines];
@@ -146,22 +151,38 @@ export function RequestMaterialsPage() {
 
     setIsSubmitting(true);
     try {
-      await apiClient.post("/material-requests/batch", {
-        projectId: selectedProjectId,
-        reason: reason || undefined,
-        items: allLines.map((line) => ({
-          itemId: line.itemId ?? undefined,
-          itemNameFreeText: line.itemId ? undefined : line.name,
-          quantity: Number(line.quantity),
-        })),
+      // El id del envio lo genera el celular: si no hay conexion se guarda y se
+      // manda despues, y el servidor no lo duplica si el envio se repite.
+      const batchId = crypto.randomUUID();
+      const result = await sendOrQueue({
+        id: batchId,
+        userId: user!.id,
+        kind: "materialRequest",
+        label: t("offline.label.materialRequest", { ns: "common", count: allLines.length }),
+        method: "post",
+        url: "/material-requests/batch",
+        json: {
+          batchId,
+          projectId: selectedProjectId,
+          reason: reason || undefined,
+          items: allLines.map((line) => ({
+            itemId: line.itemId ?? undefined,
+            itemNameFreeText: line.itemId ? undefined : line.name,
+            quantity: Number(line.quantity),
+          })),
+        },
       });
       setLines([]);
       setDraftChoice(null);
       setDraftQuantity("1");
       setSelectedProjectId("");
       setReason("");
-      setSubmitSuccess(true);
-      await loadMyRequests();
+      if (result.queued) {
+        setSavedOffline(true);
+      } else {
+        setSubmitSuccess(true);
+        await loadMyRequests();
+      }
     } catch (error) {
       setSubmitError(translateApiError(t, error));
     } finally {
@@ -259,6 +280,7 @@ export function RequestMaterialsPage() {
           </p>
         )}
         {submitSuccess && <p className="card-description">{t("submitSuccess", { ns: "requestMaterials" })}</p>}
+        {savedOffline && <p className="card-description">{t("offline.savedOffline", { ns: "common" })}</p>}
 
         <div className="form-actions">
           <button type="submit" disabled={isSubmitting}>

@@ -13,6 +13,9 @@ export const createTimeEntrySchema = z.object({
   activityId: z.string().optional(),
   latitude: z.coerce.number().min(-90).max(90).optional(),
   longitude: z.coerce.number().min(-180).max(180).optional(),
+  // Marcacion guardada sin conexion: id unico + hora real en que se hizo.
+  clientEventId: z.string().uuid().optional(),
+  occurredAt: z.coerce.date().optional(),
 });
 
 export const autoCheckSchema = z.object({

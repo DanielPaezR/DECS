@@ -38,6 +38,9 @@ const batchLineSchema = z
 // proyecto es obligatorio (para que quede registro de a cual pertenece); el
 // motivo es opcional (uno compartido por todas las lineas).
 export const createMaterialRequestBatchSchema = z.object({
+  // Id del envio generado por el celular (permite guardarlo sin conexion y
+  // reenviarlo sin duplicar). Sin el, el servidor genera uno.
+  batchId: z.string().uuid().optional(),
   projectId: z.string().min(1),
   reason: z.string().trim().optional(),
   items: z.array(batchLineSchema).min(1).max(40),

@@ -14,6 +14,7 @@ import type { Feature } from "../types/permissions";
 import { FloatingChatBubble } from "./FloatingChatBubble";
 import { LanguageIconSwitcher } from "./LanguageIconSwitcher";
 import { NotificationPrompt } from "./NotificationPrompt";
+import { OfflineBanner } from "./OfflineBanner";
 import { ThemeIconSwitcher } from "./ThemeIconSwitcher";
 
 /** Numerito rojo estilo WhatsApp al lado de un item del menu. */
@@ -126,6 +127,7 @@ export function Layout() {
         </div>
       </header>
 
+      {user && <OfflineBanner userId={user.id} />}
       {user && <NotificationPrompt />}
 
       <AnimatePresence>

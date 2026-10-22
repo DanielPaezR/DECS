@@ -3,9 +3,34 @@ import type { ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
+import { useAuth } from "../context/AuthContext";
+import { isServerUnavailable } from "../offline/connectivity";
+import { listOutbox, sendOrQueue, subscribeOutbox } from "../offline/outbox";
 import type { PunchType, TodayTimeStatus } from "../types/timeEntry";
 
 export type ShiftState = "idle" | "working" | "onBreak";
+
+// Mismas reglas que isValidPunchSequence en el backend: sirve para mostrar el
+// estado correcto mientras hay marcaciones guardadas sin enviar.
+const NEXT_AFTER: Record<PunchType, PunchType[]> = {
+  ENTRADA: ["ALMUERZO_INICIO", "SALIDA"],
+  ALMUERZO_INICIO: ["ALMUERZO_FIN"],
+  ALMUERZO_FIN: ["ALMUERZO_INICIO", "SALIDA"],
+  SALIDA: ["ENTRADA"],
+};
+
+function applyQueuedPunches(status: TodayTimeStatus, queued: { type: PunchType; occurredAt: string }[]): TodayTimeStatus {
+  let result = status;
+  for (const punch of queued) {
+    result = {
+      ...result,
+      lastPunchType: punch.type,
+      validNextTypes: NEXT_AFTER[punch.type],
+      openEntradaAt: punch.type === "ENTRADA" ? punch.occurredAt : punch.type === "SALIDA" ? null : result.openEntradaAt,
+    };
+  }
+  return result;
+}
 
 /** validNextTypes ya es la unica fuente de verdad del estado (isValidPunchSequence
  * en el backend) — esto solo lo traduce a que pantalla mostrar, sin reimplementar
@@ -51,7 +76,9 @@ function isWithinSchedule(scheduledStartTime: string | null, scheduledEndTime: s
  * una sola vez y le pasa el resultado a <ShiftPunchCard />, que solo
  * presenta -- asi ninguna de las dos pide el estado dos veces. */
 export function useShiftPunch() {
-  const { t } = useTranslation(["hours"]);
+  const { t } = useTranslation(["hours", "common"]);
+  const { user } = useAuth();
+  const userId = user?.id;
 
   const [status, setStatus] = useState<TodayTimeStatus | null | undefined>(undefined);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -67,21 +94,41 @@ export function useShiftPunch() {
   // Modal de camara (webcam) para computadores -- ver handleEntradaButtonClick.
   const [isCameraOpen, setIsCameraOpen] = useState(false);
 
+  // Ultimo estado que dio el servidor: si se cae, la pantalla sigue con este
+  // (mas lo que se marco sin conexion) en vez de quedarse sin nada.
+  const lastServerStatusRef = useRef<TodayTimeStatus | null>(null);
+
   const loadStatus = useCallback(async () => {
+    const queuedPunches = async () =>
+      userId
+        ? (await listOutbox(userId))
+            .filter((item) => item.kind === "punch")
+            .map((item) => item.meta as { type: PunchType; occurredAt: string })
+        : [];
     try {
       const response = await apiClient.get<TodayTimeStatus>("/time-entries/today/mine");
-      setStatus(response.data);
+      lastServerStatusRef.current = response.data;
+      // Marcaciones guardadas sin enviar se reflejan encima del estado del servidor.
+      setStatus(applyQueuedPunches(response.data, await queuedPunches()));
       setLoadError(null);
     } catch (error) {
+      if (isServerUnavailable(error) && lastServerStatusRef.current) {
+        setStatus(applyQueuedPunches(lastServerStatusRef.current, await queuedPunches()));
+        setLoadError(null);
+        return;
+      }
       setStatus(null);
       setLoadError(translateApiError(t, error));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
     void loadStatus();
   }, [loadStatus]);
+
+  // Cuando se envia (o descarta) algo de la cola, el estado se vuelve a calcular.
+  useEffect(() => subscribeOutbox(() => void loadStatus()), [loadStatus]);
 
   // Cronometro en vivo: re-renderiza cada segundo mientras hay una jornada
   // abierta, sin volver a pedirle nada al servidor (openEntradaAt ya trae la
@@ -155,18 +202,32 @@ export function useShiftPunch() {
     setPunchError(null);
     setIsPunching(type);
     try {
+      if (!userId) {
+        return;
+      }
+      // Id unico + hora real: si no hay conexion queda guardada con la hora en
+      // que se marco, y el servidor no la duplica si el envio se repite.
+      const clientEventId = crypto.randomUUID();
+      const occurredAt = new Date().toISOString();
+      const base = {
+        id: clientEventId,
+        userId,
+        kind: "punch" as const,
+        label: t(`offline.label.${type}`, { ns: "common" }),
+        method: "post" as const,
+        url: "/time-entries",
+        meta: { type, occurredAt },
+      };
       if (photo) {
         const position = await getCurrentPositionSafely();
-        const formData = new FormData();
-        formData.append("type", type);
-        formData.append("photo", photo);
+        const fields: Record<string, string> = { type, clientEventId, occurredAt };
         if (position) {
-          formData.append("latitude", String(position.coords.latitude));
-          formData.append("longitude", String(position.coords.longitude));
+          fields.latitude = String(position.coords.latitude);
+          fields.longitude = String(position.coords.longitude);
         }
-        await apiClient.post("/time-entries", formData);
+        await sendOrQueue({ ...base, fields, files: [{ name: "photo", file: photo }] });
       } else {
-        await apiClient.post("/time-entries", { type });
+        await sendOrQueue({ ...base, json: { type, clientEventId, occurredAt } });
       }
       await loadStatus();
     } catch (error) {

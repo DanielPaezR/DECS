@@ -3927,3 +3927,40 @@ a.card-title:hover {
   margin: 0 0 8px;
   color: var(--text-h);
 }
+
+.offline-banner {
+  padding: 10px 16px;
+  background: var(--accent-bg);
+  color: var(--text-h);
+  border-bottom: 1px solid var(--border);
+}
+
+.offline-banner--down {
+  background: var(--danger-bg);
+}
+
+.offline-banner__title {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+
+.offline-banner__list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+
+.offline-banner__failed {
+  display: block;
+  margin-top: 2px;
+  color: var(--danger);
+}
+
+.offline-banner__state {
+  margin-left: 6px;
+  opacity: 0.7;
+}

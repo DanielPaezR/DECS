@@ -253,7 +253,10 @@
       "STOCK_RECIPIENT_INVALID": "The delivery must go to an active technician",
       "USER_MATERIAL_INSUFFICIENT_STOCK": "You don't have enough of that material under your name",
       "MATERIAL_USAGE_NOT_FOUND": "Material usage record not found",
-      "MATERIAL_USAGE_VEHICLE_NOT_YOURS": "That van isn't assigned to you"
+      "MATERIAL_USAGE_VEHICLE_NOT_YOURS": "That van isn't assigned to you",
+      "PUNCH_TOO_OLD": "This clock event is older than 7 days: ask to have it added from the timesheet",
+      "PUNCH_IN_FUTURE": "The clock time is in the future (check the phone's clock)",
+      "PUNCH_OUT_OF_ORDER": "There are already clock events after this time"
     }
   },
   "notifications": {
@@ -261,5 +264,24 @@
     "blocked": "Notifications are blocked on this device. Enable them in the browser settings (the lock next to the address) to get alerts.",
     "enable": "Turn on notifications",
     "dismiss": "Not now"
+  },
+  "offline": {
+    "down": "No connection to the server. Keep working: what you clock or record is saved on this phone and sent automatically when service is back.",
+    "pending_one": "{{count}} pending upload",
+    "pending_other": "{{count}} pending uploads",
+    "sending": "Sending...",
+    "retry": "Retry",
+    "discard": "Discard",
+    "savedOffline": "Saved on this phone: it will be sent automatically when the connection returns.",
+    "label": {
+      "ENTRADA": "Clock in",
+      "ALMUERZO_INICIO": "Lunch start",
+      "ALMUERZO_FIN": "Lunch end",
+      "SALIDA": "Clock out",
+      "usage": "Material used: {{quantity}} {{name}}",
+      "materialRequest_one": "Request for {{count}} material",
+      "materialRequest_other": "Request for {{count}} materials",
+      "activityStatus": "Status change: {{title}}"
+    }
   }
 }

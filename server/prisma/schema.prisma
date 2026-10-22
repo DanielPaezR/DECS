@@ -540,6 +540,13 @@ model TimeEntry {
 
   type      PunchType
   timestamp DateTime        @default(now())
+
+  // Marcaciones hechas SIN conexion y enviadas despues: el celular manda un
+  // id unico (clientEventId, evita duplicar si el envio se repite) y la hora
+  // real en que se marco (timestamp). recordedOffline lo deja auditable.
+  clientEventId   String?  @unique
+  recordedOffline Boolean  @default(false)
+
   latitude  Float?
   longitude Float?
   source    TimeEntrySource @default(MANUAL)
@@ -1643,6 +1650,10 @@ model MaterialUsage {
   vehicle   Vehicle?            @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
 
   note String?
+
+  // Id unico generado por el celular al registrar (permite guardar sin
+  // conexion y reenviar sin duplicar ni descontar dos veces el stock).
+  clientEventId String? @unique
 
   editedById String?
   editedBy   User?     @relation("MaterialUsageEditedBy", fields: [editedById], references: [id])

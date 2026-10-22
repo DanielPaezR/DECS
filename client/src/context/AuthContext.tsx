@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { apiClient } from "../api/client";
 import { onUnauthorized, setAccessToken } from "../api/tokenStore";
+import { isServerUnavailable } from "../offline/connectivity";
+import { clearOfflineData, loadCachedSession, saveCachedSession } from "../offline/session";
 import type { User, UserLocale } from "../types/auth";
 import type { FeaturePermissions } from "../types/permissions";
 import { subscribeToPushIfPossible } from "../utils/pushSubscription";
@@ -40,6 +42,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [permissions, setPermissions] = useState<FeaturePermissions | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Ultimo usuario y permisos conocidos, para poder abrir la app sin conexion.
+  useEffect(() => {
+    if (user) {
+      saveCachedSession(user, permissions);
+    }
+  }, [user, permissions]);
+
   useEffect(() => {
     onUnauthorized(() => {
       setUser(null);
@@ -69,11 +78,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!cancelled) {
           setPermissions(perms);
         }
-      } catch {
-        setAccessToken(null);
-        if (!cancelled) {
-          setUser(null);
-          setPermissions(null);
+      } catch (error) {
+        // Servidor caido (no un rechazo de la sesion): se abre la app con el
+        // ultimo usuario conocido para poder seguir trabajando sin conexion.
+        const cached = isServerUnavailable(error) ? loadCachedSession() : null;
+        if (cached) {
+          if (!cancelled) {
+            setUser(cached.user);
+            setPermissions(cached.permissions);
+          }
+        } else {
+          setAccessToken(null);
+          if (!cancelled) {
+            setUser(null);
+            setPermissions(null);
+          }
         }
       } finally {
         if (!cancelled) {
@@ -94,6 +113,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password,
     });
     setAccessToken(data.accessToken);
+    // Datos guardados de otra sesion no deben mostrarse a quien entra ahora.
+    await clearOfflineData();
     setUser(data.user);
     void i18n.changeLanguage(data.user.locale.toLowerCase());
 
@@ -115,6 +136,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAccessToken(null);
       setUser(null);
       setPermissions(null);
+      await clearOfflineData();
     }
   }
 
