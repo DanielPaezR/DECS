@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { app } from "../../app";
 import { prisma } from "../../config/prisma";
+import { arubaDateKey } from "../../utils/geo";
 import {
   authHeader,
   DEFAULT_PASSWORD,
@@ -32,6 +33,16 @@ vi.mock("../../utils/push", () => ({
 
 const HOUR = 60 * 60 * 1000;
 
+// Las pruebas de marcaciones usan SIEMPRE el dia de ayer (hora de Aruba) con
+// horas fijas: con horas relativas a "ahora", una prueba que corre entre las
+// 00:00 y las 04:00 de Aruba (04:00-08:00 UTC, cuando corre el CI) cruzaria
+// la medianoche y la secuencia de entrada/almuerzo/salida dejaria de ser del
+// mismo dia.
+const YESTERDAY = arubaDateKey(new Date(Date.now() - 24 * HOUR));
+function yesterdayAt(time: string): Date {
+  return new Date(`${YESTERDAY}T${time}:00-04:00`);
+}
+
 function offlineEntrada(token: string, occurredAt: Date, clientEventId: string) {
   return request(app)
     .post("/api/time-entries")
@@ -52,11 +63,10 @@ function offlinePunch(token: string, type: string, occurredAt: Date, clientEvent
 describe("marcaciones guardadas sin conexion", () => {
   it("una jornada entera hecha sin conexion se envia en orden y conserva las horas reales", async () => {
     const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
-    const now = Date.now();
-    const entradaAt = new Date(now - 4 * HOUR);
-    const lunchStart = new Date(now - 3 * HOUR);
-    const lunchEnd = new Date(now - 2 * HOUR);
-    const salidaAt = new Date(now - 10 * 60 * 1000);
+    const entradaAt = yesterdayAt("08:00");
+    const lunchStart = yesterdayAt("12:00");
+    const lunchEnd = yesterdayAt("12:45");
+    const salidaAt = yesterdayAt("17:00");
 
     const results = [
       await offlineEntrada(worker.accessToken, entradaAt, randomUUID()),
@@ -81,7 +91,7 @@ describe("marcaciones guardadas sin conexion", () => {
   it("reenviar la misma marcacion (se perdio la respuesta) no la duplica", async () => {
     const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
     const eventId = randomUUID();
-    const at = new Date(Date.now() - HOUR);
+    const at = yesterdayAt("08:00");
 
     const first = await offlineEntrada(worker.accessToken, at, eventId);
     const second = await offlineEntrada(worker.accessToken, at, eventId);
@@ -116,14 +126,14 @@ describe("marcaciones guardadas sin conexion", () => {
 
   it("valida la secuencia con la hora real: una SALIDA sin entrada previa se rechaza, y no se acepta antes de otra ya registrada", async () => {
     const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
-    const noEntry = await offlinePunch(worker.accessToken, "SALIDA", new Date(Date.now() - HOUR));
+    const noEntry = await offlinePunch(worker.accessToken, "SALIDA", yesterdayAt("10:00"));
     expect(noEntry.status).toBe(409);
     expect(noEntry.body.errorCode).toBe("NO_OPEN_ENTRY");
 
-    await offlineEntrada(worker.accessToken, new Date(Date.now() - 4 * HOUR), randomUUID());
-    await offlinePunch(worker.accessToken, "SALIDA", new Date(Date.now() - HOUR));
+    await offlineEntrada(worker.accessToken, yesterdayAt("08:00"), randomUUID());
+    await offlinePunch(worker.accessToken, "SALIDA", yesterdayAt("17:00"));
     // Llega tarde un almuerzo hecho ENTRE la entrada y la salida: ya hay una marcacion posterior.
-    const outOfOrder = await offlinePunch(worker.accessToken, "ALMUERZO_INICIO", new Date(Date.now() - 2 * HOUR));
+    const outOfOrder = await offlinePunch(worker.accessToken, "ALMUERZO_INICIO", yesterdayAt("12:00"));
     expect(outOfOrder.status).toBe(409);
     expect(outOfOrder.body.errorCode).toBe("PUNCH_OUT_OF_ORDER");
   });
