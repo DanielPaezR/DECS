@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { apiClient } from "../api/client";
-import { onUnauthorized, setAccessToken } from "../api/tokenStore";
+import { getStoredAccessToken, onUnauthorized, setAccessToken } from "../api/tokenStore";
 import { isServerUnavailable } from "../offline/connectivity";
 import { clearOfflineData, loadCachedSession, saveCachedSession } from "../offline/session";
 import type { User, UserLocale } from "../types/auth";
@@ -61,8 +61,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     async function bootstrap() {
       try {
-        const { data } = await apiClient.post<{ accessToken: string }>("/auth/refresh");
-        setAccessToken(data.accessToken);
+        let token: string | null;
+        try {
+          const { data } = await apiClient.post<{ accessToken: string }>("/auth/refresh");
+          token = data.accessToken;
+        } catch (refreshError) {
+          // Sin cookie de renovacion (algunos navegadores la bloquean al venir de
+          // otro dominio): el token guardado sigue valiendo hasta que venza (12 h).
+          if (isServerUnavailable(refreshError)) {
+            throw refreshError;
+          }
+          token = getStoredAccessToken();
+          if (!token) {
+            throw refreshError;
+          }
+        }
+        setAccessToken(token);
         const me = await apiClient.get<{ user: User }>("/auth/me");
         if (!cancelled) {
           setUser(me.data.user);

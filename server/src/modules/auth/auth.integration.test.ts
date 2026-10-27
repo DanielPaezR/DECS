@@ -1,6 +1,7 @@
 import { Role } from "@prisma/client";
 import { describe, expect, it } from "vitest";
 import request from "supertest";
+import { prisma } from "../../config/prisma";
 import { app } from "../../app";
 import { authHeader, createAndLoginUser, createTestUser, loginAs } from "../../../tests/factories";
 
@@ -49,7 +50,9 @@ describe("auth — login / sesion", () => {
     expect(first.status).toBe(200);
     expect(first.body.accessToken).toEqual(expect.any(String));
 
-    // Reusar la MISMA cookie de refresh original (ya rotada) debe fallar.
+    // Pasada la tolerancia de unos segundos (renovaciones simultaneas), reusar
+    // la MISMA cookie de refresh original (ya rotada) debe fallar.
+    await prisma.refreshToken.updateMany({ where: { userId: user.id }, data: { rotatedAt: new Date(Date.now() - 5 * 60 * 1000) } });
     const reuse = await request(app).post("/api/auth/refresh").set("Cookie", login.refreshCookie!);
     expect(reuse.status).toBe(401);
   });

@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { env } from "../../config/env";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
 import { asyncHandler } from "../../utils/asyncHandler";
@@ -36,7 +37,14 @@ const REFRESH_COOKIE_OPTIONS = {
   sameSite: REFRESH_COOKIE_SAME_SITE,
   secure: IS_PRODUCTION,
   path: "/api/auth",
+  // Cookie PERSISTENTE (mismo plazo que el refresh token en la base). Sin
+  // maxAge era una cookie de sesion: el navegador la borra al cerrarse y los
+  // celulares la descartan sin avisar, y la persona volvia al login.
+  maxAge: env.jwtRefreshExpiresInDays * 24 * 60 * 60 * 1000,
 };
+// Para BORRAR la cookie no puede ir maxAge: lo recalcularia hacia el futuro y
+// la cookie no se borraria (y Express 4 lo marca como obsoleto).
+const { maxAge: _maxAge, ...REFRESH_COOKIE_CLEAR_OPTIONS } = REFRESH_COOKIE_OPTIONS;
 
 export const login = asyncHandler(async (req: Request, res: Response) => {
   const input = loginSchema.parse(req.body);
@@ -62,7 +70,7 @@ export const logout = asyncHandler(async (req: Request, res: Response) => {
   if (token) {
     await authService.logout(token);
   }
-  res.clearCookie(REFRESH_COOKIE, REFRESH_COOKIE_OPTIONS);
+  res.clearCookie(REFRESH_COOKIE, REFRESH_COOKIE_CLEAR_OPTIONS);
   res.status(204).send();
 });
 

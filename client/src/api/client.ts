@@ -19,9 +19,14 @@ apiClient.interceptors.request.use((config) => {
 
 type RetryableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 
-let refreshPromise: Promise<string | null> | null = null;
+interface RefreshResult {
+  token: string | null;
+  unavailable: boolean;
+}
 
-async function refreshAccessToken(): Promise<string | null> {
+let refreshPromise: Promise<RefreshResult> | null = null;
+
+async function refreshAccessToken(): Promise<RefreshResult> {
   try {
     const { data } = await axios.post<{ accessToken: string }>(
       `${API_BASE_URL}/api/auth/refresh`,
@@ -29,10 +34,14 @@ async function refreshAccessToken(): Promise<string | null> {
       { withCredentials: true },
     );
     setAccessToken(data.accessToken);
-    return data.accessToken;
-  } catch {
-    setAccessToken(null);
-    return null;
+    return { token: data.accessToken, unavailable: false };
+  } catch (error) {
+    // Servidor caido: no es que la sesion haya vencido, no se cierra.
+    const unavailable = isServerUnavailable(error);
+    if (!unavailable) {
+      setAccessToken(null);
+    }
+    return { token: null, unavailable };
   }
 }
 
@@ -59,13 +68,17 @@ apiClient.interceptors.response.use(
         refreshPromise = null;
       });
 
-      const newToken = await refreshPromise;
-      if (newToken) {
-        originalRequest.headers.set("Authorization", `Bearer ${newToken}`);
+      const refreshed = await refreshPromise;
+      if (refreshed.token) {
+        originalRequest.headers.set("Authorization", `Bearer ${refreshed.token}`);
         return apiClient(originalRequest);
       }
 
-      notifyUnauthorized();
+      // Solo se cierra la sesion si el servidor RESPONDIO que ya no es valida;
+      // si estaba caido, la persona sigue adentro (modo sin conexion).
+      if (!refreshed.unavailable) {
+        notifyUnauthorized();
+      }
     }
 
     return Promise.reject(error);

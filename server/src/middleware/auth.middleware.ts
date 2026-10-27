@@ -3,6 +3,7 @@ import { Role } from "@prisma/client";
 import { ApiError } from "../utils/ApiError";
 import { ErrorCode } from "../utils/errorCodes";
 import { verifyAccessToken } from "../utils/jwt";
+import { isUserActive } from "../utils/userActivity";
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -26,13 +27,23 @@ export function authenticate(req: Request, _res: Response, next: NextFunction) {
 
   const token = header.slice("Bearer ".length);
 
+  let payload: ReturnType<typeof verifyAccessToken>;
   try {
-    const payload = verifyAccessToken(token);
-    req.user = { id: payload.sub, role: payload.role };
-    next();
+    payload = verifyAccessToken(token);
   } catch {
     throw ApiError.unauthorized(ErrorCode.INVALID_TOKEN, "Token inválido o expirado");
   }
+
+  // Cuenta desactivada: el token deja de servir aunque no haya vencido.
+  isUserActive(payload.sub)
+    .then((active) => {
+      if (!active) {
+        throw ApiError.unauthorized(ErrorCode.INVALID_SESSION, "Sesión inválida, vuelva a iniciar sesión");
+      }
+      req.user = { id: payload.sub, role: payload.role };
+      next();
+    })
+    .catch(next);
 }
 
 /** Restringe el acceso a los roles indicados. Debe usarse después de authenticate. */

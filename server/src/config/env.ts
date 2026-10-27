@@ -8,13 +8,34 @@ function required(name: string): string {
   return value;
 }
 
+/** Ninguna sesion dura menos de 12 horas, sin importar lo que diga la variable
+ * de entorno: con 15 minutos (el valor que tenia Railway) cada renovacion
+ * silenciosa fallida (cookie de otro dominio bloqueada, dos pestañas
+ * renovando a la vez...) mandaba a la persona al inicio de sesion. */
+export const MIN_ACCESS_TOKEN_SECONDS = 12 * 60 * 60;
+
+/** "15m" / "12h" / "2d" / "3600" (segundos) -> segundos; null si no se entiende. */
+export function parseDurationSeconds(raw: string): number | null {
+  const match = /^\s*(\d+)\s*([smhd]?)\s*$/i.exec(raw);
+  if (!match) {
+    return null;
+  }
+  const unit = { "": 1, s: 1, m: 60, h: 3600, d: 86400 }[match[2].toLowerCase() as "" | "s" | "m" | "h" | "d"];
+  return Number(match[1]) * unit;
+}
+
+export function resolveAccessTokenSeconds(raw: string | undefined): number {
+  const parsed = raw ? parseDurationSeconds(raw) : null;
+  return Math.max(parsed ?? MIN_ACCESS_TOKEN_SECONDS, MIN_ACCESS_TOKEN_SECONDS);
+}
+
 export const env = {
   nodeEnv: process.env.NODE_ENV ?? "development",
   port: Number(process.env.PORT ?? 4000),
   databaseUrl: required("DATABASE_URL"),
   jwtAccessSecret: required("JWT_ACCESS_SECRET"),
   jwtRefreshSecret: required("JWT_REFRESH_SECRET"),
-  jwtAccessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN ?? "15m",
+  jwtAccessExpiresInSeconds: resolveAccessTokenSeconds(process.env.JWT_ACCESS_EXPIRES_IN),
   jwtRefreshExpiresInDays: Number(process.env.JWT_REFRESH_EXPIRES_IN_DAYS ?? 30),
   corsOrigin: process.env.CORS_ORIGIN ?? "http://localhost:5173",
   // Rate limiting de /api/auth/login (defensa contra fuerza bruta /

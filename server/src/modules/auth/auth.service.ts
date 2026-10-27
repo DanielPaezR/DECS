@@ -10,6 +10,7 @@ import {
   uploadImage,
   USER_PROFILE_PHOTOS_FOLDER,
 } from "../../config/storage";
+import { forgetUserActivity } from "../../utils/userActivity";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
 import { arubaMonthRangeUtc, arubaStartOfMonthUtc, arubaToday } from "../../utils/geo";
@@ -223,6 +224,12 @@ export async function login(input: LoginInput) {
   };
 }
 
+// Si dos pestañas (o la app instalada y el navegador) renuevan a la vez con el
+// MISMO token, la segunda llega cuando la primera ya lo roto: sin tolerancia
+// la segunda recibia "sesion invalida" y expulsaba a la persona. Un token
+// recien rotado se sigue aceptando unos segundos.
+const REFRESH_REUSE_GRACE_MS = 30 * 1000;
+
 export async function refresh(refreshTokenRaw: string) {
   const tokenHash = hashRefreshToken(refreshTokenRaw);
   const stored = await prisma.refreshToken.findUnique({
@@ -230,15 +237,25 @@ export async function refresh(refreshTokenRaw: string) {
     include: { user: true },
   });
 
-  if (!stored || stored.revokedAt || stored.expiresAt < new Date() || !stored.user.isActive) {
+  const now = Date.now();
+  // Revocado: solo se tolera si fue por rotacion normal y hace pocos segundos
+  // (cierre de sesion, cambio de contraseña o desactivacion nunca se toleran).
+  const revokedAndNotGraced = stored?.revokedAt
+    ? !stored.rotatedAt || now - stored.rotatedAt.getTime() > REFRESH_REUSE_GRACE_MS
+    : false;
+  if (!stored || revokedAndNotGraced || stored.expiresAt.getTime() < now || !stored.user.isActive) {
     throw ApiError.unauthorized(ErrorCode.INVALID_SESSION, "Sesión inválida, vuelva a iniciar sesión");
   }
 
-  // Rotación: se revoca el token usado y se emite un par nuevo.
-  await prisma.refreshToken.update({
-    where: { id: stored.id },
-    data: { revokedAt: new Date() },
-  });
+  // Rotación: se revoca el token usado y se emite un par nuevo (si ya estaba
+  // revocado, dentro de la tolerancia, solo se emite el par nuevo).
+  if (!stored.revokedAt) {
+    const rotatedAt = new Date();
+    await prisma.refreshToken.update({
+      where: { id: stored.id },
+      data: { revokedAt: rotatedAt, rotatedAt },
+    });
+  }
 
   return issueTokenPair(stored.user);
 }
@@ -403,6 +420,9 @@ export async function deactivateUser(actor: AuthUser, userId: string) {
     throw ApiError.conflict(ErrorCode.USER_ALREADY_INACTIVE, "El usuario ya está inactivo");
   }
 
+  // Cierra TODAS sus sesiones ya: sin esto el refresh token seguiria valido.
+  await prisma.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
+  forgetUserActivity(userId);
   return prisma.user.update({ where: { id: userId }, data: { isActive: false }, select: ADMIN_PROFILE_FIELDS });
 }
 
@@ -418,6 +438,7 @@ export async function reactivateUser(actor: AuthUser, userId: string) {
     throw ApiError.conflict(ErrorCode.USER_ALREADY_ACTIVE, "El usuario ya está activo");
   }
 
+  forgetUserActivity(userId);
   return prisma.user.update({ where: { id: userId }, data: { isActive: true }, select: ADMIN_PROFILE_FIELDS });
 }
 

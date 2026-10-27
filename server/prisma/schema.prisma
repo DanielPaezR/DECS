@@ -390,6 +390,10 @@ model RefreshToken {
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
   revokedAt DateTime?
+  // Se llena SOLO cuando el token se revoca por rotacion normal (renovacion de
+  // sesion). Un cierre de sesion, cambio de contraseña o desactivacion revocan
+  // sin esta marca: esos tokens nunca se aceptan de nuevo.
+  rotatedAt DateTime?
   createdAt DateTime  @default(now())
 
   @@index([userId])
