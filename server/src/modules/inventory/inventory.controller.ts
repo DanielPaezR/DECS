@@ -42,12 +42,12 @@ export const listFolders = asyncHandler(async (_req: Request, res: Response) => 
 });
 
 export const createFolder = asyncHandler(async (req: Request, res: Response) => {
-  const folder = await inventoryService.createFolder(folderBodySchema.parse(req.body));
+  const folder = await inventoryService.createFolder(folderBodySchema.parse(req.body), req.file);
   res.status(201).json({ folder });
 });
 
 export const renameFolder = asyncHandler(async (req: Request, res: Response) => {
-  const folder = await inventoryService.renameFolder(req.params.folderId, folderBodySchema.parse(req.body));
+  const folder = await inventoryService.renameFolder(req.params.folderId, folderBodySchema.parse(req.body), req.file);
   res.json({ folder });
 });
 

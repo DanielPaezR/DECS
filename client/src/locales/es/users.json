@@ -11,7 +11,9 @@
     "hourlyRate": "Precio por hora (AWG)",
     "hourlyRatePlaceholder": "Opcional",
     "submit": "Crear",
-    "submitting": "Creando..."
+    "submitting": "Creando...",
+    "hasInventoryFolder": "Maneja herramientas y material (tendrá su carpeta en Inventario → Técnicos)",
+    "hasInventoryFolderHint": "Márcalo para quien recibe herramientas o material. Se puede cambiar después en su perfil."
   },
   "list": {
     "active": "Activo",

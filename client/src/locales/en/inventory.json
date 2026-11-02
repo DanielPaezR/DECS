@@ -44,5 +44,8 @@
   "selectedCount_one": "{{count}} selected",
   "selectedCount_other": "{{count}} selected",
   "moveTo": "Move to...",
-  "moveButton": "Move"
+  "moveButton": "Move",
+  "menuLabel": "Options for {{name}}",
+  "selectOption": "Select",
+  "cancelSelection": "Cancel selection"
 }

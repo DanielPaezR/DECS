@@ -3964,3 +3964,237 @@ a.card-title:hover {
   margin-left: 6px;
   opacity: 0.7;
 }
+
+.inline-field {
+  display: flex;
+  gap: 8px;
+}
+
+.inline-field input {
+  flex: 1;
+  min-width: 0;
+}
+
+.folder-card__actions .button-link {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}
+
+/* ---- Menu de tres puntitos ---- */
+.kebab {
+  position: relative;
+}
+
+.kebab__button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.kebab__button:hover,
+.kebab__button[aria-expanded="true"] {
+  background: var(--accent-bg);
+  color: var(--text-h);
+}
+
+.kebab__menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 40;
+  min-width: 160px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+
+.kebab__item {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-h);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.kebab__item:hover {
+  background: var(--accent-bg);
+}
+
+.kebab__item--danger {
+  margin-top: 4px;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 8px 8px;
+  color: var(--danger);
+}
+
+.kebab__item--danger:hover {
+  background: var(--danger-bg);
+}
+
+.folder-card {
+  position: relative;
+}
+
+.folder-card__menu,
+.inventory-tile__menu {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+}
+
+.inventory-tile--selected {
+  outline: 2px solid var(--accent);
+}
+
+/* ---- Barra de busqueda con lupa + filtro ---- */
+.inventory-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.inventory-search__field,
+.inventory-search__filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--accent);
+}
+
+.inventory-search__field {
+  flex: 1 1 220px;
+}
+
+.inventory-search__field input {
+  flex: 1;
+  min-width: 0;
+  padding: 11px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text-h);
+  font: inherit;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.inventory-search__filter select {
+  padding: 11px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text-h);
+  font: inherit;
+  outline: none;
+  cursor: pointer;
+}
+
+/* ---- Selector de icono (emoji o foto) ---- */
+.icon-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.icon-picker__preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 88px;
+  height: 88px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg);
+  font-size: 2.8rem;
+}
+
+.icon-picker__preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.icon-picker__controls {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.icon-picker__label {
+  color: var(--text-h);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.icon-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  gap: 6px;
+}
+
+.icon-picker__emoji {
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+.icon-picker__emoji--active {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.icon-picker__photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.icon-picker__upload {
+  cursor: pointer;
+}
+
+.folder-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.folder-card__photo {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 14px;
+}

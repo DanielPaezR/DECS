@@ -44,5 +44,8 @@
   "selectedCount_one": "{{count}} skohé",
   "selectedCount_other": "{{count}} skohé",
   "moveTo": "Move pa...",
-  "moveButton": "Move"
+  "moveButton": "Move",
+  "menuLabel": "Opshon di {{name}}",
+  "selectOption": "Skohe",
+  "cancelSelection": "Kansela selekshon"
 }

@@ -11,7 +11,9 @@
     "hourlyRate": "Preis pa ora (AWG)",
     "hourlyRatePlaceholder": "Opshonal",
     "submit": "Krea",
-    "submitting": "Ta krea..."
+    "submitting": "Ta krea...",
+    "hasInventoryFolder": "E ta manehá herment i material (lo e tin su karpeta den Inventario → Técniko)",
+    "hasInventoryFolderHint": "Marká esaki pa ken ta risibí herment of material. Bo por kambia despues den su perfil."
   },
   "list": {
     "active": "Aktivo",

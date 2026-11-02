@@ -31,6 +31,7 @@ interface EditFormState {
   scheduledEndTime: string;
   applyInsuranceDeductions: boolean;
   deductionsIncludeOvertime: boolean;
+  hasInventoryFolder: boolean;
 }
 
 function toDateInputValue(iso: string | null): string {
@@ -53,6 +54,7 @@ function profileToFormState(profile: WorkerProfile): EditFormState {
     scheduledEndTime: profile.user.scheduledEndTime ?? "",
     applyInsuranceDeductions: profile.user.applyInsuranceDeductions ?? true,
     deductionsIncludeOvertime: profile.user.deductionsIncludeOvertime ?? false,
+    hasInventoryFolder: profile.user.hasInventoryFolder ?? false,
   };
 }
 
@@ -205,6 +207,7 @@ export function WorkerProfilePage() {
         scheduledEndTime: editForm.scheduledEndTime || null,
         applyInsuranceDeductions: editForm.applyInsuranceDeductions,
         deductionsIncludeOvertime: editForm.deductionsIncludeOvertime,
+        hasInventoryFolder: editForm.hasInventoryFolder,
       });
       setIsEditOpen(false);
       await loadProfile(userId);
@@ -670,6 +673,19 @@ export function WorkerProfilePage() {
                 {t("profile.deductionsIncludeOvertimeLabel", { ns: "users" })}
               </label>
               <p className="form-hint">{t("profile.deductionsHint", { ns: "users" })}</p>
+              {(profile.user.role === "TRABAJADOR_CAMPO" || profile.user.role === "SUPERVISOR") && (
+                <>
+                  <label className="feature-toggle">
+                    <input
+                      type="checkbox"
+                      checked={editForm.hasInventoryFolder}
+                      onChange={(event) => setEditForm({ ...editForm, hasInventoryFolder: event.target.checked })}
+                    />
+                    {t("create.hasInventoryFolder", { ns: "users" })}
+                  </label>
+                  <p className="form-hint">{t("create.hasInventoryFolderHint", { ns: "users" })}</p>
+                </>
+              )}
               {editError && (
                 <p className="form-error" role="alert">
                   {editError}

@@ -45,8 +45,16 @@ export type ListInventoryQuery = z.infer<typeof listInventoryQuerySchema>;
 export type CreateInventoryItemInput = z.infer<typeof createInventoryItemSchema>;
 export type UpdateInventoryItemInput = z.infer<typeof updateInventoryItemSchema>;
 
+// multipart (la foto es opcional): los campos llegan como texto.
 export const folderBodySchema = z.object({
   name: z.string().trim().min(1).max(60),
+  // Emoji de la carpeta; "" lo borra.
+  emoji: z.string().trim().max(16).optional(),
+  // "true" = quitar la foto actual.
+  removePhoto: z
+    .union([z.boolean(), z.enum(["true", "false"])])
+    .optional()
+    .transform((value) => value === true || value === "true"),
 });
 
 export const moveItemsSchema = z.object({

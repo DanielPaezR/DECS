@@ -303,6 +303,11 @@ model User {
   // (solo a quienes estan legalmente establecidos en Aruba) y, por defecto, se
   // calculan SOLO sobre las horas normales -- para algunos (ej. quien cobra
   // completo) se incluyen tambien las horas extra en la base.
+  // Si este usuario maneja herramientas y material: tiene su carpeta en
+  // Inventario > Tecnicos. No todos lo hacen (ej. un supervisor de oficina).
+  hasInventoryFolder Boolean @default(false)
+  // Emoji para su carpeta cuando no tiene foto de perfil.
+  inventoryEmoji String?
   applyInsuranceDeductions  Boolean @default(true)
   deductionsIncludeOvertime Boolean @default(false)
 
@@ -1013,7 +1018,11 @@ model InventoryFolder {
   id        String          @id @default(cuid())
   name      String
   isDeposit Boolean         @default(false)
-  items     InventoryItem[]
+  // Ícono de la carpeta: un emoji o una foto (la foto manda si hay las dos).
+  emoji         String?
+  photoUrl      String?
+  photoPublicId String?
+  items         InventoryItem[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

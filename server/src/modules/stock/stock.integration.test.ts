@@ -294,6 +294,24 @@ describe("stock — carpetas virtuales Tecnicos y Proyectos, borrado de items e 
     expect(forbidden.status).toBe(403);
   });
 
+  it("un tecnico dado de baja solo sigue en la lista mientras tenga herramientas o material a su nombre", async () => {
+    const { mercaderista, cable } = await setup();
+    const leaver = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO, name: "Se Fue Con Material" });
+    const clean = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO, name: "Se Fue Limpio" });
+    await prisma.userMaterialStock.create({ data: { userId: leaver.user.id, itemId: cable.id, quantity: 4 } });
+    await prisma.user.updateMany({ where: { id: { in: [leaver.user.id, clean.user.id] } }, data: { isActive: false } });
+
+    const list = await request(app).get("/api/stock/views/technicians").set(...authHeader(mercaderista.accessToken));
+    const byId = new Map(list.body.technicians.map((t: { id: string; isActive: boolean }) => [t.id, t]));
+    expect(byId.get(leaver.user.id)).toMatchObject({ isActive: false, materialCount: 1 });
+    expect(byId.has(clean.user.id)).toBe(false);
+
+    // Al devolver todo, deja de aparecer.
+    await prisma.userMaterialStock.deleteMany({ where: { userId: leaver.user.id } });
+    const after = await request(app).get("/api/stock/views/technicians").set(...authHeader(mercaderista.accessToken));
+    expect(after.body.technicians.some((t: { id: string }) => t.id === leaver.user.id)).toBe(false);
+  });
+
   it("no se puede borrar un item con stock en tecnicos o con historial de entregas", async () => {
     const { mercaderista, worker, cable } = await setup();
     await request(app)

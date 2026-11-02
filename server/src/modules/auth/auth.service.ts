@@ -110,6 +110,8 @@ const PUBLIC_USER_FIELDS = {
   isActive: true,
   locale: true,
   photoUrl: true,
+  hasInventoryFolder: true,
+  inventoryEmoji: true,
   // No es sensible como hourlyRate: visible para cualquiera que ya vea al
   // usuario (incluido el propio en GET /me, que es lo que necesita
   // ProfilePage para mostrar/editar sus especialidades).
@@ -298,6 +300,8 @@ export async function createUser(input: CreateUserInput) {
       role: input.role,
       phone: input.phone,
       hourlyRate: input.hourlyRate,
+      hasInventoryFolder: input.hasInventoryFolder ?? input.role === Role.TRABAJADOR_CAMPO,
+      inventoryEmoji: input.inventoryEmoji || null,
     },
     select: PUBLIC_USER_FIELDS,
   });
@@ -392,6 +396,8 @@ export async function updateUser(actor: AuthUser, userId: string, input: UpdateU
       ...(input.scheduledEndTime !== undefined ? { scheduledEndTime: input.scheduledEndTime } : {}),
       ...(input.applyInsuranceDeductions !== undefined ? { applyInsuranceDeductions: input.applyInsuranceDeductions } : {}),
       ...(input.deductionsIncludeOvertime !== undefined ? { deductionsIncludeOvertime: input.deductionsIncludeOvertime } : {}),
+      ...(input.hasInventoryFolder !== undefined ? { hasInventoryFolder: input.hasInventoryFolder } : {}),
+      ...(input.inventoryEmoji !== undefined ? { inventoryEmoji: input.inventoryEmoji || null } : {}),
     },
     select: ADMIN_PROFILE_FIELDS,
   });

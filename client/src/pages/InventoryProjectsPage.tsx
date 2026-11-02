@@ -85,7 +85,10 @@ export function InventoryProjectsPage() {
   if (!projectId) {
     return (
       <div className="inventory-page">
-        <PageHeader title={t("projectsTitle", { ns: "stock" })} />
+        <PageHeader
+          title={t("projectsTitle", { ns: "stock" })}
+          back={{ to: "/inventory", label: t("backToFolders", { ns: "stock" }) }}
+        />
         <nav className="inventory-breadcrumb">
           <Link to="/inventory">{t("backToFolders", { ns: "stock" })}</Link>
           <span aria-hidden="true"> › </span>
@@ -119,7 +122,10 @@ export function InventoryProjectsPage() {
 
   return (
     <div className="inventory-page">
-      <PageHeader title={detail?.project.name ?? t("projectsTitle", { ns: "stock" })} />
+      <PageHeader
+        title={detail?.project.name ?? t("projectsTitle", { ns: "stock" })}
+        back={{ to: "/inventory/projects", label: t("projectsTitle", { ns: "stock" }) }}
+      />
       <nav className="inventory-breadcrumb">
         <Link to="/inventory">{t("backToFolders", { ns: "stock" })}</Link>
         <span aria-hidden="true"> › </span>

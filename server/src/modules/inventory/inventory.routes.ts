@@ -18,8 +18,13 @@ inventoryRouter.get("/", inventoryController.list);
 
 // Carpetas: antes de "/:itemId" para que "folders" no se lea como un id.
 inventoryRouter.get("/folders", inventoryController.listFolders);
-inventoryRouter.post("/folders", authorize(...INVENTORY_ROLES), inventoryController.createFolder);
-inventoryRouter.patch("/folders/:folderId", authorize(...INVENTORY_ROLES), inventoryController.renameFolder);
+inventoryRouter.post("/folders", authorize(...INVENTORY_ROLES), imageUpload.single("photo"), inventoryController.createFolder);
+inventoryRouter.patch(
+  "/folders/:folderId",
+  authorize(...INVENTORY_ROLES),
+  imageUpload.single("photo"),
+  inventoryController.renameFolder,
+);
 inventoryRouter.delete("/folders/:folderId", authorize(...INVENTORY_ROLES), inventoryController.removeFolder);
 inventoryRouter.post("/move", authorize(...INVENTORY_ROLES), inventoryController.moveItems);
 

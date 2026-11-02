@@ -1,10 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { IconPicker } from "../components/IconPicker";
+import { InventorySearchBar } from "../components/InventorySearchBar";
+import { KebabMenu } from "../components/KebabMenu";
 import { MediaFilePreview } from "../components/MediaFilePreview";
 import { MediaLightbox } from "../components/MediaLightbox";
 import type { LightboxMedia } from "../components/MediaLightbox";
@@ -90,6 +93,10 @@ export function InventoryPage() {
   const [isFolderFormOpen, setIsFolderFormOpen] = useState(false);
   const [editingFolderId, setEditingFolderId] = useState<string | null>(null);
   const [folderName, setFolderName] = useState("");
+  const [folderEmoji, setFolderEmoji] = useState("");
+  const [folderPhoto, setFolderPhoto] = useState<File | null>(null);
+  const [folderPhotoRemoved, setFolderPhotoRemoved] = useState(false);
+  const [editingFolderPhotoUrl, setEditingFolderPhotoUrl] = useState<string | null>(null);
   const [folderError, setFolderError] = useState<string | null>(null);
   const [folderToDelete, setFolderToDelete] = useState<InventoryFolder | null>(null);
   const [isDeletingFolder, setIsDeletingFolder] = useState(false);
@@ -97,6 +104,12 @@ export function InventoryPage() {
 
   // Mover items: seleccion multiple dentro de la carpeta abierta.
   const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(new Set());
+  // Los cuadritos de seleccionar solo aparecen en "modo seleccion": se entra
+  // desde el menu de tres puntitos de un item o dejandolo presionado.
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
+  const longPressTimer = useRef<number | null>(null);
+  const longPressStart = useRef<{ x: number; y: number } | null>(null);
+  const suppressNextClick = useRef(false);
   const [moveTargetId, setMoveTargetId] = useState("");
   const [moveError, setMoveError] = useState<string | null>(null);
 
@@ -141,6 +154,7 @@ export function InventoryPage() {
 
   useEffect(() => {
     setSelectedItemIds(new Set());
+    setIsSelectionMode(false);
     setMoveTargetId("");
     setSearch("");
     setIsDeliverOpen(false);
@@ -156,6 +170,10 @@ export function InventoryPage() {
   function openFolderForm(folder?: InventoryFolder) {
     setEditingFolderId(folder?.id ?? null);
     setFolderName(folder?.name ?? "");
+    setFolderEmoji(folder?.emoji ?? "");
+    setFolderPhoto(null);
+    setFolderPhotoRemoved(false);
+    setEditingFolderPhotoUrl(folder?.photoUrl ?? null);
     setFolderError(null);
     setIsFolderFormOpen(true);
   }
@@ -164,10 +182,19 @@ export function InventoryPage() {
     event.preventDefault();
     setFolderError(null);
     try {
+      // multipart: la foto es opcional.
+      const formData = new FormData();
+      formData.append("name", folderName);
+      formData.append("emoji", folderEmoji);
+      if (folderPhoto) {
+        formData.append("photo", folderPhoto);
+      } else if (folderPhotoRemoved) {
+        formData.append("removePhoto", "true");
+      }
       if (editingFolderId) {
-        await apiClient.patch(`/inventory/folders/${editingFolderId}`, { name: folderName });
+        await apiClient.patch(`/inventory/folders/${editingFolderId}`, formData);
       } else {
-        await apiClient.post("/inventory/folders", { name: folderName });
+        await apiClient.post("/inventory/folders", formData);
       }
       setIsFolderFormOpen(false);
       await loadFolders();
@@ -269,6 +296,46 @@ export function InventoryPage() {
       setDeleteError(translateApiError(t, error));
     } finally {
       setIsDeleting(false);
+    }
+  }
+
+  function startSelection(itemId: string) {
+    setIsSelectionMode(true);
+    setSelectedItemIds((previous) => new Set(previous).add(itemId));
+  }
+
+  function cancelSelection() {
+    setIsSelectionMode(false);
+    setSelectedItemIds(new Set());
+    setMoveTargetId("");
+    setMoveError(null);
+  }
+
+  function clearLongPress() {
+    if (longPressTimer.current !== null) {
+      window.clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+    longPressStart.current = null;
+  }
+
+  /** Dejar presionado un item (medio segundo) entra al modo seleccion. */
+  function handleTilePointerDown(event: React.PointerEvent, itemId: string) {
+    if (!canManage || isSelectionMode || (event.target as HTMLElement).closest(".kebab")) {
+      return;
+    }
+    longPressStart.current = { x: event.clientX, y: event.clientY };
+    longPressTimer.current = window.setTimeout(() => {
+      suppressNextClick.current = true;
+      startSelection(itemId);
+      clearLongPress();
+    }, 500);
+  }
+
+  function handleTilePointerMove(event: React.PointerEvent) {
+    const start = longPressStart.current;
+    if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) {
+      clearLongPress();
     }
   }
 
@@ -414,6 +481,16 @@ export function InventoryPage() {
               {t("folderNameLabel", { ns: "inventory" })}
               <input value={folderName} onChange={(event) => setFolderName(event.target.value)} required maxLength={60} autoFocus />
             </label>
+            <IconPicker
+              emoji={folderEmoji}
+              onEmojiChange={setFolderEmoji}
+              defaultIcon="📁"
+              photoFile={folderPhoto}
+              onPhotoFileChange={setFolderPhoto}
+              existingPhotoUrl={editingFolderPhotoUrl}
+              photoRemoved={folderPhotoRemoved}
+              onRemoveExistingPhoto={() => setFolderPhotoRemoved(true)}
+            />
             {folderError && (
               <p className="form-error" role="alert">
                 {folderError}
@@ -466,20 +543,24 @@ export function InventoryPage() {
               <li key={folder.id} className="folder-card">
                 <button type="button" className="folder-card__open" onClick={() => openFolder(folder.id)}>
                   <span className="folder-card__icon" aria-hidden="true">
-                    {folder.isDeposit ? "🏢" : "📁"}
+                    {folder.photoUrl ? (
+                      <img src={folder.photoUrl} alt="" className="folder-card__photo" />
+                    ) : (
+                      folder.emoji || (folder.isDeposit ? "🏢" : "📁")
+                    )}
                   </span>
                   <span className="folder-card__name">{folder.name}</span>
                   <span className="folder-card__count">{t("itemCount", { ns: "inventory", count: folder.itemCount })}</span>
                 </button>
                 {canManage && !folder.isDeposit && (
-                  <div className="folder-card__actions">
-                    <button type="button" onClick={() => openFolderForm(folder)}>
-                      {t("actions.edit", { ns: "common" })}
-                    </button>
-                    <button type="button" className="danger-button" onClick={() => setFolderToDelete(folder)}>
-                      {t("actions.delete", { ns: "common" })}
-                    </button>
-                  </div>
+                  <KebabMenu
+                    className="folder-card__menu"
+                    label={t("menuLabel", { ns: "inventory", name: folder.name })}
+                    items={[
+                      { key: "edit", label: t("actions.edit", { ns: "common" }), onSelect: () => openFolderForm(folder) },
+                      { key: "delete", label: t("actions.delete", { ns: "common" }), onSelect: () => setFolderToDelete(folder), danger: true },
+                    ]}
+                  />
                 )}
               </li>
             ))}
@@ -507,7 +588,10 @@ export function InventoryPage() {
   // ---- Vista de una carpeta: cuadricula de items ----
   return (
     <div className="inventory-page">
-      <PageHeader title={selectedFolder?.name ?? t("title", { ns: "inventory" })}>
+      <PageHeader
+        title={selectedFolder?.name ?? t("title", { ns: "inventory" })}
+        back={{ to: "/inventory", label: t("backToFolders", { ns: "stock" }) }}
+      >
         {canManage && <button type="button" onClick={openCreateForm}>{t("createButton", { ns: "inventory" })}</button>}
       </PageHeader>
 
@@ -519,26 +603,18 @@ export function InventoryPage() {
         <span>{selectedFolder?.name}</span>
       </nav>
 
-      <div className="inventory-toolbar">
-        <input
-          type="search"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder={t("searchPlaceholder", { ns: "inventory" })}
-          aria-label={t("searchPlaceholder", { ns: "inventory" })}
-        />
-        <label className="status-filter">
-          {t("typeFilterLabel", { ns: "inventory" })}
-          <select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value as InventoryItemType | "")}>
-            <option value="">{t("typeFilterAll", { ns: "inventory" })}</option>
-            {INVENTORY_ITEM_TYPES.map((value) => (
-              <option key={value} value={value}>
-                {translateStatus(t, "inventory", "itemType", value)}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      <InventorySearchBar
+        value={search}
+        onChange={setSearch}
+        placeholder={t("searchPlaceholder", { ns: "inventory" })}
+        filterValue={typeFilter}
+        onFilterChange={(value) => setTypeFilter(value as InventoryItemType | "")}
+        filterLabel={t("typeFilterLabel", { ns: "inventory" })}
+        filterOptions={[
+          { value: "", label: t("typeFilterAll", { ns: "inventory" }) },
+          ...INVENTORY_ITEM_TYPES.map((value) => ({ value, label: translateStatus(t, "inventory", "itemType", value) })),
+        ]}
+      />
 
       {canManage && (
         <div className="stock-folder-tools">
@@ -558,7 +634,7 @@ export function InventoryPage() {
         />
       )}
 
-      {canManage && selectedItemIds.size > 0 && (
+      {canManage && isSelectionMode && (
         <div className="inventory-move-bar">
           <span>{t("selectedCount", { ns: "inventory", count: selectedItemIds.size })}</span>
           <select value={moveTargetId} onChange={(event) => setMoveTargetId(event.target.value)}>
@@ -571,8 +647,11 @@ export function InventoryPage() {
                 </option>
               ))}
           </select>
-          <button type="button" disabled={!moveTargetId} onClick={() => void handleMove()}>
+          <button type="button" disabled={!moveTargetId || selectedItemIds.size === 0} onClick={() => void handleMove()}>
             {t("moveButton", { ns: "inventory" })}
+          </button>
+          <button type="button" onClick={cancelSelection}>
+            {t("cancelSelection", { ns: "inventory" })}
           </button>
           {moveError && (
             <p className="form-error" role="alert">
@@ -600,8 +679,17 @@ export function InventoryPage() {
         ) : (
           <ul className="inventory-grid">
             {visibleItems.map((item) => (
-              <li key={item.id} className="inventory-tile">
-                {canManage && (
+              <li
+                key={item.id}
+                className={`inventory-tile${selectedItemIds.has(item.id) ? " inventory-tile--selected" : ""}`}
+                onPointerDown={(event) => handleTilePointerDown(event, item.id)}
+                onPointerMove={handleTilePointerMove}
+                onPointerUp={clearLongPress}
+                onPointerLeave={clearLongPress}
+                onPointerCancel={clearLongPress}
+                onContextMenu={canManage ? (event) => event.preventDefault() : undefined}
+              >
+                {canManage && isSelectionMode && (
                   <input
                     type="checkbox"
                     className="inventory-tile__select"
@@ -610,11 +698,36 @@ export function InventoryPage() {
                     aria-label={t("selectItem", { ns: "inventory", name: item.name })}
                   />
                 )}
+                {canManage && !isSelectionMode && (
+                  <KebabMenu
+                    className="inventory-tile__menu"
+                    label={t("menuLabel", { ns: "inventory", name: item.name })}
+                    items={[
+                      ...(item.type === "HERRAMIENTA"
+                        ? [{ key: "history", label: t("historyButton", { ns: "inventory" }), to: `/inventory/${item.id}/history` }]
+                        : []),
+                      { key: "edit", label: t("actions.edit", { ns: "common" }), onSelect: () => openEditForm(item) },
+                      { key: "select", label: t("selectOption", { ns: "inventory" }), onSelect: () => startSelection(item.id) },
+                      { key: "delete", label: t("actions.delete", { ns: "common" }), onSelect: () => setItemToDelete(item), danger: true },
+                    ]}
+                  />
+                )}
                 {item.photoUrl ? (
                   <MediaThumb
                     url={item.photoUrl}
                     alt={item.name}
-                    onClick={() => setLightboxMedia({ url: item.photoUrl as string, alt: item.name })}
+                    onClick={() => {
+                      if (suppressNextClick.current) {
+                        suppressNextClick.current = false;
+                        return;
+                      }
+                      // En modo seleccion tocar la foto marca/desmarca; si no, la amplia.
+                      if (isSelectionMode) {
+                        toggleSelected(item.id);
+                        return;
+                      }
+                      setLightboxMedia({ url: item.photoUrl as string, alt: item.name });
+                    }}
                   />
                 ) : (
                   <div className="inventory-tile__placeholder" aria-hidden="true">
@@ -632,22 +745,6 @@ export function InventoryPage() {
                 {isLowStock(item) && (
                   <span className="status-badge status-badge--warning">{t("lowStockBadge", { ns: "inventory" })}</span>
                 )}
-
-                <div className="card-actions">
-                  {canManage && item.type === "HERRAMIENTA" && (
-                    <Link to={`/inventory/${item.id}/history`}>{t("historyButton", { ns: "inventory" })}</Link>
-                  )}
-                  {canManage && (
-                    <>
-                      <button type="button" onClick={() => openEditForm(item)}>
-                        {t("actions.edit", { ns: "common" })}
-                      </button>
-                      <button type="button" className="danger-button" onClick={() => setItemToDelete(item)}>
-                        {t("actions.delete", { ns: "common" })}
-                      </button>
-                    </>
-                  )}
-                </div>
               </li>
             ))}
           </ul>

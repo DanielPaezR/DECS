@@ -9,12 +9,23 @@ const TECHNICIAN_ROLES: Role[] = [Role.TRABAJADOR_CAMPO, Role.SUPERVISOR];
 
 const vehicleSummarySelect = { id: true, plate: true, brand: true, model: true } as const;
 
-/** Carpeta "Tecnicos": cada tecnico con cuanto tiene a su cargo. */
+/** Carpeta "Tecnicos": cada tecnico con cuanto tiene a su cargo. Los dados de
+ * baja solo aparecen mientras todavia tengan algo a su nombre (herramientas o
+ * material), para que lo pendiente no desaparezca de vista junto con ellos. */
 export async function listTechnicians() {
   const users = await prisma.user.findMany({
-    where: { isActive: true, role: { in: TECHNICIAN_ROLES } },
-    select: { id: true, name: true, photoUrl: true, role: true },
-    orderBy: { name: "asc" },
+    where: {
+      role: { in: TECHNICIAN_ROLES },
+      OR: [
+        // Activo y con carpeta (no todos manejan herramientas ni material).
+        { isActive: true, hasInventoryFolder: true },
+        // O con algo a su nombre aunque ya no deba tener carpeta / este dado de baja.
+        { toolAssignments: { some: { returnedAt: null } } },
+        { materialStocks: { some: { quantity: { gt: 0 } } } },
+      ],
+    },
+    select: { id: true, name: true, photoUrl: true, inventoryEmoji: true, role: true, isActive: true },
+    orderBy: [{ isActive: "desc" }, { name: "asc" }],
   });
   const userIds = users.map((user) => user.id);
 
@@ -60,7 +71,7 @@ export async function listTechnicians() {
 export async function getTechnicianDetail(userId: string) {
   const user = await prisma.user.findFirst({
     where: { id: userId, role: { in: TECHNICIAN_ROLES } },
-    select: { id: true, name: true, photoUrl: true, role: true, isActive: true },
+    select: { id: true, name: true, photoUrl: true, inventoryEmoji: true, role: true, isActive: true },
   });
   if (!user) {
     throw ApiError.notFound(ErrorCode.USER_NOT_FOUND, "Técnico no encontrado");

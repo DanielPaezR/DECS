@@ -22,6 +22,7 @@ export interface WorkerProfileUser {
   scheduledEndTime: string | null;
   // Solo las ve Administrador/Gerente (ver ADMIN_PROFILE_FIELDS en el servidor).
   applyInsuranceDeductions?: boolean;
+  hasInventoryFolder?: boolean;
   deductionsIncludeOvertime?: boolean;
   hourlyRate?: string | null;
   overtimeHourlyRate?: string | null;

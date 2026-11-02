@@ -9,6 +9,11 @@ import { useAuth } from "../context/AuthContext";
 import { ROLES, isTopManagerRole } from "../types/auth";
 import type { User, UserRole } from "../types/auth";
 
+/** Quienes pueden manejar herramientas y material (tener carpeta en Inventario > Tecnicos). */
+function canHaveInventoryFolder(role: UserRole): boolean {
+  return role === "TRABAJADOR_CAMPO" || role === "SUPERVISOR";
+}
+
 export function UsersManagementPage() {
   const { t } = useTranslation(["users", "common"]);
   const { user } = useAuth();
@@ -24,6 +29,7 @@ export function UsersManagementPage() {
   const [role, setRole] = useState<UserRole>("TRABAJADOR_CAMPO");
   const [phone, setPhone] = useState("");
   const [hourlyRate, setHourlyRate] = useState("");
+  const [hasInventoryFolder, setHasInventoryFolder] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -62,6 +68,7 @@ export function UsersManagementPage() {
     setRole("TRABAJADOR_CAMPO");
     setPhone("");
     setHourlyRate("");
+    setHasInventoryFolder(true);
   }
 
   async function handleCreate(event: FormEvent<HTMLFormElement>) {
@@ -76,6 +83,8 @@ export function UsersManagementPage() {
         role,
         phone: phone || undefined,
         hourlyRate: hourlyRate ? Number(hourlyRate) : undefined,
+        // Solo aplica a quienes pueden manejar herramientas y material.
+        ...(canHaveInventoryFolder(role) ? { hasInventoryFolder } : {}),
       });
       resetForm();
       setIsFormOpen(false);
@@ -119,7 +128,15 @@ export function UsersManagementPage() {
           </label>
           <label>
             {t("create.role", { ns: "users" })}
-            <select value={role} onChange={(event) => setRole(event.target.value as UserRole)}>
+            <select
+              value={role}
+              onChange={(event) => {
+                const next = event.target.value as UserRole;
+                setRole(next);
+                // Un Trabajador de campo casi siempre maneja herramientas; el resto, no.
+                setHasInventoryFolder(next === "TRABAJADOR_CAMPO");
+              }}
+            >
               {ROLES.map((value) => (
                 <option key={value} value={value}>
                   {t(`roles.${value}`, { ns: "common" })}
@@ -142,6 +159,18 @@ export function UsersManagementPage() {
               placeholder={t("create.hourlyRatePlaceholder", { ns: "users" })}
             />
           </label>
+
+          {canHaveInventoryFolder(role) && (
+            <label className="feature-toggle">
+              <input
+                type="checkbox"
+                checked={hasInventoryFolder}
+                onChange={(event) => setHasInventoryFolder(event.target.checked)}
+              />
+              {t("create.hasInventoryFolder", { ns: "users" })}
+            </label>
+          )}
+          {canHaveInventoryFolder(role) && <p className="form-hint">{t("create.hasInventoryFolderHint", { ns: "users" })}</p>}
 
           {formError && (
             <p className="form-error" role="alert">

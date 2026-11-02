@@ -11,7 +11,9 @@
     "hourlyRate": "Hourly rate (AWG)",
     "hourlyRatePlaceholder": "Optional",
     "submit": "Create",
-    "submitting": "Creating..."
+    "submitting": "Creating...",
+    "hasInventoryFolder": "Handles tools and material (gets a folder in Inventory → Technicians)",
+    "hasInventoryFolderHint": "Check it for anyone who receives tools or material. You can change it later in their profile."
   },
   "list": {
     "active": "Active",

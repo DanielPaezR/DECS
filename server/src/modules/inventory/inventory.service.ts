@@ -65,16 +65,53 @@ export async function listFolders() {
   return folders.map(({ _count, ...folder }) => ({ ...folder, itemCount: _count.items }));
 }
 
-export async function createFolder(input: FolderBodyInput) {
-  return prisma.inventoryFolder.create({ data: { name: input.name } });
+/** Borra una foto de Cloudinary sin tumbar la respuesta si falla. */
+async function deletePhotoBestEffort(publicId: string | null, context: string): Promise<void> {
+  if (!publicId) {
+    return;
+  }
+  try {
+    await deleteImage(publicId);
+  } catch (error) {
+    console.error(`No se pudo borrar la foto de ${context} (public_id ${publicId}):`, error);
+  }
 }
 
-export async function renameFolder(folderId: string, input: FolderBodyInput) {
+export async function createFolder(input: FolderBodyInput, photo?: Express.Multer.File) {
+  let photoFields: { photoUrl?: string; photoPublicId?: string } = {};
+  if (photo) {
+    const uploaded = await uploadImage(photo.buffer, { folder: INVENTORY_PHOTOS_FOLDER });
+    photoFields = { photoUrl: uploaded.url, photoPublicId: uploaded.publicId };
+  }
+  return prisma.inventoryFolder.create({ data: { name: input.name, emoji: input.emoji || null, ...photoFields } });
+}
+
+export async function renameFolder(folderId: string, input: FolderBodyInput, photo?: Express.Multer.File) {
   const folder = await getFolderOrThrow(folderId);
   if (folder.isDeposit) {
     throw ApiError.conflict(ErrorCode.INVENTORY_FOLDER_PROTECTED, "La carpeta Depósito no se puede renombrar");
   }
-  return prisma.inventoryFolder.update({ where: { id: folderId }, data: { name: input.name } });
+
+  let photoFields: { photoUrl?: string | null; photoPublicId?: string | null } = {};
+  if (photo) {
+    const uploaded = await uploadImage(photo.buffer, { folder: INVENTORY_PHOTOS_FOLDER });
+    photoFields = { photoUrl: uploaded.url, photoPublicId: uploaded.publicId };
+  } else if (input.removePhoto) {
+    photoFields = { photoUrl: null, photoPublicId: null };
+  }
+
+  const updated = await prisma.inventoryFolder.update({
+    where: { id: folderId },
+    data: {
+      name: input.name,
+      ...(input.emoji !== undefined ? { emoji: input.emoji || null } : {}),
+      ...photoFields,
+    },
+  });
+  if (Object.keys(photoFields).length > 0) {
+    await deletePhotoBestEffort(folder.photoPublicId, `la carpeta ${folderId}`);
+  }
+  return updated;
 }
 
 /** Una carpeta con items no se borra (no se pierden ni quedan huerfanos):
@@ -89,6 +126,7 @@ export async function deleteFolder(folderId: string) {
     throw ApiError.conflict(ErrorCode.INVENTORY_FOLDER_NOT_EMPTY, "La carpeta tiene ítems: muévelos antes de eliminarla");
   }
   await prisma.inventoryFolder.delete({ where: { id: folderId } });
+  await deletePhotoBestEffort(folder.photoPublicId, `la carpeta eliminada ${folderId}`);
 }
 
 export async function moveItems(input: MoveItemsInput) {

@@ -24,6 +24,9 @@ export interface InventoryFolder {
   name: string;
   isDeposit: boolean;
   itemCount: number;
+  // Icono de la carpeta: foto o emoji (la foto manda).
+  emoji: string | null;
+  photoUrl: string | null;
 }
 
 /** Vista resumida de un item, tal como llega embebida en ToolAssignment/

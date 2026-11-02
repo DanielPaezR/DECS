@@ -18,6 +18,10 @@ export const createUserSchema = z.object({
   role: z.nativeEnum(Role),
   phone: z.string().optional(),
   hourlyRate: z.number().positive().optional(),
+  // Si maneja herramientas/material (tiene su carpeta en Inventario > Tecnicos).
+  // Sin indicarlo: si para un Trabajador de campo, no para el resto.
+  hasInventoryFolder: z.boolean().optional(),
+  inventoryEmoji: z.string().trim().max(16).optional(),
 });
 
 // Mismo formato/regex que settings.validators.ts::timeWindowSchema (no
@@ -59,6 +63,9 @@ export const updateUserSchema = z.object({
   // Deducciones de Pension/AOV/AZV: si aplican a este trabajador y si la base incluye horas extra.
   applyInsuranceDeductions: z.boolean().optional(),
   deductionsIncludeOvertime: z.boolean().optional(),
+  hasInventoryFolder: z.boolean().optional(),
+  // Emoji de su carpeta en Inventario > Tecnicos; null o "" lo quita.
+  inventoryEmoji: z.string().trim().max(16).nullable().optional(),
 });
 
 // Autoservicio (cualquier usuario autenticado): los unicos campos que el

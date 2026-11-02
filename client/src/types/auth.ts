@@ -63,6 +63,9 @@ export interface User {
   isActive: boolean;
   locale: UserLocale;
   photoUrl: string | null;
+  // Si maneja herramientas/material (tiene carpeta en Inventario > Tecnicos).
+  hasInventoryFolder?: boolean;
+  inventoryEmoji?: string | null;
   specialties: string[];
   createdAt: string;
 }

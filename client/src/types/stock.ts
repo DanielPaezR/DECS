@@ -62,10 +62,13 @@ export interface TechnicianSummary {
   toolCount: number;
   materialCount: number;
   vanMaterialCount: number;
+  // Un tecnico dado de baja sigue en la lista mientras tenga algo a su nombre.
+  isActive: boolean;
+  inventoryEmoji: string | null;
 }
 
 export interface TechnicianDetail {
-  user: { id: string; name: string; photoUrl: string | null; role: string; isActive: boolean };
+  user: { id: string; name: string; photoUrl: string | null; inventoryEmoji: string | null; role: string; isActive: boolean };
   tools: { id: string; assignedAt: string; condition: string | null; item: StockItem }[];
   materials: StockRow[];
   vehicles: {
