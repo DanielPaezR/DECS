@@ -7,6 +7,7 @@ import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { ClientPicker } from "../components/ClientPicker";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { KebabMenu } from "../components/KebabMenu";
 import { PageHeader } from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
@@ -317,7 +318,7 @@ export function ProjectsListPage() {
         ) : (
           <ul className="card-list">
             {visibleProjects.map((project) => (
-              <li key={project.id} className="card">
+              <li key={project.id} className="card card--with-kebab">
                 <Link to={`/projects/${project.id}`} className="card-link">
                   <div className="card-header">
                     <span className="card-title">{project.name}</span>
@@ -341,12 +342,24 @@ export function ProjectsListPage() {
                       </span>
                     )}
                   </Link>
-                  {isTopManagerRole(user.role) && (
-                    <button type="button" className="danger-button" onClick={() => setProjectToDelete(project)}>
-                      {t("actions.delete", { ns: "common" })}
-                    </button>
-                  )}
                 </div>
+                <KebabMenu
+                  className="card-kebab"
+                  label={t("menuLabel", { ns: "projects", name: project.name })}
+                  items={[
+                    { key: "edit", label: t("actions.edit", { ns: "common" }), to: `/projects/${project.id}` },
+                    ...(isTopManagerRole(user.role)
+                      ? [
+                          {
+                            key: "delete",
+                            label: t("actions.delete", { ns: "common" }),
+                            danger: true,
+                            onSelect: () => setProjectToDelete(project),
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
               </li>
             ))}
           </ul>

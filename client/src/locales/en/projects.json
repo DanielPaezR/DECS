@@ -40,6 +40,7 @@
   },
   "empty": "No projects yet",
   "chatButton": "Chat",
+  "menuLabel": "Options for {{name}}",
   "searchPlaceholder": "Search project by name...",
   "statusFilterLabel": "Status",
   "statusFilterAll": "All",

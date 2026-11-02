@@ -40,6 +40,7 @@
   },
   "empty": "Ainda no tin proyekto",
   "chatButton": "Chat",
+  "menuLabel": "Opshon di {{name}}",
   "searchPlaceholder": "Buska proyekto pa nòmber...",
   "statusFilterLabel": "Estado",
   "statusFilterAll": "Tur",

@@ -4198,3 +4198,18 @@ a.card-title:hover {
   object-fit: cover;
   border-radius: 14px;
 }
+
+/* Menu de tres puntitos en la esquina de una tarjeta (ej. proyectos). */
+.card--with-kebab {
+  position: relative;
+}
+
+.card--with-kebab .card-kebab {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+.card--with-kebab .card-header {
+  padding-right: 40px;
+}

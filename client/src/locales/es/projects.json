@@ -40,6 +40,7 @@
   },
   "empty": "Todavía no hay proyectos",
   "chatButton": "Chat",
+  "menuLabel": "Opciones de {{name}}",
   "searchPlaceholder": "Buscar proyecto por nombre...",
   "statusFilterLabel": "Estado",
   "statusFilterAll": "Todos",
