@@ -95,8 +95,8 @@
     "viewPlansButton": "Wak plano elektriko",
     "viewClientButton": "Wak fichi di kliente",
     "viewOnMapsButton": "Wak den Google Maps",
-    "chatButton": "Chat di proyekto",
-    "invoicesButton": "Wak factura di proyekto",
-    "paymentsButton": "Wak pago di proyekto"
+    "chatButton": "Chat",
+    "invoicesButton": "Factura",
+    "paymentsButton": "Pago"
   }
 }

@@ -95,8 +95,8 @@
     "viewPlansButton": "View electrical plans",
     "viewClientButton": "View client record",
     "viewOnMapsButton": "View on Google Maps",
-    "chatButton": "Project chat",
-    "invoicesButton": "View project invoices",
-    "paymentsButton": "View project payments"
+    "chatButton": "Chat",
+    "invoicesButton": "Invoices",
+    "paymentsButton": "Payments"
   }
 }

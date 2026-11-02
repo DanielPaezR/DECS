@@ -95,8 +95,8 @@
     "viewPlansButton": "Ver planos eléctricos",
     "viewClientButton": "Ver ficha del cliente",
     "viewOnMapsButton": "Ver en Google Maps",
-    "chatButton": "Chat del proyecto",
-    "invoicesButton": "Ver facturas del proyecto",
-    "paymentsButton": "Ver pagos del proyecto"
+    "chatButton": "Chat",
+    "invoicesButton": "Facturas",
+    "paymentsButton": "Pagos"
   }
 }

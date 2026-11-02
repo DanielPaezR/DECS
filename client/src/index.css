@@ -4213,3 +4213,12 @@ a.card-title:hover {
 .card--with-kebab .card-header {
   padding-right: 40px;
 }
+
+/* Detalle de proyecto: accesos directos a la izquierda, menu de tres puntitos a la derecha. */
+.project-actions-bar {
+  align-items: center;
+}
+
+.project-actions-bar__menu {
+  margin-left: auto;
+}

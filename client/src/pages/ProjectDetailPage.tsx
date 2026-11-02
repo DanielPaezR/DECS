@@ -9,7 +9,7 @@ import { ActivityCreateForm } from "../components/ActivityCreateForm";
 import { AssignWorkersPanel } from "../components/AssignWorkersPanel";
 import { ClientPicker } from "../components/ClientPicker";
 import { ConfirmDialog } from "../components/ConfirmDialog";
-import { ExportReportButtons } from "../components/ExportReportButtons";
+import { KebabMenu } from "../components/KebabMenu";
 import { MediaFilePreview } from "../components/MediaFilePreview";
 import { MediaLightbox } from "../components/MediaLightbox";
 import type { LightboxMedia } from "../components/MediaLightbox";
@@ -23,6 +23,8 @@ import type { ProjectDetail } from "../types/project";
 import { ACTIVITY_CATEGORIES } from "../types/activity";
 import type { Activity, ActivityCategory } from "../types/activity";
 import { isValidGoogleMapsUrl, resolveMapsUrl } from "../utils/mapsUrl";
+import { downloadReportExport } from "../utils/reportExport";
+import type { ReportExportFormat } from "../utils/reportExport";
 
 interface ProjectEditFormState {
   name: string;
@@ -90,6 +92,7 @@ function activityStatusBadgeClassName(status: Activity["status"]): string {
 
 export function ProjectDetailPage() {
   const { t } = useTranslation(["projects", "activities", "clients", "common"]);
+  const { t: tReports } = useTranslation("reports");
   const { user } = useAuth();
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
@@ -112,6 +115,7 @@ export function ProjectDetailPage() {
 
   const [isProjectDeleteOpen, setIsProjectDeleteOpen] = useState(false);
   const [isDeletingProject, setIsDeletingProject] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [projectDeleteError, setProjectDeleteError] = useState<string | null>(null);
 
   const [editingActivityId, setEditingActivityId] = useState<string | null>(null);
@@ -160,6 +164,14 @@ export function ProjectDetailPage() {
       ? project.activities.filter((activity) => activity.category === categoryFilter)
       : project.activities
     : [];
+
+  async function handleProjectExport(format: ReportExportFormat) {
+    setExportError(null);
+    const message = await downloadReportExport(tReports, "project", projectId ?? "", format);
+    if (message) {
+      setExportError(message);
+    }
+  }
 
   function openProjectEdit() {
     if (!project) {
@@ -304,7 +316,8 @@ export function ProjectDetailPage() {
         }
       >
         {project && (
-          <div className="card-actions">
+          <>
+          <div className="card-actions project-actions-bar">
             <Link to={`/projects/${projectId}/chat`} state={{ projectName: project.name }}>
               <MessageCircle size={16} aria-hidden="true" />
               {t("detail.chatButton", { ns: "projects" })}
@@ -322,17 +335,41 @@ export function ProjectDetailPage() {
               </Link>
             )}
             {canManage && (
-              <button type="button" onClick={openProjectEdit}>
-                {t("actions.edit", { ns: "common" })}
-              </button>
-            )}
-            {canDeleteProject && <ExportReportButtons type="project" id={projectId} />}
-            {canDeleteProject && (
-              <button type="button" className="danger-button" onClick={() => setIsProjectDeleteOpen(true)}>
-                {t("actions.delete", { ns: "common" })}
-              </button>
+              <KebabMenu
+                className="project-actions-bar__menu"
+                label={t("menuLabel", { ns: "projects", name: project.name })}
+                items={[
+                  { key: "edit", label: t("actions.edit", { ns: "common" }), onSelect: openProjectEdit },
+                  ...(canDeleteProject
+                    ? [
+                        {
+                          key: "pdf",
+                          label: tReports("export.exportPdfButton"),
+                          onSelect: () => void handleProjectExport("pdf"),
+                        },
+                        {
+                          key: "xlsx",
+                          label: tReports("export.exportExcelButton"),
+                          onSelect: () => void handleProjectExport("xlsx"),
+                        },
+                        {
+                          key: "delete",
+                          label: t("actions.delete", { ns: "common" }),
+                          danger: true,
+                          onSelect: () => setIsProjectDeleteOpen(true),
+                        },
+                      ]
+                    : []),
+                ]}
+              />
             )}
           </div>
+          {exportError && (
+            <p className="form-error" role="alert">
+              {exportError}
+            </p>
+          )}
+          </>
         )}
       </PageHeader>
 
