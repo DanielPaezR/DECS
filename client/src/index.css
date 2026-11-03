@@ -4222,3 +4222,11 @@ a.card-title:hover {
 .project-actions-bar__menu {
   margin-left: auto;
 }
+
+/* La lista desplegable de un <select> toma estos colores (si no, en tema oscuro
+   queda texto claro sobre fondo blanco y no se lee). */
+select option,
+select optgroup {
+  background-color: var(--bg);
+  color: var(--text-h);
+}
