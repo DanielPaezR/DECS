@@ -5,6 +5,7 @@ import * as stockViews from "./stock.views";
 import { generateStockExport } from "./stock.reports";
 import {
   createDeliverySchema,
+  adjustTechnicianMaterialSchema,
   createUsageSchema,
   exportQuerySchema,
   listDeliveriesQuerySchema,
@@ -50,6 +51,15 @@ export const technicians = asyncHandler(async (_req: Request, res: Response) => 
 
 export const technicianDetail = asyncHandler(async (req: Request, res: Response) => {
   res.json(await stockViews.getTechnicianDetail(req.params.userId));
+});
+
+export const adjustTechnicianMaterial = asyncHandler(async (req: Request, res: Response) => {
+  const stock = await stockService.adjustTechnicianMaterial(
+    req.params.userId,
+    req.params.itemId,
+    adjustTechnicianMaterialSchema.parse(req.body),
+  );
+  res.json({ stock });
 });
 
 export const projects = asyncHandler(async (_req: Request, res: Response) => {

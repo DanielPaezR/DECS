@@ -13,6 +13,7 @@ import type {
   ListDeliveriesQuery,
   ListUsagesQuery,
   UpdateUsageInput,
+  AdjustTechnicianMaterialInput,
 } from "./stock.validators";
 
 type AuthUser = { id: string; role: Role };
@@ -153,6 +154,26 @@ export async function creditUserStockForDelivery(
       deliveredById: input.deliveredById,
       note: input.note ?? "Entrega de solicitud de materiales",
     },
+  });
+}
+
+/** Corrige la cantidad de un material a nombre de un tecnico (ej. ya no lo tiene
+ * o se olvido devolverlo). Con returnToDeposit, lo que baja vuelve al Deposito. */
+export async function adjustTechnicianMaterial(userId: string, itemId: string, input: AdjustTechnicianMaterialInput) {
+  return prisma.$transaction(async (tx) => {
+    const stock = await tx.userMaterialStock.findUnique({ where: { userId_itemId: { userId, itemId } } });
+    if (!stock) {
+      throw ApiError.notFound(ErrorCode.INVENTORY_ITEM_NOT_FOUND, "Este material no está a nombre del técnico");
+    }
+    const removed = stock.quantity - input.quantity;
+    if (input.returnToDeposit && removed > 0) {
+      await tx.inventoryItem.update({ where: { id: itemId }, data: { stockQuantity: { increment: removed } } });
+    }
+    return tx.userMaterialStock.update({
+      where: { id: stock.id },
+      data: { quantity: input.quantity },
+      include: { item: { select: itemSummarySelect } },
+    });
   });
 }
 

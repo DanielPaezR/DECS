@@ -47,6 +47,13 @@ export const updateUsageSchema = z
   })
   .refine((data) => data.quantity !== undefined || data.note !== undefined, { message: "Nada que actualizar" });
 
+// Correccion de lo que tiene a su nombre un tecnico (0 = ya no lo tiene).
+export const adjustTechnicianMaterialSchema = z.object({
+  quantity: z.number().int().min(0),
+  // Solo aplica al bajar la cantidad: lo que sobra vuelve a contar en el Deposito.
+  returnToDeposit: z.boolean().optional(),
+});
+
 export const exportQuerySchema = z.object({
   scope: z.enum(["general", "folder", "project", "technician", "deliveries"]),
   id: z.string().min(1).optional(),
@@ -60,4 +67,5 @@ export type ListDeliveriesQuery = z.infer<typeof listDeliveriesQuerySchema>;
 export type CreateUsageInput = z.infer<typeof createUsageSchema>;
 export type ListUsagesQuery = z.infer<typeof listUsagesQuerySchema>;
 export type UpdateUsageInput = z.infer<typeof updateUsageSchema>;
+export type AdjustTechnicianMaterialInput = z.infer<typeof adjustTechnicianMaterialSchema>;
 export type ExportQuery = z.infer<typeof exportQuerySchema>;

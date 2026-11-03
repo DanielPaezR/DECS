@@ -8,6 +8,8 @@ import { CreateTechnicianForm } from "../components/CreateTechnicianForm";
 import { DeliverMaterialPanel } from "../components/DeliverMaterialPanel";
 import { IconPicker } from "../components/IconPicker";
 import { InventorySearchBar } from "../components/InventorySearchBar";
+import { KebabMenu } from "../components/KebabMenu";
+import type { KebabMenuItem } from "../components/KebabMenu";
 import { MediaLightbox } from "../components/MediaLightbox";
 import type { LightboxMedia } from "../components/MediaLightbox";
 import { MediaThumb } from "../components/MediaThumb";
@@ -21,7 +23,19 @@ function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
 
-function ItemTile({ item, quantity, onZoom }: { item: StockItem; quantity?: number; onZoom: (media: LightboxMedia) => void }) {
+function ItemTile({
+  item,
+  quantity,
+  onZoom,
+  menuLabel,
+  menuItems,
+}: {
+  item: StockItem;
+  quantity?: number;
+  onZoom: (media: LightboxMedia) => void;
+  menuLabel?: string;
+  menuItems?: KebabMenuItem[];
+}) {
   return (
     <li className="inventory-tile">
       {item.photoUrl ? (
@@ -39,6 +53,7 @@ function ItemTile({ item, quantity, onZoom }: { item: StockItem; quantity?: numb
           </span>
         </div>
       )}
+      {menuItems && menuItems.length > 0 && <KebabMenu className="inventory-tile__menu" label={menuLabel ?? item.name} items={menuItems} />}
     </li>
   );
 }
@@ -50,12 +65,28 @@ function normalizeText(text: string): string {
 
 type TechnicianFilter = "ALL" | "TOOLS" | "MATERIALS";
 
-function MaterialGrid({ rows, onZoom }: { rows: StockRow[]; onZoom: (media: LightboxMedia) => void }) {
+/** Lo que se esta corrigiendo en un item a nombre del tecnico (pide confirmacion). */
+type PendingAction =
+  | { kind: "adjust"; row: StockRow }
+  | { kind: "returnMaterial"; row: StockRow }
+  | { kind: "removeMaterial"; row: StockRow }
+  | { kind: "returnTool"; tool: TechnicianDetail["tools"][number] };
+
+function MaterialGrid({
+  rows,
+  onZoom,
+  menuFor,
+}: {
+  rows: StockRow[];
+  onZoom: (media: LightboxMedia) => void;
+  menuFor?: (row: StockRow) => { label: string; items: KebabMenuItem[] };
+}) {
   return (
     <ul className="inventory-grid">
-      {rows.map((row) => (
-        <ItemTile key={row.id} item={row.item} quantity={row.quantity} onZoom={onZoom} />
-      ))}
+      {rows.map((row) => {
+        const menu = menuFor?.(row);
+        return <ItemTile key={row.id} item={row.item} quantity={row.quantity} onZoom={onZoom} menuLabel={menu?.label} menuItems={menu?.items} />;
+      })}
     </ul>
   );
 }
@@ -87,6 +118,49 @@ export function InventoryTechniciansPage() {
   const [isDeactivateOpen, setIsDeactivateOpen] = useState(false);
   const [isDeactivating, setIsDeactivating] = useState(false);
   const [deactivateError, setDeactivateError] = useState<string | null>(null);
+  const [pending, setPending] = useState<PendingAction | null>(null);
+  const [adjustQuantity, setAdjustQuantity] = useState("");
+  const [adjustReturn, setAdjustReturn] = useState(false);
+  const [isApplying, setIsApplying] = useState(false);
+  const [applyError, setApplyError] = useState<string | null>(null);
+
+  function startPending(action: PendingAction) {
+    setApplyError(null);
+    setAdjustQuantity(action.kind === "adjust" ? String(action.row.quantity) : "");
+    setAdjustReturn(false);
+    setPending(action);
+  }
+
+  async function handleApply() {
+    if (!pending) {
+      return;
+    }
+    setApplyError(null);
+    const materialUrl = (row: StockRow) => `/stock/technicians/${userId}/materials/${row.itemId}`;
+    try {
+      setIsApplying(true);
+      if (pending.kind === "adjust") {
+        const quantity = Number(adjustQuantity);
+        if (adjustQuantity.trim() === "" || !Number.isInteger(quantity) || quantity < 0) {
+          setApplyError(t("adjustInvalid", { ns: "stock" }));
+          return;
+        }
+        await apiClient.patch(materialUrl(pending.row), { quantity, returnToDeposit: adjustReturn });
+      } else if (pending.kind === "returnMaterial") {
+        await apiClient.patch(materialUrl(pending.row), { quantity: 0, returnToDeposit: true });
+      } else if (pending.kind === "removeMaterial") {
+        await apiClient.patch(materialUrl(pending.row), { quantity: 0 });
+      } else {
+        await apiClient.patch(`/tool-assignments/${pending.tool.id}/return`);
+      }
+      setPending(null);
+      await load();
+    } catch (applyFailure) {
+      setApplyError(translateApiError(t, applyFailure));
+    } finally {
+      setIsApplying(false);
+    }
+  }
 
   function openIconPanel() {
     setIconEmoji(detail?.user.inventoryEmoji ?? "");
@@ -337,7 +411,16 @@ export function InventoryTechniciansPage() {
                     ) : (
                       <ul className="inventory-grid">
                         {tools.map((tool) => (
-                          <ItemTile key={tool.id} item={tool.item} onZoom={setLightbox} />
+                          <ItemTile
+                            key={tool.id}
+                            item={tool.item}
+                            onZoom={setLightbox}
+                            menuLabel={t("itemMenuLabel", { ns: "stock", name: tool.item.name })}
+                            menuItems={[
+                              { key: "history", label: t("historyOption", { ns: "stock" }), to: `/inventory/${tool.item.id}/history` },
+                              { key: "return", label: t("returnToolOption", { ns: "stock" }), danger: true, onSelect: () => startPending({ kind: "returnTool", tool }) },
+                            ]}
+                          />
                         ))}
                       </ul>
                     )}
@@ -347,7 +430,20 @@ export function InventoryTechniciansPage() {
                 {showMaterials && (
                   <section>
                     <h2 className="section-label">{t("materialsTitle", { ns: "stock" })}</h2>
-                    {materials.length === 0 ? empty : <MaterialGrid rows={materials} onZoom={setLightbox} />}
+                    {materials.length === 0 ? empty : (
+                      <MaterialGrid
+                        rows={materials}
+                        onZoom={setLightbox}
+                        menuFor={(row) => ({
+                          label: t("itemMenuLabel", { ns: "stock", name: row.item.name }),
+                          items: [
+                            { key: "edit", label: t("editQuantity", { ns: "stock" }), onSelect: () => startPending({ kind: "adjust", row }) },
+                            { key: "return", label: t("returnMaterialOption", { ns: "stock" }), onSelect: () => startPending({ kind: "returnMaterial", row }) },
+                            { key: "remove", label: t("removeMaterialOption", { ns: "stock" }), danger: true, onSelect: () => startPending({ kind: "removeMaterial", row }) },
+                          ],
+                        })}
+                      />
+                    )}
                   </section>
                 )}
 
@@ -449,6 +545,51 @@ export function InventoryTechniciansPage() {
           }}
         />
       )}
+
+      {pending && detail && (() => {
+        const techName = detail.user.name;
+        const row = pending.kind === "returnTool" ? null : pending.row;
+        const itemName = pending.kind === "returnTool" ? pending.tool.item.name : pending.row.item.name;
+        const copy = {
+          adjust: { title: "adjustTitle", message: "adjustHint", confirm: "adjustSave" },
+          returnMaterial: { title: "returnMaterialTitle", message: "returnMaterialMessage", confirm: "returnMaterialConfirm" },
+          removeMaterial: { title: "removeMaterialTitle", message: "removeMaterialMessage", confirm: "removeMaterialConfirm" },
+          returnTool: { title: "returnToolTitle", message: "returnToolMessage", confirm: "returnToolConfirm" },
+        }[pending.kind];
+        const params = { ns: "stock", name: itemName, tech: techName, quantity: row?.quantity, unit: row?.item.unit };
+        return (
+          <ConfirmDialog
+            title={t(copy.title, params)}
+            message={t(copy.message, params)}
+            confirmLabel={t(copy.confirm, { ns: "stock" })}
+            isConfirming={isApplying}
+            error={applyError}
+            onConfirm={() => void handleApply()}
+            onCancel={() => setPending(null)}
+          >
+            {pending.kind === "adjust" && row && (
+              <>
+                <label>
+                  {t("adjustQuantityLabel", { ns: "stock", unit: row.item.unit })}
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    inputMode="numeric"
+                    value={adjustQuantity}
+                    onChange={(event) => setAdjustQuantity(event.target.value)}
+                    autoFocus
+                  />
+                </label>
+                <label className="feature-toggle">
+                  <input type="checkbox" checked={adjustReturn} onChange={(event) => setAdjustReturn(event.target.checked)} />
+                  {t("adjustReturnLabel", { ns: "stock" })}
+                </label>
+              </>
+            )}
+          </ConfirmDialog>
+        );
+      })()}
 
       <MediaLightbox media={lightbox} onClose={() => setLightbox(null)} />
     </div>

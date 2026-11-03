@@ -25,6 +25,11 @@ stockRouter.delete("/usages/:usageId", authorize(...INVENTORY_ROLES), stockContr
 // Carpetas virtuales "Tecnicos" y "Proyectos".
 stockRouter.get("/views/technicians", authorize(...INVENTORY_ROLES), stockController.technicians);
 stockRouter.get("/views/technicians/:userId", authorize(...INVENTORY_ROLES), stockController.technicianDetail);
+stockRouter.patch(
+  "/technicians/:userId/materials/:itemId",
+  authorize(...INVENTORY_ROLES),
+  stockController.adjustTechnicianMaterial,
+);
 stockRouter.get("/views/projects", authorize(...INVENTORY_ROLES), stockController.projects);
 stockRouter.get("/views/projects/:projectId", authorize(...INVENTORY_ROLES), stockController.projectDetail);
 

@@ -387,3 +387,44 @@ describe("stock — carpetas virtuales Tecnicos y Proyectos, borrado de items e 
     expect(asWorker.status).toBe(403);
   });
 });
+
+describe("corregir el material a nombre de un tecnico", () => {
+  async function give(workerId: string, itemId: string, quantity: number) {
+    await prisma.userMaterialStock.create({ data: { userId: workerId, itemId, quantity } });
+  }
+  const patch = (token: string, userId: string, itemId: string, body: Record<string, unknown>) =>
+    request(app).patch(`/api/stock/technicians/${userId}/materials/${itemId}`).set(...authHeader(token)).send(body);
+
+  it("cambia la cantidad sin tocar el Deposito, y con returnToDeposit lo que baja vuelve al Deposito", async () => {
+    const { mercaderista, worker, cable } = await setup();
+    await give(worker.user.id, cable.id, 10);
+
+    const plain = await patch(mercaderista.accessToken, worker.user.id, cable.id, { quantity: 7 });
+    expect(plain.status).toBe(200);
+    expect(await personalStock(worker.user.id, cable.id)).toBe(7);
+    expect((await prisma.inventoryItem.findUnique({ where: { id: cable.id } }))?.stockQuantity).toBe(100);
+
+    const returned = await patch(mercaderista.accessToken, worker.user.id, cable.id, { quantity: 2, returnToDeposit: true });
+    expect(returned.status).toBe(200);
+    expect(await personalStock(worker.user.id, cable.id)).toBe(2);
+    expect((await prisma.inventoryItem.findUnique({ where: { id: cable.id } }))?.stockQuantity).toBe(105);
+
+    // Subir la cantidad con returnToDeposit no toca el Deposito.
+    await patch(mercaderista.accessToken, worker.user.id, cable.id, { quantity: 4, returnToDeposit: true });
+    expect((await prisma.inventoryItem.findUnique({ where: { id: cable.id } }))?.stockQuantity).toBe(105);
+  });
+
+  it("0 lo deja sin material (ya no aparece en su detalle); negativos y material ajeno se rechazan; el trabajador no puede", async () => {
+    const { mercaderista, worker, cable } = await setup();
+    await give(worker.user.id, cable.id, 3);
+
+    expect((await patch(mercaderista.accessToken, worker.user.id, cable.id, { quantity: -1 })).status).toBe(400);
+    expect((await patch(worker.accessToken, worker.user.id, cable.id, { quantity: 1 })).status).toBe(403);
+    const other = await createInventoryItem({ type: InventoryItemType.MATERIAL, name: "Otro" });
+    expect((await patch(mercaderista.accessToken, worker.user.id, other.id, { quantity: 1 })).status).toBe(404);
+
+    expect((await patch(mercaderista.accessToken, worker.user.id, cable.id, { quantity: 0 })).status).toBe(200);
+    const detail = await request(app).get(`/api/stock/views/technicians/${worker.user.id}`).set(...authHeader(mercaderista.accessToken));
+    expect(detail.body.materials).toHaveLength(0);
+  });
+});
