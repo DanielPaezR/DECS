@@ -39,6 +39,7 @@ export function DeliverMaterialPanel({ presetUserId, onDone, onCancel }: Deliver
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [successMessageKey, setSuccessMessageKey] = useState("deliverSuccess");
 
   useEffect(() => {
     apiClient
@@ -88,7 +89,7 @@ export function DeliverMaterialPanel({ presetUserId, onDone, onCancel }: Deliver
     setIsSubmitting(true);
     try {
       await apiClient.post("/stock/deliveries", {
-        toUserId: userId,
+        toUserId: userId || undefined,
         projectId: projectId || undefined,
         note: note || undefined,
         items: all.map((line) => ({ itemId: line.itemId, quantity: Number(line.quantity) })),
@@ -99,6 +100,7 @@ export function DeliverMaterialPanel({ presetUserId, onDone, onCancel }: Deliver
       setNote("");
       setProjectId("");
       setSuccess(true);
+      setSuccessMessageKey(projectId && !userId ? "deliverSuccessProject" : "deliverSuccess");
       // Refresca el stock del Deposito en la pantalla de atras y recarga la lista local.
       onDone();
       const response = await apiClient.get<{ items: InventoryItem[] }>("/inventory", { params: { type: "MATERIAL" } });
@@ -116,8 +118,10 @@ export function DeliverMaterialPanel({ presetUserId, onDone, onCancel }: Deliver
 
       <label>
         {t("technicianLabel", { ns: "stock" })}
-        <select value={userId} onChange={(event) => setUserId(event.target.value)} required disabled={Boolean(presetUserId)}>
-          <option value="">{t("technicianPlaceholder", { ns: "stock" })}</option>
+        <select value={userId} onChange={(event) => setUserId(event.target.value)} required={!projectId} disabled={Boolean(presetUserId)}>
+          <option value="">
+            {projectId ? t("technicianOptionalPlaceholder", { ns: "stock" }) : t("technicianPlaceholder", { ns: "stock" })}
+          </option>
           {technicians.map((technician) => (
             <option key={technician.id} value={technician.id}>
               {technician.name}
@@ -137,7 +141,11 @@ export function DeliverMaterialPanel({ presetUserId, onDone, onCancel }: Deliver
           ))}
         </select>
       </label>
-      <p className="form-hint">{t("deliverProjectHint", { ns: "stock" })}</p>
+      <p className="form-hint">
+        {projectId
+          ? t(userId ? "deliverProjectHintBoth" : "deliverProjectHintOnly", { ns: "stock" })
+          : t("deliverProjectHint", { ns: "stock" })}
+      </p>
 
       <ul className="material-rows">
         {lines.map((line) => (
@@ -214,7 +222,7 @@ export function DeliverMaterialPanel({ presetUserId, onDone, onCancel }: Deliver
           {error}
         </p>
       )}
-      {success && <p className="card-description">{t("deliverSuccess", { ns: "stock" })}</p>}
+      {success && <p className="card-description">{t(successMessageKey, { ns: "stock" })}</p>}
 
       <div className="form-actions">
         <button type="submit" disabled={isSubmitting}>

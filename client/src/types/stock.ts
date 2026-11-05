@@ -34,7 +34,7 @@ export interface Delivery {
   createdAt: string;
 }
 
-export type MaterialUsageSource = "PERSONAL" | "VEHICLE";
+export type MaterialUsageSource = "PERSONAL" | "VEHICLE" | "DEPOSIT";
 
 export interface MaterialUsage {
   id: string;

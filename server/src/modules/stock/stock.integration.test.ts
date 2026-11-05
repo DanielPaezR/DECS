@@ -455,3 +455,58 @@ describe("entrega de material para un proyecto", () => {
     expect((await prisma.inventoryItem.findUnique({ where: { id: cable.id } }))?.stockQuantity).toBe(90);
   });
 });
+
+describe("entrega directa a un proyecto (gasto, con o sin tecnico)", () => {
+  it("solo proyecto: baja el Deposito y queda como gasto del proyecto, sin tocar a ningun tecnico", async () => {
+    const { mercaderista, worker, cable } = await setup();
+    const project = await createTestProject({ createdById: mercaderista.user.id, name: "Fotoceldas Casa Azul" });
+    const auth = authHeader(mercaderista.accessToken);
+
+    const response = await request(app)
+      .post("/api/stock/deliveries")
+      .set(...auth)
+      .send({ projectId: project.id, items: [{ itemId: cable.id, quantity: 7 }], note: "fotocelda" });
+    expect(response.status).toBe(201);
+    expect(response.body.deliveries).toHaveLength(0);
+
+    expect((await prisma.inventoryItem.findUnique({ where: { id: cable.id } }))?.stockQuantity).toBe(93);
+    expect(await prisma.materialDelivery.count({ where: { projectId: project.id } })).toBe(0);
+    expect(await personalStock(worker.user.id, cable.id)).toBe(0);
+
+    const usages = await request(app).get(`/api/stock/usages?projectId=${project.id}`).set(...auth);
+    expect(usages.body.usages).toHaveLength(1);
+    expect(usages.body.usages[0]).toMatchObject({ quantity: 7, source: "DEPOSIT", note: "fotocelda" });
+
+    // Si se borra el registro, el material vuelve al Deposito.
+    const removed = await request(app).delete(`/api/stock/usages/${usages.body.usages[0].id}`).set(...auth);
+    expect(removed.status).toBe(204);
+    expect((await prisma.inventoryItem.findUnique({ where: { id: cable.id } }))?.stockQuantity).toBe(100);
+  });
+
+  it("tecnico y proyecto: queda en el historial del tecnico y como gasto del proyecto, sin sumarse a su stock", async () => {
+    const { mercaderista, worker, cable } = await setup();
+    const project = await createTestProject({ createdById: mercaderista.user.id });
+    const auth = authHeader(mercaderista.accessToken);
+
+    const response = await request(app)
+      .post("/api/stock/deliveries")
+      .set(...auth)
+      .send({ toUserId: worker.user.id, projectId: project.id, items: [{ itemId: cable.id, quantity: 4 }] });
+    expect(response.status).toBe(201);
+    expect(response.body.deliveries).toHaveLength(1);
+    expect(await personalStock(worker.user.id, cable.id)).toBe(0);
+    expect((await prisma.inventoryItem.findUnique({ where: { id: cable.id } }))?.stockQuantity).toBe(96);
+    expect(await prisma.materialUsage.count({ where: { projectId: project.id, source: "DEPOSIT" } })).toBe(1);
+  });
+
+  it("pide al menos tecnico o proyecto y respeta el stock del Deposito", async () => {
+    const { mercaderista, cable } = await setup();
+    const project = await createTestProject({ createdById: mercaderista.user.id });
+    const auth = authHeader(mercaderista.accessToken);
+    const post = (body: Record<string, unknown>) => request(app).post("/api/stock/deliveries").set(...auth).send(body);
+
+    expect((await post({ items: [{ itemId: cable.id, quantity: 1 }] })).status).toBe(400);
+    expect((await post({ projectId: project.id, items: [{ itemId: cable.id, quantity: 500 }] })).status).toBe(400);
+    expect((await prisma.inventoryItem.findUnique({ where: { id: cable.id } }))?.stockQuantity).toBe(100);
+  });
+});

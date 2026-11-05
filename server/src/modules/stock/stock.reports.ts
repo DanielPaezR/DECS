@@ -13,7 +13,7 @@ import { getProjectUsageDetail, getTechnicianDetail } from "./stock.views";
 import { listDeliveries } from "./stock.service";
 import type { ExportQuery } from "./stock.validators";
 
-const SOURCE_LABEL = { PERSONAL: "Personal", VEHICLE: "Ban" } as const;
+const SOURCE_LABEL = { PERSONAL: "Personal", VEHICLE: "Ban", DEPOSIT: "Depósito" } as const;
 
 function money(value: unknown): string {
   return value == null ? "—" : formatCurrencyForReport(Number(value));

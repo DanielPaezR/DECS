@@ -61,8 +61,9 @@ function stripUsagePrice<T extends { unitPrice?: unknown; item?: { price?: unkno
 // ---------------------------------------------------------------------------
 
 export async function createDelivery(user: AuthUser, input: CreateDeliveryInput) {
-  const recipient = await prisma.user.findUnique({ where: { id: input.toUserId } });
-  if (!recipient || !recipient.isActive || !MATERIAL_HOLDER_ROLES.includes(recipient.role)) {
+  // Sin tecnico: el material sale del Deposito directo a un proyecto (solo gasto).
+  const recipient = input.toUserId ? await prisma.user.findUnique({ where: { id: input.toUserId } }) : null;
+  if (input.toUserId && (!recipient || !recipient.isActive || !MATERIAL_HOLDER_ROLES.includes(recipient.role))) {
     throw ApiError.badRequest(ErrorCode.STOCK_RECIPIENT_INVALID, "La entrega debe ser a un técnico activo");
   }
 
@@ -105,34 +106,54 @@ export async function createDelivery(user: AuthUser, input: CreateDeliveryInput)
           `No hay stock suficiente de ${item.name}: quedan ${current?.stockQuantity ?? 0}, se pidieron ${quantity}`,
         );
       }
-      await tx.userMaterialStock.upsert({
-        where: { userId_itemId: { userId: recipient.id, itemId: item.id } },
-        update: { quantity: { increment: quantity } },
-        create: { userId: recipient.id, itemId: item.id, quantity },
-      });
-      created.push(
-        await tx.materialDelivery.create({
+      if (input.projectId) {
+        // Con proyecto, el material se carga ya como gasto de ese proyecto
+        // (no queda en el stock del tecnico: ya se uso en el proyecto).
+        await tx.materialUsage.create({
           data: {
-            batchId,
+            projectId: input.projectId,
             itemId: item.id,
             quantity,
             unitPrice: item.price,
-            toUserId: recipient.id,
-            deliveredById: user.id,
-            projectId: input.projectId,
+            usedById: recipient?.id ?? user.id,
+            source: MaterialUsageSource.DEPOSIT,
             note: input.note,
           },
-          include: deliveryInclude,
-        }),
-      );
+        });
+      } else if (recipient) {
+        await tx.userMaterialStock.upsert({
+          where: { userId_itemId: { userId: recipient.id, itemId: item.id } },
+          update: { quantity: { increment: quantity } },
+          create: { userId: recipient.id, itemId: item.id, quantity },
+        });
+      }
+      if (recipient) {
+        created.push(
+          await tx.materialDelivery.create({
+            data: {
+              batchId,
+              itemId: item.id,
+              quantity,
+              unitPrice: item.price,
+              toUserId: recipient.id,
+              deliveredById: user.id,
+              projectId: input.projectId,
+              note: input.note,
+            },
+            include: deliveryInclude,
+          }),
+        );
+      }
     }
     return created;
   });
 
-  const summary = deliveries.map((delivery) => `${delivery.quantity} ${delivery.item.name}`).join(", ");
-  sendPushToUser(recipient.id, { title: "Te entregaron material", body: summary, url: "/my-tools" }).catch((error) => {
-    console.error(`No se pudo notificar la entrega a ${recipient.id}:`, error);
-  });
+  if (recipient) {
+    const summary = deliveries.map((delivery) => `${delivery.quantity} ${delivery.item.name}`).join(", ");
+    sendPushToUser(recipient.id, { title: "Te entregaron material", body: summary, url: "/my-tools" }).catch((error) => {
+      console.error(`No se pudo notificar la entrega a ${recipient.id}:`, error);
+    });
+  }
 
   return deliveries;
 }
@@ -248,6 +269,16 @@ async function takeFromSource(
   source: { source: MaterialUsageSource; userId: string; vehicleId: string | null; itemId: string },
   quantity: number,
 ): Promise<void> {
+  if (source.source === MaterialUsageSource.DEPOSIT) {
+    const result = await tx.inventoryItem.updateMany({
+      where: { id: source.itemId, stockQuantity: { gte: quantity } },
+      data: { stockQuantity: { decrement: quantity } },
+    });
+    if (result.count === 0) {
+      throw ApiError.badRequest(ErrorCode.INSUFFICIENT_STOCK, "No hay stock suficiente en el Depósito");
+    }
+    return;
+  }
   if (source.source === MaterialUsageSource.PERSONAL) {
     const result = await tx.userMaterialStock.updateMany({
       where: { userId: source.userId, itemId: source.itemId, quantity: { gte: quantity } },
@@ -277,6 +308,10 @@ async function giveBackToSource(
   source: { source: MaterialUsageSource; userId: string; vehicleId: string | null; itemId: string },
   quantity: number,
 ): Promise<void> {
+  if (source.source === MaterialUsageSource.DEPOSIT) {
+    await tx.inventoryItem.update({ where: { id: source.itemId }, data: { stockQuantity: { increment: quantity } } });
+    return;
+  }
   if (source.source === MaterialUsageSource.PERSONAL) {
     await tx.userMaterialStock.upsert({
       where: { userId_itemId: { userId: source.userId, itemId: source.itemId } },

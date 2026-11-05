@@ -4,13 +4,18 @@ import { MaterialUsageSource } from "@prisma/client";
 const quantity = z.number().int().positive();
 
 // Entrega del Deposito a un tecnico: varios materiales en un solo envio.
-export const createDeliverySchema = z.object({
-  toUserId: z.string().min(1),
-  items: z.array(z.object({ itemId: z.string().min(1), quantity })).min(1).max(40),
-  // Proyecto para el que se manda el material (opcional).
-  projectId: z.string().min(1).optional(),
-  note: z.string().trim().max(300).optional(),
-});
+// Puede ir a un tecnico, directo a un proyecto (gasto) o a las dos cosas.
+export const createDeliverySchema = z
+  .object({
+    toUserId: z.string().min(1).optional(),
+    items: z.array(z.object({ itemId: z.string().min(1), quantity })).min(1).max(40),
+    projectId: z.string().min(1).optional(),
+    note: z.string().trim().max(300).optional(),
+  })
+  .refine((data) => Boolean(data.toUserId) || Boolean(data.projectId), {
+    message: "Indica a quién o para qué proyecto es la entrega",
+    path: ["toUserId"],
+  });
 
 export const listDeliveriesQuerySchema = z.object({
   userId: z.string().min(1).optional(),

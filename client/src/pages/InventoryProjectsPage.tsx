@@ -188,7 +188,9 @@ export function InventoryProjectsPage() {
                     <span className="card-meta">
                       {usage.source === "VEHICLE"
                         ? t("sourceVehicle", { ns: "stock", plate: usage.vehicle?.plate ?? "" })
-                        : t("sourcePersonal", { ns: "stock" })}
+                        : usage.source === "DEPOSIT"
+                          ? t("sourceDeposit", { ns: "stock" })
+                          : t("sourcePersonal", { ns: "stock" })}
                     </span>
                     {usage.note && <p className="card-description">{usage.note}</p>}
                     {usage.editedBy && (

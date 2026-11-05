@@ -40,6 +40,8 @@ enum InventoryItemType {
 enum MaterialUsageSource {
   PERSONAL
   VEHICLE
+  // Salio directo del Deposito al proyecto (sin pasar por el stock de un tecnico).
+  DEPOSIT
 }
 
 enum MaterialRequestStatus {
