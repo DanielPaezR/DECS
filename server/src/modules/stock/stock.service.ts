@@ -34,6 +34,7 @@ const deliveryInclude = {
   item: { select: itemSummarySelect },
   toUser: { select: { id: true, name: true } },
   deliveredBy: { select: { id: true, name: true } },
+  project: { select: { id: true, name: true } },
 } as const;
 
 const usageInclude = {
@@ -63,6 +64,13 @@ export async function createDelivery(user: AuthUser, input: CreateDeliveryInput)
   const recipient = await prisma.user.findUnique({ where: { id: input.toUserId } });
   if (!recipient || !recipient.isActive || !MATERIAL_HOLDER_ROLES.includes(recipient.role)) {
     throw ApiError.badRequest(ErrorCode.STOCK_RECIPIENT_INVALID, "La entrega debe ser a un técnico activo");
+  }
+
+  if (input.projectId) {
+    const project = await prisma.project.findUnique({ where: { id: input.projectId }, select: { id: true } });
+    if (!project) {
+      throw ApiError.notFound(ErrorCode.PROJECT_NOT_FOUND, "Proyecto no encontrado");
+    }
   }
 
   // Un mismo material repetido en el envio se suma.
@@ -111,6 +119,7 @@ export async function createDelivery(user: AuthUser, input: CreateDeliveryInput)
             unitPrice: item.price,
             toUserId: recipient.id,
             deliveredById: user.id,
+            projectId: input.projectId,
             note: input.note,
           },
           include: deliveryInclude,
@@ -181,6 +190,7 @@ export async function listDeliveries(filters: ListDeliveriesQuery) {
   return prisma.materialDelivery.findMany({
     where: {
       ...(filters.userId ? { toUserId: filters.userId } : {}),
+      ...(filters.projectId ? { projectId: filters.projectId } : {}),
       ...(filters.from || filters.to
         ? {
             createdAt: {

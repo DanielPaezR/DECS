@@ -33,6 +33,8 @@ export function DeliverMaterialPanel({ presetUserId, onDone, onCancel }: Deliver
   const [lines, setLines] = useState<DeliverLine[]>([]);
   const [draft, setDraft] = useState<MaterialChoice | null>(null);
   const [draftQuantity, setDraftQuantity] = useState("1");
+  const [projects, setProjects] = useState<{ id: string; name: string }[]>([]);
+  const [projectId, setProjectId] = useState("");
   const [note, setNote] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +48,13 @@ export function DeliverMaterialPanel({ presetUserId, onDone, onCancel }: Deliver
     apiClient
       .get<{ items: InventoryItem[] }>("/inventory", { params: { type: "MATERIAL" } })
       .then((response) => setMaterials(response.data.items.filter((item) => item.stockQuantity > 0)))
+      .catch(() => undefined);
+    // Esta vista de proyectos si esta abierta a quien maneja el inventario (la lista general no).
+    apiClient
+      .get<{ projects: { id: string; name: string; status: string }[] }>("/stock/views/projects")
+      .then((response) =>
+        setProjects(response.data.projects.filter((project) => project.status !== "COMPLETADO" && project.status !== "CANCELADO")),
+      )
       .catch(() => undefined);
   }, []);
 
@@ -80,6 +89,7 @@ export function DeliverMaterialPanel({ presetUserId, onDone, onCancel }: Deliver
     try {
       await apiClient.post("/stock/deliveries", {
         toUserId: userId,
+        projectId: projectId || undefined,
         note: note || undefined,
         items: all.map((line) => ({ itemId: line.itemId, quantity: Number(line.quantity) })),
       });
@@ -87,6 +97,7 @@ export function DeliverMaterialPanel({ presetUserId, onDone, onCancel }: Deliver
       setDraft(null);
       setDraftQuantity("1");
       setNote("");
+      setProjectId("");
       setSuccess(true);
       // Refresca el stock del Deposito en la pantalla de atras y recarga la lista local.
       onDone();
@@ -114,6 +125,19 @@ export function DeliverMaterialPanel({ presetUserId, onDone, onCancel }: Deliver
           ))}
         </select>
       </label>
+
+      <label>
+        {t("deliverProjectLabel", { ns: "stock" })}
+        <select value={projectId} onChange={(event) => setProjectId(event.target.value)}>
+          <option value="">{t("deliverProjectNone", { ns: "stock" })}</option>
+          {projects.map((project) => (
+            <option key={project.id} value={project.id}>
+              {project.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="form-hint">{t("deliverProjectHint", { ns: "stock" })}</p>
 
       <ul className="material-rows">
         {lines.map((line) => (

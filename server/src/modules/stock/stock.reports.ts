@@ -191,11 +191,12 @@ async function technicianReport(userId: string, from?: string, to?: string): Pro
       },
       {
         title: "Entregas recibidas",
-        columns: ["Fecha", "Material", "Cantidad", "Entregó", "Nota"],
+        columns: ["Fecha", "Material", "Cantidad", "Proyecto", "Entregó", "Nota"],
         rows: deliveries.map((delivery) => [
           formatDateForReport(delivery.createdAt),
           delivery.item.name,
           `${delivery.quantity} ${delivery.item.unit}`,
+          delivery.project?.name ?? "",
           delivery.deliveredBy.name,
           delivery.note ?? "",
         ]),
@@ -227,12 +228,13 @@ async function deliveriesReport(from?: string, to?: string): Promise<ReportDocum
     sections: [
       {
         title: "Entregas",
-        columns: ["Fecha", "Técnico", "Material", "Cantidad", "Valor", "Entregó", "Nota"],
+        columns: ["Fecha", "Técnico", "Material", "Cantidad", "Proyecto", "Valor", "Entregó", "Nota"],
         rows: deliveries.map((delivery) => [
           formatDateForReport(delivery.createdAt),
           delivery.toUser.name,
           delivery.item.name,
           `${delivery.quantity} ${delivery.item.unit}`,
+          delivery.project?.name ?? "",
           lineTotal(delivery.quantity, delivery.unitPrice),
           delivery.deliveredBy.name,
           delivery.note ?? "",

@@ -7,11 +7,14 @@ const quantity = z.number().int().positive();
 export const createDeliverySchema = z.object({
   toUserId: z.string().min(1),
   items: z.array(z.object({ itemId: z.string().min(1), quantity })).min(1).max(40),
+  // Proyecto para el que se manda el material (opcional).
+  projectId: z.string().min(1).optional(),
   note: z.string().trim().max(300).optional(),
 });
 
 export const listDeliveriesQuerySchema = z.object({
   userId: z.string().min(1).optional(),
+  projectId: z.string().min(1).optional(),
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 });

@@ -110,6 +110,7 @@ export async function getTechnicianDetail(userId: string) {
         item: { select: itemSummarySelect },
         deliveredBy: { select: { id: true, name: true } },
         toUser: { select: { id: true, name: true } },
+        project: { select: { id: true, name: true } },
       },
       orderBy: { createdAt: "desc" },
       take: 50,

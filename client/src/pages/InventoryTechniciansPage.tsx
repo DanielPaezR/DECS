@@ -490,7 +490,8 @@ export function InventoryTechniciansPage() {
                         <ul className="request-lines">
                           {rows.map((delivery) => (
                             <li key={delivery.id}>
-                              {formatDate(delivery.createdAt)} — {delivery.quantity} {delivery.item.unit} {delivery.item.name} ·{" "}
+                              {formatDate(delivery.createdAt)} — {delivery.quantity} {delivery.item.unit} {delivery.item.name}
+                              {delivery.project ? ` ${t("deliveredForProject", { ns: "stock", project: delivery.project.name })}` : ""} ·{" "}
                               {t("deliveredBy", { ns: "stock", name: delivery.deliveredBy.name })}
                             </li>
                           ))}

@@ -29,6 +29,7 @@ export interface Delivery {
   unitPrice?: string | null;
   toUser: { id: string; name: string };
   deliveredBy: { id: string; name: string };
+  project?: { id: string; name: string } | null;
   note: string | null;
   createdAt: string;
 }

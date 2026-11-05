@@ -428,3 +428,30 @@ describe("corregir el material a nombre de un tecnico", () => {
     expect(detail.body.materials).toHaveLength(0);
   });
 });
+
+describe("entrega de material para un proyecto", () => {
+  it("guarda el proyecto en la entrega, sale en el detalle del tecnico y se puede filtrar; sin proyecto sigue funcionando", async () => {
+    const { mercaderista, worker, cable } = await setup();
+    const project = await createTestProject({ createdById: mercaderista.user.id, name: "Fotoceldas Casa Azul" });
+    const post = (body: Record<string, unknown>) =>
+      request(app)
+        .post("/api/stock/deliveries")
+        .set(...authHeader(mercaderista.accessToken))
+        .send({ toUserId: worker.user.id, items: [{ itemId: cable.id, quantity: 5 }], ...body });
+
+    const forProject = await post({ projectId: project.id });
+    expect(forProject.status).toBe(201);
+    expect(forProject.body.deliveries[0].project).toMatchObject({ id: project.id, name: "Fotoceldas Casa Azul" });
+
+    expect((await post({})).body.deliveries[0].project).toBeNull();
+    expect((await post({ projectId: "no-existe" })).status).toBe(404);
+
+    const detail = await request(app).get(`/api/stock/views/technicians/${worker.user.id}`).set(...authHeader(mercaderista.accessToken));
+    expect(detail.body.deliveries.some((delivery: { project: { id: string } | null }) => delivery.project?.id === project.id)).toBe(true);
+
+    const filtered = await request(app).get(`/api/stock/deliveries?projectId=${project.id}`).set(...authHeader(mercaderista.accessToken));
+    expect(filtered.body.deliveries).toHaveLength(1);
+    // El 404 no descontó nada del Deposito: 2 entregas de 5.
+    expect((await prisma.inventoryItem.findUnique({ where: { id: cable.id } }))?.stockQuantity).toBe(90);
+  });
+});

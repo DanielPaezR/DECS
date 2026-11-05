@@ -469,6 +469,7 @@ model Project {
   chatReadStates   ChatReadState[]
   materialRequests MaterialRequest[]
   materialUsages   MaterialUsage[]
+  materialDeliveries MaterialDelivery[]
   emergencies      Emergency[]
 
   createdAt DateTime @default(now())
@@ -1627,12 +1628,17 @@ model MaterialDelivery {
   deliveredById String
   deliveredBy   User   @relation("MaterialDeliveryBy", fields: [deliveredById], references: [id])
 
+  // Proyecto para el que se manda el material (opcional: puede ser stock general).
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
   note      String?
   createdAt DateTime @default(now())
 
   @@index([toUserId])
   @@index([itemId])
   @@index([batchId])
+  @@index([projectId])
   @@index([createdAt])
   @@map("material_deliveries")
 }
