@@ -17,7 +17,7 @@ export function NotificationPrompt() {
   }
 
   async function handleEnable() {
-    await subscribeToPushIfPossible();
+    await subscribeToPushIfPossible({ askPermission: true });
     setStatus(getPushStatus());
   }
 

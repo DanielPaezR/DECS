@@ -10,8 +10,24 @@ import { canPunchTimeClock } from "../types/auth";
  * trabajador a mano. Nunca molesta al usuario: sin geolocalizacion
  * disponible, permiso denegado, o error de red, simplemente no hace nada —
  * esto corre en segundo plano. */
-function checkGeofence() {
-  if (!("geolocation" in navigator)) {
+/** Solo si el permiso de ubicacion YA esta concedido. Este chequeo corre solo
+ * (al abrir la app y al volver a ella): si pidiera el permiso, en iPhone/iPad
+ * -- que no siempre lo recuerdan entre aperturas -- saldria el aviso cada vez
+ * que entran. La ubicacion se pide de verdad solo al marcar (accion del usuario). */
+async function hasGrantedLocation(): Promise<boolean> {
+  try {
+    if (!navigator.permissions?.query) {
+      return false;
+    }
+    const status = await navigator.permissions.query({ name: "geolocation" });
+    return status.state === "granted";
+  } catch {
+    return false;
+  }
+}
+
+async function checkGeofence() {
+  if (!("geolocation" in navigator) || !(await hasGrantedLocation())) {
     return;
   }
 
@@ -43,11 +59,11 @@ export function useGeofenceCheck() {
       return;
     }
 
-    checkGeofence();
+    void checkGeofence();
 
     function handleVisibilityChange() {
       if (document.visibilityState === "visible") {
-        checkGeofence();
+        void checkGeofence();
       }
     }
 

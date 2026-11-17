@@ -30,7 +30,7 @@ export function getPushStatus(): PushStatus {
  * que la llama: sin soporte del navegador, permiso denegado, o cualquier
  * fallo en el camino, simplemente no hace nada.
  */
-export async function subscribeToPushIfPossible(): Promise<void> {
+export async function subscribeToPushIfPossible({ askPermission = false }: { askPermission?: boolean } = {}): Promise<void> {
   if (!VAPID_PUBLIC_KEY) {
     return;
   }
@@ -39,7 +39,12 @@ export async function subscribeToPushIfPossible(): Promise<void> {
   }
 
   try {
-    const permission = await Notification.requestPermission();
+    // Al abrir la app / iniciar sesion solo se renueva la suscripcion si el
+    // permiso ya esta dado: pedirlo solo, sin un toque del usuario, hace que
+    // iPhone/iPad muestren el aviso cada vez que se entra. El permiso se pide
+    // unicamente desde el boton "Activar" (NotificationPrompt).
+    const permission =
+      Notification.permission === "granted" || !askPermission ? Notification.permission : await Notification.requestPermission();
     if (permission !== "granted") {
       return;
     }
