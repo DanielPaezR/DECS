@@ -33,6 +33,7 @@
   },
   "camera": {
     "title": "Foto de entrada",
+    "titleOut": "Foto de salida",
     "starting": "Iniciando cámara...",
     "capture": "Tomar foto",
     "cancel": "Cancelar",

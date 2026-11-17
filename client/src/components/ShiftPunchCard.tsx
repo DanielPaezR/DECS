@@ -27,8 +27,10 @@ export function ShiftPunchCard({ punch }: ShiftPunchCardProps) {
     withinSchedule,
     entradaPhotoInputRef,
     handleEntradaButtonClick,
+    handleSalidaButtonClick,
     handleEntradaPhotoSelected,
     isCameraOpen,
+    photoPunchType,
     handleCameraCaptured,
     closeCamera,
     handleCameraFallbackToFile,
@@ -80,20 +82,21 @@ export function ShiftPunchCard({ punch }: ShiftPunchCardProps) {
           </span>
         )}
 
+        {/* capture="environment" abre la camara trasera directo en celulares
+            (no la galeria) -- foto tomada en el momento, no una vieja, para
+            que sirva como control anti-fraude. Sirve para ENTRADA y SALIDA. */}
+        <input
+          ref={entradaPhotoInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          hidden
+          onChange={(event) => void handleEntradaPhotoSelected(event)}
+        />
+
         <div className="hours-action-buttons">
           {shiftState === "idle" && (
             <>
-              {/* capture="environment" abre la camara trasera directo en
-                  celulares (no la galeria) -- foto tomada en el momento,
-                  no una vieja, para que sirva como control anti-fraude. */}
-              <input
-                ref={entradaPhotoInputRef}
-                type="file"
-                accept="image/*"
-                capture="environment"
-                hidden
-                onChange={(event) => void handleEntradaPhotoSelected(event)}
-              />
               <button
                 type="button"
                 className="punch-button punch-button--in"
@@ -119,9 +122,10 @@ export function ShiftPunchCard({ punch }: ShiftPunchCardProps) {
               <button
                 type="button"
                 className="punch-button punch-button--out"
-                onClick={() => void handlePunch("SALIDA")}
+                onClick={handleSalidaButtonClick}
                 disabled={isPunching !== null}
               >
+                <Camera size={18} aria-hidden="true" className="punch-button__icon" />
                 {isPunching === "SALIDA" ? t("punch.submitting", { ns: "hours" }) : t("actions.endShift", { ns: "hours" })}
               </button>
             </>
@@ -151,6 +155,7 @@ export function ShiftPunchCard({ punch }: ShiftPunchCardProps) {
           onCapture={handleCameraCaptured}
           onCancel={closeCamera}
           onUseFile={handleCameraFallbackToFile}
+          title={photoPunchType === "SALIDA" ? t("camera.titleOut", { ns: "hours" }) : undefined}
         />
       )}
     </>

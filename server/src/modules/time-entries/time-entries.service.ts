@@ -164,15 +164,18 @@ export async function createTimeEntry(user: AuthUser, input: CreateTimeEntryInpu
     await ensureActivityAccessible(user, input.activityId);
   }
 
-  // Control anti-fraude: ENTRADA exige una foto tomada en el momento (el
-  // jefe puede revisar despues donde y con que evidencia se marco). Bloqueante
+  // Control anti-fraude: ENTRADA y SALIDA exigen una foto tomada en el momento
+  // (el jefe puede revisar despues donde y con que evidencia se marco, y asi
+  // contrastar la hora de salida). Bloqueante
   // a proposito, no "mejor esfuerzo" -- una foto opcional se podria omitir
   // siempre (camara denegada, sin permiso, etc.) y el control dejaria de
-  // servir para lo que se penso. El resto de los tipos de marcacion no la
-  // piden. Chequeo ANTES de tocar la secuencia: sin foto, ni vale la pena
+  // servir para lo que se penso. El almuerzo no la pide. Chequeo ANTES de tocar la secuencia: sin foto, ni vale la pena
   // evaluar si la ENTRADA seria valida.
-  if (input.type === PunchType.ENTRADA && !photo) {
-    throw ApiError.badRequest(ErrorCode.IMAGE_REQUIRED, "Falta la foto para marcar tu entrada");
+  if ((input.type === PunchType.ENTRADA || input.type === PunchType.SALIDA) && !photo) {
+    throw ApiError.badRequest(
+      ErrorCode.IMAGE_REQUIRED,
+      input.type === PunchType.SALIDA ? "Falta la foto para marcar tu salida" : "Falta la foto para marcar tu entrada",
+    );
   }
 
   // Una marcacion sin conexion no puede quedar ANTES de otra ya registrada

@@ -65,7 +65,7 @@ export function TimeEntryCard({ entry, onUpdated }: TimeEntryCardProps) {
           <MediaThumb
             url={entry.photoUrl}
             mediaType="IMAGEN"
-            alt={t("mine.entryType.ENTRADA", { ns: "activities" })}
+            alt={t(`mine.entryType.${entry.type}`, { ns: "activities" })}
             className="punch-photo-thumb"
             onClick={() => setLightboxMedia({ url: entry.photoUrl!, mediaType: "IMAGEN" })}
           />

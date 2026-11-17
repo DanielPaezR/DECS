@@ -54,10 +54,18 @@ function offlineEntrada(token: string, occurredAt: Date, clientEventId: string) 
 }
 
 function offlinePunch(token: string, type: string, occurredAt: Date, clientEventId = randomUUID()) {
-  return request(app)
+  const req = request(app)
     .post("/api/time-entries")
-    .set(...authHeader(token))
-    .send({ type, occurredAt: occurredAt.toISOString(), clientEventId });
+    .set(...authHeader(token));
+  if (type === "SALIDA") {
+    // La salida tambien lleva foto (igual que la entrada).
+    return req
+      .field("type", type)
+      .field("occurredAt", occurredAt.toISOString())
+      .field("clientEventId", clientEventId)
+      .attach("photo", Buffer.from("fake-image-bytes"), { filename: "salida.jpg", contentType: "image/jpeg" });
+  }
+  return req.send({ type, occurredAt: occurredAt.toISOString(), clientEventId });
 }
 
 describe("marcaciones guardadas sin conexion", () => {

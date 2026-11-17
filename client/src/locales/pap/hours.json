@@ -33,6 +33,7 @@
   },
   "camera": {
     "title": "Foto di entrada",
+    "titleOut": "Potret di salida",
     "starting": "Ta primi kamera...",
     "capture": "Tuma foto",
     "cancel": "Kanselá",

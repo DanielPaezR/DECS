@@ -33,6 +33,7 @@
   },
   "camera": {
     "title": "Clock-in photo",
+    "titleOut": "Clock-out photo",
     "starting": "Starting camera...",
     "capture": "Take photo",
     "cancel": "Cancel",

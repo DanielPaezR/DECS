@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Pencil, X } from "lucide-react";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
+import { mapsUrlForCoordinates } from "../utils/mapsUrl";
 import { PUNCH_TYPES } from "../types/timeEntry";
 import type { PunchType, TimeEntry } from "../types/timeEntry";
 import { MediaLightbox } from "./MediaLightbox";
@@ -46,7 +47,7 @@ function formatTime(iso: string): string {
  * corregir la hora de una (con motivo obligatorio, queda quien la cambio y la
  * hora original) y agregar una que falto. */
 export function TimesheetDayDialog({ userId, userName, date, entries, onClose, onChanged }: TimesheetDayDialogProps) {
-  const { t } = useTranslation(["hours", "common"]);
+  const { t } = useTranslation(["hours", "common", "teamMap"]);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTime, setEditTime] = useState("");
@@ -151,6 +152,11 @@ export function TimesheetDayDialog({ userId, userName, date, entries, onClose, o
                   className="hours-team-photo"
                   onClick={() => setLightboxMedia({ url: entry.photoUrl as string, alt: userName })}
                 />
+              )}
+              {entry.latitude !== null && entry.longitude !== null && (
+                <a href={mapsUrlForCoordinates(entry.latitude, entry.longitude)} target="_blank" rel="noreferrer">
+                  {t("locationHistory.viewOnMaps", { ns: "teamMap" })}
+                </a>
               )}
 
               {entry.editedBy && entry.editReason && (

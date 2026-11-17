@@ -91,6 +91,9 @@ export function useShiftPunch() {
   // capture="environment" abre la camara directo en celulares en vez de la
   // galeria (ver comentario en el input en ShiftPunchCard).
   const entradaPhotoInputRef = useRef<HTMLInputElement>(null);
+  // Tipo de marcacion que espera la foto que se esta tomando (ENTRADA o SALIDA).
+  const photoPunchTypeRef = useRef<PunchType>("ENTRADA");
+  const [photoPunchType, setPhotoPunchType] = useState<PunchType>("ENTRADA");
   // Modal de camara (webcam) para computadores -- ver handleEntradaButtonClick.
   const [isCameraOpen, setIsCameraOpen] = useState(false);
 
@@ -158,7 +161,9 @@ export function useShiftPunch() {
     });
   }
 
-  function handleEntradaButtonClick() {
+  function startPhotoPunch(type: PunchType) {
+    photoPunchTypeRef.current = type;
+    setPhotoPunchType(type);
     // Celular (puntero tactil): el input con capture="environment" abre la app
     // de camara nativa, mejor calidad y flujo que un video embebido. Computador:
     // ese mismo input solo abre el explorador de archivos (no deja tomar una
@@ -172,9 +177,17 @@ export function useShiftPunch() {
     entradaPhotoInputRef.current?.click();
   }
 
+  function handleEntradaButtonClick() {
+    startPhotoPunch("ENTRADA");
+  }
+
+  function handleSalidaButtonClick() {
+    startPhotoPunch("SALIDA");
+  }
+
   function handleCameraCaptured(file: File) {
     setIsCameraOpen(false);
-    void handlePunch("ENTRADA", file);
+    void handlePunch(photoPunchTypeRef.current, file);
   }
 
   function closeCamera() {
@@ -195,7 +208,7 @@ export function useShiftPunch() {
     if (!file) {
       return;
     }
-    await handlePunch("ENTRADA", file);
+    await handlePunch(photoPunchTypeRef.current, file);
   }
 
   async function handlePunch(type: PunchType, photo?: File) {
@@ -218,16 +231,17 @@ export function useShiftPunch() {
         url: "/time-entries",
         meta: { type, occurredAt },
       };
+      // Toda marcacion lleva la ubicacion (mejor esfuerzo). Entrada y salida
+      // ademas llevan foto; el descanso solo la ubicacion (menos fotos).
+      const position = await getCurrentPositionSafely();
+      const location: Record<string, string> = position
+        ? { latitude: String(position.coords.latitude), longitude: String(position.coords.longitude) }
+        : {};
       if (photo) {
-        const position = await getCurrentPositionSafely();
-        const fields: Record<string, string> = { type, clientEventId, occurredAt };
-        if (position) {
-          fields.latitude = String(position.coords.latitude);
-          fields.longitude = String(position.coords.longitude);
-        }
+        const fields: Record<string, string> = { type, clientEventId, occurredAt, ...location };
         await sendOrQueue({ ...base, fields, files: [{ name: "photo", file: photo }] });
       } else {
-        await sendOrQueue({ ...base, json: { type, clientEventId, occurredAt } });
+        await sendOrQueue({ ...base, json: { type, clientEventId, occurredAt, ...location } });
       }
       await loadStatus();
     } catch (error) {
@@ -254,8 +268,10 @@ export function useShiftPunch() {
     withinSchedule,
     entradaPhotoInputRef,
     handleEntradaButtonClick,
+    handleSalidaButtonClick,
     handleEntradaPhotoSelected,
     isCameraOpen,
+    photoPunchType,
     handleCameraCaptured,
     closeCamera,
     handleCameraFallbackToFile,

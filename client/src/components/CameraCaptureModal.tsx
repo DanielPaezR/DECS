@@ -7,6 +7,8 @@ interface CameraCaptureModalProps {
   onCancel: () => void;
   /** Sin camara disponible: cae al selector de archivos de siempre. */
   onUseFile: () => void;
+  /** Titulo del modal (por defecto, "Foto de entrada"). */
+  title?: string;
 }
 
 type CameraState = "starting" | "ready" | "denied" | "unavailable";
@@ -15,7 +17,7 @@ type CameraState = "starting" | "ready" | "denied" | "unavailable";
  * para computadores donde un <input type="file"> solo abriria el explorador
  * de archivos. En celulares se sigue usando capture="environment" (ver
  * useShiftPunch), que abre la app de camara nativa. */
-export function CameraCaptureModal({ onCapture, onCancel, onUseFile }: CameraCaptureModalProps) {
+export function CameraCaptureModal({ onCapture, onCancel, onUseFile, title }: CameraCaptureModalProps) {
   const { t } = useTranslation(["hours"]);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -71,9 +73,9 @@ export function CameraCaptureModal({ onCapture, onCancel, onUseFile }: CameraCap
 
   return (
     <div className="modal-overlay" role="presentation">
-      <div className="modal-panel camera-modal" role="dialog" aria-modal="true" aria-label={t("camera.title", { ns: "hours" })}>
+      <div className="modal-panel camera-modal" role="dialog" aria-modal="true" aria-label={title ?? t("camera.title", { ns: "hours" })}>
         <div className="camera-modal__header">
-          <h2>{t("camera.title", { ns: "hours" })}</h2>
+          <h2>{title ?? t("camera.title", { ns: "hours" })}</h2>
           <button type="button" onClick={onCancel} aria-label={t("camera.cancel", { ns: "hours" })}>
             <X size={20} aria-hidden="true" />
           </button>

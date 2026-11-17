@@ -32,10 +32,10 @@ function punch(accessToken: string, type: string) {
     .post("/api/time-entries")
     .set(...authHeader(accessToken));
 
-  if (type === "ENTRADA") {
+  if (type === "ENTRADA" || type === "SALIDA") {
     return req
       .field("type", type)
-      .attach("photo", Buffer.from("fake-image-bytes"), { filename: "entrada.jpg", contentType: "image/jpeg" });
+      .attach("photo", Buffer.from("fake-image-bytes"), { filename: "marcacion.jpg", contentType: "image/jpeg" });
   }
   return req.send({ type });
 }
@@ -158,7 +158,30 @@ describe("time-entries — validaciones de secuencia de marcado (server-side, no
   });
 });
 
-describe("time-entries — foto obligatoria al marcar ENTRADA (control anti-fraude)", () => {
+describe("time-entries — foto obligatoria al marcar ENTRADA y SALIDA (control anti-fraude)", () => {
+  it("rechaza marcar SALIDA sin foto, y con foto la guarda junto con la ubicacion", async () => {
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    await punch(worker.accessToken, "ENTRADA");
+
+    const withoutPhoto = await request(app)
+      .post("/api/time-entries")
+      .set(...authHeader(worker.accessToken))
+      .send({ type: "SALIDA" });
+    expect(withoutPhoto.status).toBe(400);
+    expect(withoutPhoto.body.errorCode).toBe("IMAGE_REQUIRED");
+
+    const withPhoto = await request(app)
+      .post("/api/time-entries")
+      .set(...authHeader(worker.accessToken))
+      .field("type", "SALIDA")
+      .field("latitude", "12.52")
+      .field("longitude", "-70.03")
+      .attach("photo", Buffer.from("fake-image-bytes"), { filename: "salida.jpg", contentType: "image/jpeg" });
+    expect(withPhoto.status).toBe(201);
+    expect(withPhoto.body.timeEntry.photoUrl).toBeTruthy();
+    expect(withPhoto.body.timeEntry.latitude).toBeCloseTo(12.52);
+  });
+
   it("rechaza marcar ENTRADA sin una foto adjunta", async () => {
     const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
 
@@ -181,13 +204,22 @@ describe("time-entries — foto obligatoria al marcar ENTRADA (control anti-frau
     expect(res.body.timeEntry.photoPublicId).toBeTruthy();
   });
 
-  it("los demas tipos de marcacion (ALMUERZO_INICIO/ALMUERZO_FIN/SALIDA) NO exigen foto", async () => {
+  it("el almuerzo (ALMUERZO_INICIO/ALMUERZO_FIN) NO exige foto", async () => {
     const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
     await punch(worker.accessToken, "ENTRADA");
 
     const lunchStart = await punch(worker.accessToken, "ALMUERZO_INICIO");
     expect(lunchStart.status).toBe(201);
     expect(lunchStart.body.timeEntry.photoUrl).toBeNull();
+
+    // El fin del descanso guarda solo la ubicacion (sin foto).
+    const lunchEnd = await request(app)
+      .post("/api/time-entries")
+      .set(...authHeader(worker.accessToken))
+      .send({ type: "ALMUERZO_FIN", latitude: 12.51, longitude: -70.02 });
+    expect(lunchEnd.status).toBe(201);
+    expect(lunchEnd.body.timeEntry.photoUrl).toBeNull();
+    expect(lunchEnd.body.timeEntry.latitude).toBeCloseTo(12.51);
   });
 });
 
