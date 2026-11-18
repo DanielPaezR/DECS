@@ -6,6 +6,7 @@ import { apiClient } from "../api/client";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { CreateTechnicianForm } from "../components/CreateTechnicianForm";
 import { DeliverMaterialPanel } from "../components/DeliverMaterialPanel";
+import { DeliverToolPanel } from "../components/DeliverToolPanel";
 import { IconPicker } from "../components/IconPicker";
 import { InventorySearchBar } from "../components/InventorySearchBar";
 import { KebabMenu } from "../components/KebabMenu";
@@ -106,6 +107,7 @@ export function InventoryTechniciansPage() {
   const [detail, setDetail] = useState<TechnicianDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isDeliverOpen, setIsDeliverOpen] = useState(false);
+  const [isDeliverToolOpen, setIsDeliverToolOpen] = useState(false);
   const [lightbox, setLightbox] = useState<LightboxMedia | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -221,6 +223,7 @@ export function InventoryTechniciansPage() {
   useEffect(() => {
     setDetail(null);
     setIsDeliverOpen(false);
+    setIsDeliverToolOpen(false);
     setIsCreateOpen(false);
     setIsIconOpen(false);
     setQuery("");
@@ -301,9 +304,26 @@ export function InventoryTechniciansPage() {
         back={{ to: "/inventory/technicians", label: t("techniciansTitle", { ns: "stock" }) }}
       >
         {detail?.user.isActive !== false && (
-          <button type="button" onClick={() => setIsDeliverOpen((open) => !open)}>
-            {t("deliverButton", { ns: "stock" })}
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                setIsDeliverToolOpen(false);
+                setIsDeliverOpen((open) => !open);
+              }}
+            >
+              {t("deliverButton", { ns: "stock" })}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsDeliverOpen(false);
+                setIsDeliverToolOpen((open) => !open);
+              }}
+            >
+              {t("deliverToolButton", { ns: "stock" })}
+            </button>
+          </>
         )}
         {canManageUsers && (
           <button type="button" onClick={openIconPanel}>
@@ -373,6 +393,9 @@ export function InventoryTechniciansPage() {
 
       {isDeliverOpen && (
         <DeliverMaterialPanel presetUserId={userId} onDone={() => void load()} onCancel={() => setIsDeliverOpen(false)} />
+      )}
+      {isDeliverToolOpen && (
+        <DeliverToolPanel presetUserId={userId} onDone={() => void load()} onCancel={() => setIsDeliverToolOpen(false)} />
       )}
 
       {detail && (

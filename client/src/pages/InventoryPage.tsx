@@ -12,6 +12,7 @@ import { MediaFilePreview } from "../components/MediaFilePreview";
 import { MediaLightbox } from "../components/MediaLightbox";
 import type { LightboxMedia } from "../components/MediaLightbox";
 import { DeliverMaterialPanel } from "../components/DeliverMaterialPanel";
+import { DeliverToolPanel } from "../components/DeliverToolPanel";
 import { MediaThumb } from "../components/MediaThumb";
 import { PageHeader } from "../components/PageHeader";
 import { StockReportButtons } from "../components/StockReportButtons";
@@ -115,6 +116,7 @@ export function InventoryPage() {
 
   const [lightboxMedia, setLightboxMedia] = useState<LightboxMedia | null>(null);
   const [isDeliverOpen, setIsDeliverOpen] = useState(false);
+  const [isDeliverToolOpen, setIsDeliverToolOpen] = useState(false);
 
   const selectedFolder = folders?.find((folder) => folder.id === selectedFolderId) ?? null;
 
@@ -158,6 +160,7 @@ export function InventoryPage() {
     setMoveTargetId("");
     setSearch("");
     setIsDeliverOpen(false);
+    setIsDeliverToolOpen(false);
     void loadItems();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [typeFilter, selectedFolderId]);
@@ -620,9 +623,26 @@ export function InventoryPage() {
         <div className="stock-folder-tools">
           <StockReportButtons scope="folder" id={selectedFolderId} />
           {selectedFolder?.isDeposit && (
-            <button type="button" onClick={() => setIsDeliverOpen((open) => !open)}>
-              {t("deliverButton", { ns: "stock" })}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsDeliverToolOpen(false);
+                  setIsDeliverOpen((open) => !open);
+                }}
+              >
+                {t("deliverButton", { ns: "stock" })}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsDeliverOpen(false);
+                  setIsDeliverToolOpen((open) => !open);
+                }}
+              >
+                {t("deliverToolButton", { ns: "stock" })}
+              </button>
+            </>
           )}
         </div>
       )}
@@ -631,6 +651,13 @@ export function InventoryPage() {
         <DeliverMaterialPanel
           onDone={() => void Promise.all([loadItems(), loadFolders()])}
           onCancel={() => setIsDeliverOpen(false)}
+        />
+      )}
+
+      {canManage && isDeliverToolOpen && (
+        <DeliverToolPanel
+          onDone={() => void Promise.all([loadItems(), loadFolders()])}
+          onCancel={() => setIsDeliverToolOpen(false)}
         />
       )}
 
