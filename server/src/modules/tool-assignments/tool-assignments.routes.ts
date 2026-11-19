@@ -43,4 +43,9 @@ toolAssignmentsRouter.get(
   "/transfer-requests/vehicle-mine",
   toolAssignmentsController.listVehicleTransferRequests,
 );
+toolAssignmentsRouter.get(
+  "/transfer-requests/deposit",
+  authorize(...INVENTORY_ROLES),
+  toolAssignmentsController.listDepositTransferRequests,
+);
 toolAssignmentsRouter.patch("/transfer-requests/:id/resolve", toolAssignmentsController.resolveTransfer);

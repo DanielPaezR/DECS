@@ -6,6 +6,7 @@ import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { MediaThumb } from "../components/MediaThumb";
 import { MediaLightbox } from "../components/MediaLightbox";
+import { SendVehicleToolsSection } from "../components/SendVehicleToolsSection";
 import type { LightboxMedia } from "../components/MediaLightbox";
 import type { VehicleOutletContext } from "../components/VehicleLayout";
 import type { MaterialTransfer, VehicleMaterialStock, VehicleSummary } from "../types/vehicleMaterial";
@@ -248,6 +249,8 @@ export function VehicleSendPage() {
           </form>
         )}
       </section>
+
+      <SendVehicleToolsSection vehicleId={vehicle.id} destinations={destinations} />
 
       <section>
         <h2 className="section-label">{t("send.outgoingTitle")}</h2>

@@ -22,6 +22,8 @@
     "from": "Di: {{name}} ({{plate}})",
     "accept": "Aseptá",
     "reject": "Rechasá",
-    "sentAt": "Mandá dia"
+    "sentAt": "Mandá dia",
+    "toolsTitle": "Heramentanan debolbí na depósito",
+    "toolFrom": "Di: {{name}}"
   }
 }

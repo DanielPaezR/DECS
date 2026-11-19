@@ -90,5 +90,16 @@
       "APROBADA": "Aseptá",
       "RECHAZADA": "Rechasá"
     }
+  },
+  "sendTools": {
+    "formTitle": "Manda heramentanan",
+    "toolLabel": "Heramenta",
+    "toolPlaceholder": "Skohe un heramenta",
+    "destinationDeposit": "Depósito di e kompania (debolbé)",
+    "noTools": "No tin heramenta den bo Ban pa manda.",
+    "sentToTechnician": "Registrá — ta pendiente te ora e otro técniko aseptá.",
+    "sentToDeposit": "Debolbementu registrá — ta pendiente te ora inventario aseptá.",
+    "pendingFor": "Ta warda {{name}}",
+    "depositName": "Depósito"
   }
 }

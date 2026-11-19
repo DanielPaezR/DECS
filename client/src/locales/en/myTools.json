@@ -36,5 +36,7 @@
     "PENDIENTE": "Pending",
     "APROBADA": "Approved",
     "RECHAZADA": "Rejected"
-  }
+  },
+  "transferTargetTypeDeposit": "Return to the warehouse",
+  "depositName": "Warehouse"
 }

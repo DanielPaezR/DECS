@@ -90,5 +90,16 @@
       "APROBADA": "Accepted",
       "RECHAZADA": "Rejected"
     }
+  },
+  "sendTools": {
+    "formTitle": "Send tools",
+    "toolLabel": "Tool",
+    "toolPlaceholder": "Select a tool",
+    "destinationDeposit": "Company warehouse (return)",
+    "noTools": "There are no tools in your van to send.",
+    "sentToTechnician": "Sent — pending until the other technician accepts it.",
+    "sentToDeposit": "Return registered — pending until inventory management accepts it.",
+    "pendingFor": "Waiting for {{name}}",
+    "depositName": "Warehouse"
   }
 }

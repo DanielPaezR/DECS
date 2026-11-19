@@ -35,8 +35,8 @@ function vehicleLabel(vehicle: ToolAssignmentVehicle): string {
 
 /** El destino/origen de una transferencia es una persona O un vehiculo (la
  * Ban como mini-inventario movil) -- exactamente uno de los dos llega no-null. */
-function holderName(user: { name: string } | null, vehicle: ToolAssignmentVehicle | null): string {
-  return user?.name ?? (vehicle ? vehicleLabel(vehicle) : "—");
+function holderName(user: { name: string } | null, vehicle: ToolAssignmentVehicle | null, fallback = "—"): string {
+  return user?.name ?? (vehicle ? vehicleLabel(vehicle) : fallback);
 }
 
 export function MyToolsPage() {
@@ -61,7 +61,7 @@ export function MyToolsPage() {
   const [materialRecipients, setMaterialRecipients] = useState<Pick<User, "id" | "name" | "role">[]>([]);
   const [myVehicles, setMyVehicles] = useState<Vehicle[]>([]);
   const [transferringId, setTransferringId] = useState<string | null>(null);
-  const [transferTargetType, setTransferTargetType] = useState<"worker" | "vehicle">("worker");
+  const [transferTargetType, setTransferTargetType] = useState<"worker" | "vehicle" | "deposit">("worker");
   const [transferToUserId, setTransferToUserId] = useState("");
   const [transferToVehicleId, setTransferToVehicleId] = useState("");
   const [isTransferSubmitting, setIsTransferSubmitting] = useState(false);
@@ -234,6 +234,7 @@ export function MyToolsPage() {
       await apiClient.post(`/tool-assignments/${transferringId}/transfer-requests`, {
         toUserId: transferTargetType === "worker" ? transferToUserId : undefined,
         toVehicleId: transferTargetType === "vehicle" ? transferToVehicleId : undefined,
+        toDeposit: transferTargetType === "deposit" ? true : undefined,
       });
       setTransferringId(null);
       await Promise.all([loadAssignments(), loadTransferRequests()]);
@@ -328,6 +329,7 @@ export function MyToolsPage() {
                       name: holderName(
                         assignment.pendingTransferRequest.toUser,
                         assignment.pendingTransferRequest.toVehicle,
+                        t("depositName", { ns: "myTools" }),
                       ),
                     })}
                   </p>
@@ -347,19 +349,20 @@ export function MyToolsPage() {
                 {transferringId === assignment.id && (
                   <form className="inline-form" onSubmit={(event) => void handleTransferSubmit(event)}>
                     <h2>{t("transferFormTitle", { ns: "myTools" })}</h2>
-                    {myVehicles.length > 0 && (
-                      <label>
-                        {t("transferTargetTypeLabel", { ns: "myTools" })}
-                        <select
-                          value={transferTargetType}
-                          onChange={(event) => setTransferTargetType(event.target.value as "worker" | "vehicle")}
-                        >
-                          <option value="worker">{t("transferTargetTypeWorker", { ns: "myTools" })}</option>
+                    <label>
+                      {t("transferTargetTypeLabel", { ns: "myTools" })}
+                      <select
+                        value={transferTargetType}
+                        onChange={(event) => setTransferTargetType(event.target.value as "worker" | "vehicle" | "deposit")}
+                      >
+                        <option value="worker">{t("transferTargetTypeWorker", { ns: "myTools" })}</option>
+                        {myVehicles.length > 0 && (
                           <option value="vehicle">{t("transferTargetTypeVehicle", { ns: "myTools" })}</option>
-                        </select>
-                      </label>
-                    )}
-                    {transferTargetType === "worker" ? (
+                        )}
+                        <option value="deposit">{t("transferTargetTypeDeposit", { ns: "myTools" })}</option>
+                      </select>
+                    </label>
+                    {transferTargetType === "deposit" ? null : transferTargetType === "worker" ? (
                       <label>
                         {t("transferToLabel", { ns: "myTools" })}
                         <select
@@ -587,7 +590,10 @@ export function MyToolsPage() {
                   <span className="card-meta">
                     {isReceived
                       ? t("transferFromLabel", { ns: "myTools", name: holderName(request.fromUser, request.fromVehicle) })
-                      : t("transferToSummaryLabel", { ns: "myTools", name: holderName(request.toUser, request.toVehicle) })}
+                      : t("transferToSummaryLabel", {
+                          ns: "myTools",
+                          name: holderName(request.toUser, request.toVehicle, t("depositName", { ns: "myTools" })),
+                        })}
                   </span>
                   <span className="card-meta">
                     {t("transferRequestedAtLabel", { ns: "myTools" })}: {formatDateTime(request.requestedAt)}

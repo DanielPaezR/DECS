@@ -36,5 +36,7 @@
     "PENDIENTE": "Pendiente",
     "APROBADA": "Aprobá",
     "RECHAZADA": "Rechasá"
-  }
+  },
+  "transferTargetTypeDeposit": "Debolbé na Depósito",
+  "depositName": "Depósito"
 }

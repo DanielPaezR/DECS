@@ -31,15 +31,16 @@ export const createToolAssignmentSchema = z
     path: ["userId"],
   });
 
-// Mismo criterio: el destino de la transferencia es una persona O un
-// vehiculo, nunca ambos.
+// Mismo criterio: el destino de la transferencia es una persona, un
+// vehiculo o el Deposito (devolucion) -- exactamente uno.
 export const createToolTransferRequestSchema = z
   .object({
     toUserId: z.string().min(1).optional(),
     toVehicleId: z.string().min(1).optional(),
+    toDeposit: z.boolean().optional(),
   })
-  .refine((data) => Boolean(data.toUserId) !== Boolean(data.toVehicleId), {
-    message: "Debe indicar exactamente un destino: toUserId o toVehicleId",
+  .refine((data) => [Boolean(data.toUserId), Boolean(data.toVehicleId), Boolean(data.toDeposit)].filter(Boolean).length === 1, {
+    message: "Debe indicar exactamente un destino: toUserId, toVehicleId o toDeposit",
     path: ["toUserId"],
   });
 

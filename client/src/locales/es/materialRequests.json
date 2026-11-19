@@ -22,6 +22,8 @@
     "from": "De: {{name}} ({{plate}})",
     "accept": "Aceptar",
     "reject": "Rechazar",
-    "sentAt": "Enviado el"
+    "sentAt": "Enviado el",
+    "toolsTitle": "Herramientas devueltas al depósito",
+    "toolFrom": "De: {{name}}"
   }
 }

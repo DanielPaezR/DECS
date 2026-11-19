@@ -3,7 +3,7 @@ import { prisma } from "../../config/prisma";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
 import { INVENTORY_ROLES } from "../../middleware/auth.middleware";
-import { sendPushToUser } from "../../utils/push";
+import { notifyInventoryRoles, sendPushToUser } from "../../utils/push";
 import type {
   CreateToolAssignmentInput,
   CreateToolTransferRequestInput,
@@ -185,7 +185,9 @@ export async function requestToolTransfer(user: AuthUser, assignmentId: string, 
     }
   }
 
-  if (input.toUserId) {
+  if (input.toDeposit) {
+    // Devolucion al Deposito: la acepta quien maneja inventario (ver resolve).
+  } else if (input.toUserId) {
     if (assignment.userId === input.toUserId) {
       throw ApiError.badRequest(
         ErrorCode.TOOL_TRANSFER_TARGET_SAME_USER,
@@ -252,6 +254,15 @@ async function notifyTransferRecipient(
     toolAssignment: { item: { name: string } };
   },
 ): Promise<void> {
+  if (!request.toUserId && !request.toVehicleId) {
+    // Devolucion al Deposito: avisa a quien maneja inventario.
+    await notifyInventoryRoles({
+      title: "Devolución de herramienta al depósito",
+      body: request.toolAssignment.item.name,
+      url: "/material-requests",
+    });
+    return;
+  }
   let recipientId: string | null = null;
   if (request.toUserId) {
     recipientId = request.toUserId;
@@ -272,6 +283,16 @@ async function notifyTransferRecipient(
 export async function listMyToolTransferRequests(userId: string) {
   return prisma.toolTransferRequest.findMany({
     where: { OR: [{ fromUserId: userId }, { toUserId: userId }] },
+    include: toolTransferRequestInclude,
+    orderBy: { requestedAt: "desc" },
+  });
+}
+
+/** Cola de inventario: herramientas que un tecnico devuelve al Deposito
+ * (sin persona ni vehiculo destino), pendientes de aceptar. */
+export async function listDepositToolTransferRequests() {
+  return prisma.toolTransferRequest.findMany({
+    where: { toUserId: null, toVehicleId: null, status: ToolTransferStatus.PENDIENTE },
     include: toolTransferRequestInclude,
     orderBy: { requestedAt: "desc" },
   });
@@ -303,7 +324,15 @@ export async function resolveToolTransferRequest(
   // Ban (fallback INVENTORY_ROLES si no tiene nadie asignado). Ni siquiera
   // gestion puede pisar la decision de una persona destino real, mismo
   // criterio que antes.
-  if (existing.toUserId) {
+  const isDepositReturn = !existing.toUserId && !existing.toVehicleId;
+  if (isDepositReturn) {
+    if (!INVENTORY_ROLES.includes(user.role)) {
+      throw ApiError.forbidden(
+        ErrorCode.TOOL_TRANSFER_NOT_YOURS_TO_RESOLVE,
+        "Solo quien maneja el inventario puede recibir una devolución al Depósito",
+      );
+    }
+  } else if (existing.toUserId) {
     if (existing.toUserId !== user.id) {
       throw ApiError.forbidden(
         ErrorCode.TOOL_TRANSFER_NOT_YOURS_TO_RESOLVE,
@@ -339,6 +368,15 @@ export async function resolveToolTransferRequest(
     }
 
     await tx.toolAssignment.update({ where: { id: assignment.id }, data: { returnedAt: new Date() } });
+
+    // Devuelta al Deposito: queda libre, sin nueva asignacion.
+    if (isDepositReturn) {
+      return tx.toolTransferRequest.update({
+        where: { id: requestId },
+        data: { status: ToolTransferStatus.APROBADA, resolvedAt: new Date(), resolutionNote: input.note },
+        include: toolTransferRequestInclude,
+      });
+    }
 
     await tx.toolAssignment.create({
       data: {

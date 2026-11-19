@@ -57,6 +57,10 @@ export const listMyTransferRequests = asyncHandler(async (req: Request, res: Res
 /** Transferencias dirigidas a una Ban a cargo del trabajador -- el mismo
  * trabajador las aprueba/rechaza desde "Mi vehiculo" (ver
  * resolveToolTransferRequest, que ya sabe resolver por el lado del vehiculo). */
+export const listDepositTransferRequests = asyncHandler(async (_req: Request, res: Response) => {
+  res.json({ requests: await toolAssignmentsService.listDepositToolTransferRequests() });
+});
+
 export const listVehicleTransferRequests = asyncHandler(async (req: Request, res: Response) => {
   const requests = await toolAssignmentsService.listVehicleToolTransferRequests(req.user!.id);
   res.json({ requests });

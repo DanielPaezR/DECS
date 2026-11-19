@@ -291,3 +291,86 @@ describe("tool-assignments — GET ?itemId= (historial completo de UN producto, 
     expect(holders).toContainEqual({ userId: null, vehicleId: vehicle.id });
   });
 });
+
+describe("tool-assignments — enviar herramientas desde la Ban (a otra Ban o al Deposito)", () => {
+  async function toolInVan() {
+    const item = await createInventoryItem();
+    const mercaderista = await createAndLoginUser(app, { role: Role.MERCADERISTA });
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    const vehicle = await createVehicle(worker.user.id);
+    const assigned = await request(app)
+      .post("/api/tool-assignments")
+      .set(...authHeader(mercaderista.accessToken))
+      .send({ itemId: item.id, vehicleId: vehicle.id });
+    return { item, mercaderista, worker, vehicle, assignmentId: assigned.body.assignment.id as string };
+  }
+
+  it("a la Ban de otro tecnico: la acepta el tecnico de esa Ban y queda en ella", async () => {
+    const { worker, assignmentId } = await toolInVan();
+    const other = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    const otherVan = await createVehicle(other.user.id);
+
+    const sent = await request(app)
+      .post(`/api/tool-assignments/${assignmentId}/transfer-requests`)
+      .set(...authHeader(worker.accessToken))
+      .send({ toVehicleId: otherVan.id });
+    expect(sent.status).toBe(201);
+
+    const accepted = await request(app)
+      .patch(`/api/tool-assignments/transfer-requests/${sent.body.request.id}/resolve`)
+      .set(...authHeader(other.accessToken))
+      .send({ approved: true });
+    expect(accepted.status).toBe(200);
+    const active = await prisma.toolAssignment.findFirst({ where: { returnedAt: null, vehicleId: otherVan.id } });
+    expect(active).not.toBeNull();
+  });
+
+  it("al Deposito: solo inventario la acepta, y la herramienta queda libre para asignarse de nuevo", async () => {
+    const { item, mercaderista, worker, assignmentId } = await toolInVan();
+
+    const sent = await request(app)
+      .post(`/api/tool-assignments/${assignmentId}/transfer-requests`)
+      .set(...authHeader(worker.accessToken))
+      .send({ toDeposit: true });
+    expect(sent.status).toBe(201);
+    expect(sent.body.request.toUserId).toBeNull();
+    expect(sent.body.request.toVehicleId).toBeNull();
+
+    const queue = await request(app)
+      .get("/api/tool-assignments/transfer-requests/deposit")
+      .set(...authHeader(mercaderista.accessToken));
+    expect(queue.body.requests.map((r: { id: string }) => r.id)).toContain(sent.body.request.id);
+    expect(
+      (await request(app).get("/api/tool-assignments/transfer-requests/deposit").set(...authHeader(worker.accessToken))).status,
+    ).toBe(403);
+
+    const byWorker = await request(app)
+      .patch(`/api/tool-assignments/transfer-requests/${sent.body.request.id}/resolve`)
+      .set(...authHeader(worker.accessToken))
+      .send({ approved: true });
+    expect(byWorker.status).toBe(403);
+
+    const accepted = await request(app)
+      .patch(`/api/tool-assignments/transfer-requests/${sent.body.request.id}/resolve`)
+      .set(...authHeader(mercaderista.accessToken))
+      .send({ approved: true });
+    expect(accepted.status).toBe(200);
+    expect(await prisma.toolAssignment.count({ where: { itemId: item.id, returnedAt: null } })).toBe(0);
+
+    // Libre: se puede volver a entregar.
+    const again = await request(app)
+      .post("/api/tool-assignments")
+      .set(...authHeader(mercaderista.accessToken))
+      .send({ itemId: item.id, userId: worker.user.id });
+    expect(again.status).toBe(201);
+  });
+
+  it("rechaza dos destinos a la vez", async () => {
+    const { worker, assignmentId } = await toolInVan();
+    const res = await request(app)
+      .post(`/api/tool-assignments/${assignmentId}/transfer-requests`)
+      .set(...authHeader(worker.accessToken))
+      .send({ toDeposit: true, toUserId: worker.user.id });
+    expect(res.status).toBe(400);
+  });
+});

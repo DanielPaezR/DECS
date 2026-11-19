@@ -22,6 +22,8 @@
     "from": "From: {{name}} ({{plate}})",
     "accept": "Accept",
     "reject": "Reject",
-    "sentAt": "Sent on"
+    "sentAt": "Sent on",
+    "toolsTitle": "Tools returned to the warehouse",
+    "toolFrom": "From: {{name}}"
   }
 }

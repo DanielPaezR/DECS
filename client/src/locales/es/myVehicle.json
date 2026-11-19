@@ -90,5 +90,16 @@
       "APROBADA": "Aceptado",
       "RECHAZADA": "Rechazado"
     }
+  },
+  "sendTools": {
+    "formTitle": "Enviar herramientas",
+    "toolLabel": "Herramienta",
+    "toolPlaceholder": "Selecciona una herramienta",
+    "destinationDeposit": "Depósito de la empresa (devolver)",
+    "noTools": "No hay herramientas en tu Ban para enviar.",
+    "sentToTechnician": "Envío registrado — queda pendiente hasta que el otro técnico lo acepte.",
+    "sentToDeposit": "Devolución registrada — queda pendiente hasta que gestión de inventario la acepte.",
+    "pendingFor": "Esperando a {{name}}",
+    "depositName": "Depósito"
   }
 }
