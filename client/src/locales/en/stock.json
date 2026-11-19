@@ -31,6 +31,8 @@
   "deliverToolHint": "Only tools not assigned to anyone are listed. You can add several.",
   "toolConditionLabel": "Condition when delivered (optional)",
   "deliverToolSuccess": "Done: the tools are now under the technician's name.",
+  "profileInventoryTitle": "Inventory under their name",
+  "profileInventoryFolderLink": "View full folder",
   "noteLabel": "Note (optional)",
   "deliverSubmit": "Deliver",
   "delivering": "Delivering...",

@@ -31,6 +31,8 @@
   "deliverToolHint": "Solo salen las herramientas que no están asignadas a nadie. Puedes agregar varias.",
   "toolConditionLabel": "Estado en que se entrega (opcional)",
   "deliverToolSuccess": "Listo: las herramientas quedaron a nombre del técnico.",
+  "profileInventoryTitle": "Inventario a su nombre",
+  "profileInventoryFolderLink": "Ver carpeta completa",
   "noteLabel": "Nota (opcional)",
   "deliverSubmit": "Entregar",
   "delivering": "Entregando...",

@@ -8,9 +8,10 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ExportReportButtons } from "../components/ExportReportButtons";
 import { PageHeader } from "../components/PageHeader";
 import { WorkerDocumentCard } from "../components/WorkerDocumentCard";
+import { WorkerInventorySection } from "../components/WorkerInventorySection";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
-import { isManagerRole, isTopManagerRole } from "../types/auth";
+import { isInventoryRole, isManagerRole, isTopManagerRole } from "../types/auth";
 import type { SalaryAdjustment, SalaryAdjustmentType } from "../types/salaryAdjustment";
 import type { SalaryRaise } from "../types/salaryRaise";
 import type { WorkerDocument } from "../types/workerDocument";
@@ -723,6 +724,11 @@ export function WorkerProfilePage() {
               </div>
             </dl>
           </section>
+
+          {isInventoryRole(currentUser.role) &&
+            (profile.user.role === "TRABAJADOR_CAMPO" || profile.user.role === "SUPERVISOR") && (
+              <WorkerInventorySection userId={userId} role={profile.user.role} isActive={profile.user.isActive} />
+            )}
 
           <section>
             <h2 className="section-label">{t("profile.specialtiesSection", { ns: "users" })}</h2>
