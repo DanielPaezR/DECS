@@ -98,11 +98,11 @@ export function VehicleMaterialsPage() {
       .get<{ items: InventoryItem[] }>("/inventory", { params: { type: "MATERIAL" } })
       .then((response) => setCatalog(response.data.items))
       .catch(() => undefined);
+    // La lista general de usuarios no esta abierta a los tecnicos (daba 403 y
+    // dejaba vacio el destino): se usa la de compañeros para transferencias.
     apiClient
-      .get<{ users: User[] }>("/auth/users")
-      .then((response) =>
-        setCoworkers(response.data.users.filter((w) => w.role === "TRABAJADOR_CAMPO" && w.isActive && w.id !== user?.id)),
-      )
+      .get<{ users: User[] }>("/stock/transfers/recipients")
+      .then((response) => setCoworkers(response.data.users.filter((w) => w.role === "TRABAJADOR_CAMPO")))
       .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

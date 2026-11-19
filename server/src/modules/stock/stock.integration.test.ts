@@ -510,3 +510,103 @@ describe("entrega directa a un proyecto (gasto, con o sin tecnico)", () => {
     expect((await prisma.inventoryItem.findUnique({ where: { id: cable.id } }))?.stockQuantity).toBe(100);
   });
 });
+
+describe("pase de material entre tecnicos", () => {
+  async function withStock() {
+    const base = await setup();
+    const other = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO, name: "Tecnico Dos" });
+    await prisma.userMaterialStock.create({ data: { userId: base.worker.user.id, itemId: base.cable.id, quantity: 10 } });
+    return { ...base, other };
+  }
+
+  it("nada se mueve hasta que quien recibe acepta; al aceptar pasa de uno a otro", async () => {
+    const { worker, other, cable } = await withStock();
+
+    const sent = await request(app)
+      .post("/api/stock/transfers")
+      .set(...authHeader(worker.accessToken))
+      .send({ toUserId: other.user.id, itemId: cable.id, quantity: 4, note: "para la obra" });
+    expect(sent.status).toBe(201);
+    expect(sent.body.transfer).toMatchObject({ status: "PENDIENTE", quantity: 4 });
+    expect(await personalStock(worker.user.id, cable.id)).toBe(10);
+
+    const inbox = await request(app).get("/api/stock/transfers/mine").set(...authHeader(other.accessToken));
+    expect(inbox.body.transfers).toHaveLength(1);
+
+    // Quien envia no puede aceptar por el otro.
+    const notYours = await request(app)
+      .patch(`/api/stock/transfers/${sent.body.transfer.id}/resolve`)
+      .set(...authHeader(worker.accessToken))
+      .send({ approved: true });
+    expect(notYours.status).toBe(403);
+
+    const accepted = await request(app)
+      .patch(`/api/stock/transfers/${sent.body.transfer.id}/resolve`)
+      .set(...authHeader(other.accessToken))
+      .send({ approved: true });
+    expect(accepted.status).toBe(200);
+    expect(accepted.body.transfer.status).toBe("APROBADA");
+    expect(await personalStock(worker.user.id, cable.id)).toBe(6);
+    expect(await personalStock(other.user.id, cable.id)).toBe(4);
+    // El Deposito no cambia.
+    expect((await prisma.inventoryItem.findUnique({ where: { id: cable.id } }))?.stockQuantity).toBe(100);
+
+    const again = await request(app)
+      .patch(`/api/stock/transfers/${sent.body.transfer.id}/resolve`)
+      .set(...authHeader(other.accessToken))
+      .send({ approved: true });
+    expect(again.status).toBe(403);
+  });
+
+  it("rechazar (o cancelar quien lo envio) no mueve nada", async () => {
+    const { worker, other, cable } = await withStock();
+    const post = async () =>
+      (
+        await request(app)
+          .post("/api/stock/transfers")
+          .set(...authHeader(worker.accessToken))
+          .send({ toUserId: other.user.id, itemId: cable.id, quantity: 3 })
+      ).body.transfer.id as string;
+
+    const first = await post();
+    const rejected = await request(app)
+      .patch(`/api/stock/transfers/${first}/resolve`)
+      .set(...authHeader(other.accessToken))
+      .send({ approved: false });
+    expect(rejected.body.transfer.status).toBe("RECHAZADA");
+
+    const second = await post();
+    const cancelled = await request(app)
+      .patch(`/api/stock/transfers/${second}/resolve`)
+      .set(...authHeader(worker.accessToken))
+      .send({ approved: false });
+    expect(cancelled.body.transfer.status).toBe("RECHAZADA");
+
+    expect(await personalStock(worker.user.id, cable.id)).toBe(10);
+    expect(await personalStock(other.user.id, cable.id)).toBe(0);
+  });
+
+  it("valida cantidad, destinatario y que el material siga ahi al aceptar", async () => {
+    const { worker, other, mercaderista, cable } = await withStock();
+    const send = (body: Record<string, unknown>) =>
+      request(app).post("/api/stock/transfers").set(...authHeader(worker.accessToken)).send(body);
+
+    expect((await send({ toUserId: other.user.id, itemId: cable.id, quantity: 11 })).status).toBe(400);
+    expect((await send({ toUserId: worker.user.id, itemId: cable.id, quantity: 1 })).status).toBe(400);
+    expect((await send({ toUserId: mercaderista.user.id, itemId: cable.id, quantity: 1 })).status).toBe(400);
+
+    const pending = await send({ toUserId: other.user.id, itemId: cable.id, quantity: 8 });
+    // Mientras tanto gasto parte del material: ya no alcanza para el pase.
+    await prisma.userMaterialStock.update({
+      where: { userId_itemId: { userId: worker.user.id, itemId: cable.id } },
+      data: { quantity: 5 },
+    });
+    const accept = await request(app)
+      .patch(`/api/stock/transfers/${pending.body.transfer.id}/resolve`)
+      .set(...authHeader(other.accessToken))
+      .send({ approved: true });
+    expect(accept.status).toBe(400);
+    expect(accept.body.errorCode).toBe("USER_MATERIAL_INSUFFICIENT_STOCK");
+    expect(await personalStock(other.user.id, cable.id)).toBe(0);
+  });
+});

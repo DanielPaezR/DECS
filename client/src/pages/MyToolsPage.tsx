@@ -6,7 +6,8 @@ import { apiClient } from "../api/client";
 import { MediaLightbox } from "../components/MediaLightbox";
 import type { LightboxMedia } from "../components/MediaLightbox";
 import { MediaThumb } from "../components/MediaThumb";
-import type { MyStock } from "../types/stock";
+import type { MyStock, StockRow, UserMaterialTransfer } from "../types/stock";
+import { MaterialTransfersSection } from "../components/MaterialTransfersSection";
 import { PageHeader } from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
@@ -56,7 +57,8 @@ export function MyToolsPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [reportedIds, setReportedIds] = useState<Set<string>>(new Set());
 
-  const [workers, setWorkers] = useState<User[]>([]);
+  const [workers, setWorkers] = useState<Pick<User, "id" | "name" | "role">[]>([]);
+  const [materialRecipients, setMaterialRecipients] = useState<Pick<User, "id" | "name" | "role">[]>([]);
   const [myVehicles, setMyVehicles] = useState<Vehicle[]>([]);
   const [transferringId, setTransferringId] = useState<string | null>(null);
   const [transferTargetType, setTransferTargetType] = useState<"worker" | "vehicle">("worker");
@@ -64,6 +66,18 @@ export function MyToolsPage() {
   const [transferToVehicleId, setTransferToVehicleId] = useState("");
   const [isTransferSubmitting, setIsTransferSubmitting] = useState(false);
   const [transferSubmitError, setTransferSubmitError] = useState<string | null>(null);
+
+  // Pase de material a otro tecnico.
+  const [passingRow, setPassingRow] = useState<StockRow | null>(null);
+  const [passToUserId, setPassToUserId] = useState("");
+  const [passQuantity, setPassQuantity] = useState("1");
+  const [passNote, setPassNote] = useState("");
+  const [isPassing, setIsPassing] = useState(false);
+  const [passError, setPassError] = useState<string | null>(null);
+  const [passSent, setPassSent] = useState(false);
+  const [materialTransfers, setMaterialTransfers] = useState<UserMaterialTransfer[]>([]);
+  const [resolvingMaterialId, setResolvingMaterialId] = useState<string | null>(null);
+  const [materialResolveError, setMaterialResolveError] = useState<string | null>(null);
 
   const [transferRequests, setTransferRequests] = useState<ToolTransferRequest[] | null>(null);
   const [resolvingRequestId, setResolvingRequestId] = useState<string | null>(null);
@@ -92,6 +106,61 @@ export function MyToolsPage() {
     }
   }
 
+  async function loadMaterialTransfers() {
+    try {
+      const response = await apiClient.get<{ transfers: UserMaterialTransfer[] }>("/stock/transfers/mine");
+      setMaterialTransfers(response.data.transfers);
+    } catch {
+      // Sin bloque de error: si falla, la seccion de pases no se muestra.
+    }
+  }
+
+  function openPassForm(row: StockRow) {
+    setPassingRow(row);
+    setPassToUserId("");
+    setPassQuantity("1");
+    setPassNote("");
+    setPassError(null);
+    setPassSent(false);
+  }
+
+  async function handlePassSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!passingRow) {
+      return;
+    }
+    setPassError(null);
+    setIsPassing(true);
+    try {
+      await apiClient.post("/stock/transfers", {
+        toUserId: passToUserId,
+        itemId: passingRow.itemId,
+        quantity: Number(passQuantity),
+        note: passNote || undefined,
+      });
+      setPassingRow(null);
+      setPassSent(true);
+      await loadMaterialTransfers();
+    } catch (error) {
+      setPassError(translateApiError(t, error));
+    } finally {
+      setIsPassing(false);
+    }
+  }
+
+  async function handleResolveMaterialTransfer(transferId: string, approved: boolean) {
+    setMaterialResolveError(null);
+    setResolvingMaterialId(transferId);
+    try {
+      await apiClient.patch(`/stock/transfers/${transferId}/resolve`, { approved });
+      await Promise.all([loadMaterialTransfers(), loadMyStock()]);
+    } catch (error) {
+      setMaterialResolveError(translateApiError(t, error));
+    } finally {
+      setResolvingMaterialId(null);
+    }
+  }
+
   async function loadTransferRequests() {
     try {
       const response = await apiClient.get<{ requests: ToolTransferRequest[] }>("/tool-assignments/transfer-requests/mine");
@@ -104,8 +173,12 @@ export function MyToolsPage() {
 
   async function loadWorkers() {
     try {
-      const response = await apiClient.get<{ users: User[] }>("/auth/users");
-      setWorkers(response.data.users.filter((w) => w.role === "TRABAJADOR_CAMPO" && w.isActive && w.id !== user?.id));
+      // La lista general de usuarios no esta abierta a los tecnicos: se usa la
+      // de compañeros a quienes se puede pasar material o herramientas.
+      const response = await apiClient.get<{ users: Pick<User, "id" | "name" | "role">[] }>("/stock/transfers/recipients");
+      setMaterialRecipients(response.data.users);
+      // Las herramientas solo se transfieren a trabajadores de campo.
+      setWorkers(response.data.users.filter((w) => w.role === "TRABAJADOR_CAMPO"));
     } catch {
       // El select de destino queda vacio; no bloquea el resto de la pagina.
     }
@@ -125,6 +198,7 @@ export function MyToolsPage() {
     void loadAssignments();
     void loadMyStock();
     void loadTransferRequests();
+    void loadMaterialTransfers();
     void loadMyVehicles();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -406,9 +480,61 @@ export function MyToolsPage() {
                       {row.quantity} {row.item.unit}
                     </span>
                   </div>
+                  <button type="button" onClick={() => openPassForm(row)}>
+                    {t("materialTransferButton", { ns: "stock" })}
+                  </button>
                 </li>
               ))}
             </ul>
+          )}
+          {passSent && <p className="form-hint">{t("materialTransferSent", { ns: "stock" })}</p>}
+          {passingRow && (
+            <form className="inline-form" onSubmit={(event) => void handlePassSubmit(event)}>
+              <h2>{t("materialTransferFormTitle", { ns: "stock", name: passingRow.item.name })}</h2>
+              <label>
+                {t("materialTransferToLabel", { ns: "stock" })}
+                <select value={passToUserId} onChange={(event) => setPassToUserId(event.target.value)} required>
+                  <option value="">{t("transferToPlaceholder", { ns: "myTools" })}</option>
+                  {materialRecipients.map((worker) => (
+                    <option key={worker.id} value={worker.id}>
+                      {worker.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                {t("quantityLabel", { ns: "stock" })}
+                <input
+                  type="number"
+                  min={1}
+                  max={passingRow.quantity}
+                  step={1}
+                  value={passQuantity}
+                  onChange={(event) => setPassQuantity(event.target.value)}
+                  required
+                />
+              </label>
+              <p className="form-hint">
+                {t("materialTransferQuantityHint", { ns: "stock", count: passingRow.quantity })}
+              </p>
+              <label>
+                {t("noteLabel", { ns: "stock" })}
+                <input value={passNote} onChange={(event) => setPassNote(event.target.value)} maxLength={300} />
+              </label>
+              {passError && (
+                <p className="form-error" role="alert">
+                  {passError}
+                </p>
+              )}
+              <div className="form-actions">
+                <button type="submit" disabled={isPassing}>
+                  {t("materialTransferSubmit", { ns: "stock" })}
+                </button>
+                <button type="button" onClick={() => setPassingRow(null)}>
+                  {t("actions.cancel", { ns: "common" })}
+                </button>
+              </div>
+            </form>
           )}
           {myStock.vehicles
             .filter((vehicle) => vehicle.stock.length > 0)
@@ -425,6 +551,16 @@ export function MyToolsPage() {
               </div>
             ))}
         </section>
+      )}
+
+      {user && (
+        <MaterialTransfersSection
+          transfers={materialTransfers}
+          currentUserId={user.id}
+          resolvingId={resolvingMaterialId}
+          error={materialResolveError}
+          onResolve={(transferId, approved) => void handleResolveMaterialTransfer(transferId, approved)}
+        />
       )}
 
       {transferRequests && transferRequests.length > 0 && (

@@ -2,9 +2,12 @@ import type { Request, Response } from "express";
 import { asyncHandler } from "../../utils/asyncHandler";
 import * as stockService from "./stock.service";
 import * as stockViews from "./stock.views";
+import * as stockTransfers from "./stock.transfers";
 import { generateStockExport } from "./stock.reports";
 import {
   createDeliverySchema,
+  createUserMaterialTransferSchema,
+  resolveUserMaterialTransferSchema,
   adjustTechnicianMaterialSchema,
   createUsageSchema,
   exportQuerySchema,
@@ -12,6 +15,31 @@ import {
   listUsagesQuerySchema,
   updateUsageSchema,
 } from "./stock.validators";
+
+export const createTransfer = asyncHandler(async (req: Request, res: Response) => {
+  const transfer = await stockTransfers.requestUserMaterialTransfer(
+    req.user!,
+    createUserMaterialTransferSchema.parse(req.body),
+  );
+  res.status(201).json({ transfer });
+});
+
+export const transferRecipients = asyncHandler(async (req: Request, res: Response) => {
+  res.json({ users: await stockTransfers.listTransferRecipients(req.user!.id) });
+});
+
+export const myTransfers = asyncHandler(async (req: Request, res: Response) => {
+  res.json({ transfers: await stockTransfers.listMyUserMaterialTransfers(req.user!.id) });
+});
+
+export const resolveTransfer = asyncHandler(async (req: Request, res: Response) => {
+  const transfer = await stockTransfers.resolveUserMaterialTransfer(
+    req.user!,
+    String(req.params.transferId),
+    resolveUserMaterialTransferSchema.parse(req.body),
+  );
+  res.json({ transfer });
+});
 
 export const createDelivery = asyncHandler(async (req: Request, res: Response) => {
   const deliveries = await stockService.createDelivery(req.user!, createDeliverySchema.parse(req.body));

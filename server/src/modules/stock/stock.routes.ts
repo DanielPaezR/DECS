@@ -15,6 +15,11 @@ stockRouter.get("/mine", stockController.mine);
 stockRouter.post("/usages", stockController.createUsage);
 // El service filtra: un trabajador solo ve lo que el mismo marco.
 stockRouter.get("/usages", stockController.listUsages);
+// Pase de material entre tecnicos (el service valida quien envia y quien recibe).
+stockRouter.post("/transfers", stockController.createTransfer);
+stockRouter.get("/transfers/mine", stockController.myTransfers);
+stockRouter.get("/transfers/recipients", stockController.transferRecipients);
+stockRouter.patch("/transfers/:transferId/resolve", stockController.resolveTransfer);
 
 // ---- Gestion de inventario (Mercaderista/Admin/Gerente) ----
 stockRouter.post("/deliveries", authorize(...INVENTORY_ROLES), stockController.createDelivery);

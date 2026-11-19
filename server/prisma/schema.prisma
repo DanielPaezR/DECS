@@ -366,6 +366,9 @@ model User {
   toolTransferRequestsFrom   ToolTransferRequest[]    @relation("ToolTransferRequestFromUser")
   materialTransfersRequested MaterialTransfer[]       @relation("MaterialTransferRequestedBy")
   materialTransfersResolved  MaterialTransfer[]       @relation("MaterialTransferResolvedBy")
+  userMaterialTransfersSent     UserMaterialTransfer[] @relation("UserMaterialTransferFrom")
+  userMaterialTransfersReceived UserMaterialTransfer[] @relation("UserMaterialTransferTo")
+  userMaterialTransfersResolved UserMaterialTransfer[] @relation("UserMaterialTransferResolvedBy")
   advanceRequests            AdvanceRequest[]         @relation("AdvanceRequestFor")
   resolvedAdvanceRequests    AdvanceRequest[]         @relation("AdvanceRequestResolvedBy")
   toolTransferRequestsTo     ToolTransferRequest[]    @relation("ToolTransferRequestToUser")
@@ -1005,6 +1008,7 @@ model InventoryItem {
   deliveries        MaterialDelivery[]
   usages            MaterialUsage[]
   materialTransfers MaterialTransfer[]
+  userMaterialTransfers UserMaterialTransfer[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1270,6 +1274,40 @@ model MaterialTransfer {
   @@index([toVehicleId])
   @@index([status])
   @@map("material_transfers")
+}
+
+// Pase de material entre tecnicos (de lo que tiene a su nombre a otro
+// tecnico). Igual que MaterialTransfer: nada se mueve hasta que quien recibe
+// lo acepta; el descuento se hace al aceptar.
+model UserMaterialTransfer {
+  id String @id @default(cuid())
+
+  itemId String
+  item   InventoryItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  quantity Int
+
+  fromUserId String
+  fromUser   User   @relation("UserMaterialTransferFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
+
+  toUserId String
+  toUser   User   @relation("UserMaterialTransferTo", fields: [toUserId], references: [id], onDelete: Cascade)
+
+  note String?
+
+  status MaterialTransferStatus @default(PENDIENTE)
+
+  requestedAt DateTime @default(now())
+
+  resolvedById   String?
+  resolvedBy     User?     @relation("UserMaterialTransferResolvedBy", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolvedAt     DateTime?
+  resolutionNote String?
+
+  @@index([fromUserId])
+  @@index([toUserId])
+  @@index([status])
+  @@map("user_material_transfers")
 }
 
 // Flota de la empresa (Fase 3, Modulo 3.3) — mismo patron de acceso que

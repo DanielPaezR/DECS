@@ -62,6 +62,19 @@ export const adjustTechnicianMaterialSchema = z.object({
   returnToDeposit: z.boolean().optional(),
 });
 
+// Pase de material entre tecnicos (de lo que tiene a su nombre).
+export const createUserMaterialTransferSchema = z.object({
+  toUserId: z.string().min(1),
+  itemId: z.string().min(1),
+  quantity,
+  note: z.string().trim().max(300).optional(),
+});
+
+export const resolveUserMaterialTransferSchema = z.object({
+  approved: z.boolean(),
+  note: z.string().trim().max(300).optional(),
+});
+
 export const exportQuerySchema = z.object({
   scope: z.enum(["general", "folder", "project", "technician", "deliveries"]),
   id: z.string().min(1).optional(),
@@ -71,6 +84,8 @@ export const exportQuerySchema = z.object({
 });
 
 export type CreateDeliveryInput = z.infer<typeof createDeliverySchema>;
+export type CreateUserMaterialTransferInput = z.infer<typeof createUserMaterialTransferSchema>;
+export type ResolveUserMaterialTransferInput = z.infer<typeof resolveUserMaterialTransferSchema>;
 export type ListDeliveriesQuery = z.infer<typeof listDeliveriesQuerySchema>;
 export type CreateUsageInput = z.infer<typeof createUsageSchema>;
 export type ListUsagesQuery = z.infer<typeof listUsagesQuerySchema>;

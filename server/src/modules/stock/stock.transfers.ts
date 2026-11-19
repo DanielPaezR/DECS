@@ -1,0 +1,166 @@
+import { InventoryItemType, MaterialTransferStatus, Role } from "@prisma/client";
+import { prisma } from "../../config/prisma";
+import { ApiError } from "../../utils/ApiError";
+import { ErrorCode } from "../../utils/errorCodes";
+import { sendPushToUser } from "../../utils/push";
+import { itemSummarySelect } from "./stock.service";
+import type { CreateUserMaterialTransferInput, ResolveUserMaterialTransferInput } from "./stock.validators";
+
+type AuthUser = { id: string; role: Role };
+
+// Quienes tienen material a su nombre (mismo criterio que las entregas).
+const MATERIAL_HOLDER_ROLES: Role[] = [Role.TRABAJADOR_CAMPO, Role.SUPERVISOR];
+
+const transferInclude = {
+  item: { select: { ...itemSummarySelect, price: false } },
+  fromUser: { select: { id: true, name: true } },
+  toUser: { select: { id: true, name: true } },
+  resolvedBy: { select: { id: true, name: true } },
+} as const;
+
+// ---------------------------------------------------------------------------
+// Pase de material entre tecnicos (de lo que tiene a su nombre). Igual que el
+// envio entre Bans: nada se mueve hasta que quien recibe lo acepta, y el
+// descuento se hace al aceptar (con UPDATE condicional, sin negativos).
+// ---------------------------------------------------------------------------
+
+export async function requestUserMaterialTransfer(user: AuthUser, input: CreateUserMaterialTransferInput) {
+  if (input.toUserId === user.id) {
+    throw ApiError.badRequest(ErrorCode.STOCK_RECIPIENT_INVALID, "No puedes pasarte material a ti mismo");
+  }
+  const recipient = await prisma.user.findUnique({ where: { id: input.toUserId } });
+  if (!recipient || !recipient.isActive || !MATERIAL_HOLDER_ROLES.includes(recipient.role)) {
+    throw ApiError.badRequest(ErrorCode.STOCK_RECIPIENT_INVALID, "El material solo se puede pasar a un técnico activo");
+  }
+  const item = await prisma.inventoryItem.findUnique({ where: { id: input.itemId } });
+  if (!item) {
+    throw ApiError.notFound(ErrorCode.INVENTORY_ITEM_NOT_FOUND, "Ítem de inventario no encontrado");
+  }
+  if (item.type !== InventoryItemType.MATERIAL) {
+    throw ApiError.badRequest(ErrorCode.ITEM_NOT_A_MATERIAL, "Solo se pasan materiales; las herramientas se transfieren aparte");
+  }
+
+  const stock = await prisma.userMaterialStock.findUnique({
+    where: { userId_itemId: { userId: user.id, itemId: input.itemId } },
+  });
+  if (!stock || stock.quantity < input.quantity) {
+    throw ApiError.badRequest(
+      ErrorCode.USER_MATERIAL_INSUFFICIENT_STOCK,
+      `No tienes suficiente de este material: tienes ${stock?.quantity ?? 0}, quieres pasar ${input.quantity}`,
+    );
+  }
+
+  const created = await prisma.userMaterialTransfer.create({
+    data: {
+      itemId: input.itemId,
+      quantity: input.quantity,
+      fromUserId: user.id,
+      toUserId: recipient.id,
+      note: input.note,
+    },
+    include: transferInclude,
+  });
+
+  sendPushToUser(recipient.id, {
+    title: "Te quieren pasar material",
+    body: `${created.fromUser.name}: ${created.quantity} ${created.item.name}`,
+    url: "/my-tools",
+  }).catch((error) => {
+    console.error(`No se pudo notificar el pase de material ${created.id}:`, error);
+  });
+
+  return created;
+}
+
+/** Pases donde soy quien pasa o quien recibe, con historial. */
+export async function listMyUserMaterialTransfers(userId: string) {
+  return prisma.userMaterialTransfer.findMany({
+    where: { OR: [{ fromUserId: userId }, { toUserId: userId }] },
+    include: transferInclude,
+    orderBy: { requestedAt: "desc" },
+    take: 50,
+  });
+}
+
+export async function resolveUserMaterialTransfer(
+  user: AuthUser,
+  transferId: string,
+  input: ResolveUserMaterialTransferInput,
+) {
+  const existing = await prisma.userMaterialTransfer.findUnique({ where: { id: transferId } });
+  if (!existing) {
+    throw ApiError.notFound(ErrorCode.MATERIAL_TRANSFER_NOT_FOUND, "Pase de material no encontrado");
+  }
+  if (existing.status !== MaterialTransferStatus.PENDIENTE) {
+    throw ApiError.forbidden(ErrorCode.MATERIAL_TRANSFER_ALREADY_RESOLVED, "Este pase ya fue resuelto");
+  }
+  // "Quien recibe decide". Quien lo envio puede cancelarlo (rechazarlo) mientras siga pendiente.
+  const isRecipient = existing.toUserId === user.id;
+  const isSenderCancelling = existing.fromUserId === user.id && !input.approved;
+  if (!isRecipient && !isSenderCancelling) {
+    throw ApiError.forbidden(
+      ErrorCode.MATERIAL_TRANSFER_NOT_YOURS_TO_RESOLVE,
+      "Solo quien recibe el material puede aceptar o rechazar este pase",
+    );
+  }
+
+  const resolution = { resolvedById: user.id, resolvedAt: new Date(), resolutionNote: input.note };
+
+  if (!input.approved) {
+    const rejected = await prisma.userMaterialTransfer.update({
+      where: { id: transferId },
+      data: { status: MaterialTransferStatus.RECHAZADA, ...resolution },
+      include: transferInclude,
+    });
+    if (isRecipient) {
+      sendPushToUser(existing.fromUserId, {
+        title: "Pase de material rechazado",
+        body: `${rejected.toUser.name} rechazó ${rejected.quantity} ${rejected.item.name}`,
+        url: "/my-tools",
+      }).catch(() => undefined);
+    }
+    return rejected;
+  }
+
+  const approved = await prisma.$transaction(async (tx) => {
+    const decremented = await tx.userMaterialStock.updateMany({
+      where: { userId: existing.fromUserId, itemId: existing.itemId, quantity: { gte: existing.quantity } },
+      data: { quantity: { decrement: existing.quantity } },
+    });
+    if (decremented.count === 0) {
+      throw ApiError.badRequest(
+        ErrorCode.USER_MATERIAL_INSUFFICIENT_STOCK,
+        "Quien te lo pasa ya no tiene suficiente de este material para completar el pase",
+      );
+    }
+    await tx.userMaterialStock.upsert({
+      where: { userId_itemId: { userId: existing.toUserId, itemId: existing.itemId } },
+      update: { quantity: { increment: existing.quantity } },
+      create: { userId: existing.toUserId, itemId: existing.itemId, quantity: existing.quantity },
+    });
+    return tx.userMaterialTransfer.update({
+      where: { id: transferId },
+      data: { status: MaterialTransferStatus.APROBADA, ...resolution },
+      include: transferInclude,
+    });
+  });
+
+  sendPushToUser(existing.fromUserId, {
+    title: "Pase de material aceptado",
+    body: `${approved.toUser.name} aceptó ${approved.quantity} ${approved.item.name}`,
+    url: "/my-tools",
+  }).catch(() => undefined);
+
+  return approved;
+}
+
+/** Compañeros a quienes se les puede pasar material o herramientas (activos,
+ * con material a su nombre, menos uno mismo). Abierto a los tecnicos: la
+ * lista general de usuarios no lo esta. */
+export async function listTransferRecipients(userId: string) {
+  return prisma.user.findMany({
+    where: { isActive: true, role: { in: MATERIAL_HOLDER_ROLES }, id: { not: userId } },
+    select: { id: true, name: true, role: true },
+    orderBy: { name: "asc" },
+  });
+}

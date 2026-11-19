@@ -8,6 +8,17 @@ export interface StockItem {
   price?: string | null;
 }
 
+export interface UserMaterialTransfer {
+  id: string;
+  quantity: number;
+  status: "PENDIENTE" | "APROBADA" | "RECHAZADA";
+  note: string | null;
+  requestedAt: string;
+  item: { id: string; name: string; unit: string; photoUrl: string | null };
+  fromUser: { id: string; name: string };
+  toUser: { id: string; name: string };
+}
+
 export interface StockRow {
   id: string;
   itemId: string;
