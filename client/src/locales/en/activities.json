@@ -57,6 +57,8 @@
     "uploadButton": "Upload evidence",
     "uploadFormTitle": "Upload photo evidence",
     "imageLabel": "Image",
+    "takePhoto": "Take photo",
+    "chooseFile": "Choose from gallery",
     "descriptionLabel": "Description",
     "descriptionRequired": "Description is required",
     "uploadSubmit": "Upload",

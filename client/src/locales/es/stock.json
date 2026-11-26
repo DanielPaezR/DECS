@@ -121,6 +121,8 @@
   "usageSourceVehicle": "Ban {{plate}}",
   "usageItem": "Material",
   "usageItemPlaceholder": "Selecciona un material",
+  "usageItemSearch": "Buscar material",
+  "usageItemNoMatch": "No hay materiales que coincidan.",
   "usageNote": "Nota (opcional)",
   "usageSubmit": "Registrar",
   "usageSaving": "Registrando...",

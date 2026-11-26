@@ -9,6 +9,10 @@ interface CameraCaptureModalProps {
   onUseFile: () => void;
   /** Titulo del modal (por defecto, "Foto de entrada"). */
   title?: string;
+  /** "user" (frontal, por defecto, para el ponche) o "environment" (trasera). */
+  facingMode?: "user" | "environment";
+  /** Prefijo del nombre del archivo (por defecto, "entrada"). */
+  filePrefix?: string;
 }
 
 type CameraState = "starting" | "ready" | "denied" | "unavailable";
@@ -17,7 +21,7 @@ type CameraState = "starting" | "ready" | "denied" | "unavailable";
  * para computadores donde un <input type="file"> solo abriria el explorador
  * de archivos. En celulares se sigue usando capture="environment" (ver
  * useShiftPunch), que abre la app de camara nativa. */
-export function CameraCaptureModal({ onCapture, onCancel, onUseFile, title }: CameraCaptureModalProps) {
+export function CameraCaptureModal({ onCapture, onCancel, onUseFile, title, facingMode = "user", filePrefix = "entrada" }: CameraCaptureModalProps) {
   const { t } = useTranslation(["hours"]);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -32,7 +36,7 @@ export function CameraCaptureModal({ onCapture, onCancel, onUseFile, title }: Ca
     setState("starting");
     stopStream();
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode }, audio: false });
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -42,7 +46,7 @@ export function CameraCaptureModal({ onCapture, onCancel, onUseFile, title }: Ca
       const name = error instanceof DOMException ? error.name : "";
       setState(name === "NotAllowedError" || name === "SecurityError" ? "denied" : "unavailable");
     }
-  }, [stopStream]);
+  }, [stopStream, facingMode]);
 
   useEffect(() => {
     void startCamera();
@@ -64,7 +68,7 @@ export function CameraCaptureModal({ onCapture, onCancel, onUseFile, title }: Ca
           return;
         }
         stopStream();
-        onCapture(new File([blob], `entrada-${Date.now()}.jpg`, { type: "image/jpeg" }));
+        onCapture(new File([blob], `${filePrefix}-${Date.now()}.jpg`, { type: "image/jpeg" }));
       },
       "image/jpeg",
       0.9,

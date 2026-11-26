@@ -1,5 +1,5 @@
 import axios from "axios";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import {
   AlertTriangle,
@@ -34,6 +34,7 @@ import type { Activity, ActivityStatus } from "../types/activity";
 import type { Evidence } from "../types/evidence";
 import type { ProjectWorkType } from "../types/project";
 import { resolveMapsUrl } from "../utils/mapsUrl";
+import { CameraCaptureModal } from "./CameraCaptureModal";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { MediaFilePreview } from "./MediaFilePreview";
 import { MediaLightbox } from "./MediaLightbox";
@@ -108,6 +109,9 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
   const [isUploadFormOpen, setIsUploadFormOpen] = useState(false);
   const [isUsageOpen, setIsUsageOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
   const [uploadDescription, setUploadDescription] = useState("");
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -172,7 +176,24 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
   }
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    setSelectedFile(event.target.files?.[0] ?? null);
+    const file = event.target.files?.[0];
+    if (file) {
+      setSelectedFile(file);
+    }
+    // Permite volver a elegir el mismo archivo / tomar otra foto.
+    event.target.value = "";
+  }
+
+  // En celular capture="environment" abre la camara nativa; en computador ese
+  // atributo se ignora, asi que se usa la webcam dentro de la app.
+  function handleTakePhoto() {
+    const isTouchDevice = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+    const hasWebcamApi = Boolean(navigator.mediaDevices?.getUserMedia);
+    if (hasWebcamApi && !isTouchDevice) {
+      setIsCameraOpen(true);
+    } else {
+      cameraInputRef.current?.click();
+    }
   }
 
   async function loadEvidences() {
@@ -458,10 +479,21 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
       {isUploadFormOpen && (
         <form className="inline-form" onSubmit={(event) => void handleUpload(event)}>
           <h2>{t("mine.uploadFormTitle", { ns: "activities" })}</h2>
-          <label>
-            {t("mine.imageLabel", { ns: "activities" })}
-            <input type="file" accept="image/*,video/*" onChange={handleFileChange} required />
-          </label>
+          <div className="evidence-source">
+            <span className="evidence-source__label">{t("mine.imageLabel", { ns: "activities" })}</span>
+            <div className="evidence-source__buttons">
+              <button type="button" onClick={handleTakePhoto}>
+                <Camera size={18} aria-hidden="true" />
+                {t("mine.takePhoto", { ns: "activities" })}
+              </button>
+              <button type="button" onClick={() => galleryInputRef.current?.click()}>
+                <Images size={18} aria-hidden="true" />
+                {t("mine.chooseFile", { ns: "activities" })}
+              </button>
+            </div>
+            <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" hidden onChange={handleFileChange} />
+            <input ref={galleryInputRef} type="file" accept="image/*,video/*" hidden onChange={handleFileChange} />
+          </div>
           {selectedFile && <MediaFilePreview file={selectedFile} />}
           <label>
             {t("mine.descriptionLabel", { ns: "activities" })}
@@ -489,6 +521,23 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
             </button>
           </div>
         </form>
+      )}
+
+      {isCameraOpen && (
+        <CameraCaptureModal
+          title={t("mine.uploadFormTitle", { ns: "activities" })}
+          facingMode="environment"
+          filePrefix="evidencia"
+          onCapture={(file) => {
+            setSelectedFile(file);
+            setIsCameraOpen(false);
+          }}
+          onCancel={() => setIsCameraOpen(false)}
+          onUseFile={() => {
+            setIsCameraOpen(false);
+            galleryInputRef.current?.click();
+          }}
+        />
       )}
 
       {isEvidencesOpen && (

@@ -121,6 +121,8 @@
   "usageSourceVehicle": "Ban {{plate}}",
   "usageItem": "Material",
   "usageItemPlaceholder": "Skohe un material",
+  "usageItemSearch": "Buska material",
+  "usageItemNoMatch": "No tin material ku ta kuadra.",
   "usageNote": "Nota (opshonal)",
   "usageSubmit": "Registrá",
   "usageSaving": "Ta registrá...",

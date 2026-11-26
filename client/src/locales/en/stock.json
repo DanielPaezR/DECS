@@ -121,6 +121,8 @@
   "usageSourceVehicle": "Van {{plate}}",
   "usageItem": "Material",
   "usageItemPlaceholder": "Select a material",
+  "usageItemSearch": "Search material",
+  "usageItemNoMatch": "No matching materials.",
   "usageNote": "Note (optional)",
   "usageSubmit": "Record",
   "usageSaving": "Recording...",

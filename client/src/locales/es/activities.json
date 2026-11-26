@@ -57,6 +57,8 @@
     "uploadButton": "Subir evidencia",
     "uploadFormTitle": "Subir evidencia fotográfica",
     "imageLabel": "Imagen",
+    "takePhoto": "Tomar foto",
+    "chooseFile": "Elegir de la galería",
     "descriptionLabel": "Descripción",
     "descriptionRequired": "La descripción es obligatoria",
     "uploadSubmit": "Subir",

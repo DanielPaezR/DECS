@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { Package, Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
@@ -23,6 +24,7 @@ export function MaterialUsagePanel({ projectId, activityId }: MaterialUsagePanel
   const [usages, setUsages] = useState<MaterialUsage[]>([]);
   const [source, setSource] = useState<string>("PERSONAL");
   const [itemId, setItemId] = useState("");
+  const [search, setSearch] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [note, setNote] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -55,6 +57,11 @@ export function MaterialUsagePanel({ projectId, activityId }: MaterialUsagePanel
     ? (stock?.vehicles.find((vehicle) => vehicle.id === vehicleId)?.stock ?? [])
     : (stock?.personal ?? []);
   const chosen = options.find((row) => row.itemId === itemId);
+  const normalize = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const searchTerm = normalize(search.trim());
+  const filteredOptions = options
+    .filter((row) => row.quantity > 0 && (!searchTerm || normalize(row.item.name).includes(searchTerm)))
+    .sort((a, b) => a.item.name.localeCompare(b.item.name));
   const hasAnyStock = Boolean(stock && (stock.personal.length > 0 || stock.vehicles.some((vehicle) => vehicle.stock.length > 0)));
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -84,6 +91,7 @@ export function MaterialUsagePanel({ projectId, activityId }: MaterialUsagePanel
         },
       });
       setItemId("");
+      setSearch("");
       setQuantity("1");
       setNote("");
       if (result.queued) {
@@ -136,17 +144,51 @@ export function MaterialUsagePanel({ projectId, activityId }: MaterialUsagePanel
               ))}
             </select>
           </label>
-          <label>
-            {t("usageItem", { ns: "stock" })}
-            <select value={itemId} onChange={(event) => setItemId(event.target.value)} required>
-              <option value="">{t("usageItemPlaceholder", { ns: "stock" })}</option>
-              {options.map((row) => (
-                <option key={row.id} value={row.itemId}>
-                  {row.item.name} ({row.quantity} {row.item.unit})
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="usage-picker">
+            <span className="usage-picker__label">{t("usageItem", { ns: "stock" })}</span>
+            <div className="usage-picker__search">
+              <Search size={16} aria-hidden="true" />
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder={t("usageItemSearch", { ns: "stock" })}
+                aria-label={t("usageItemSearch", { ns: "stock" })}
+              />
+            </div>
+            {filteredOptions.length === 0 ? (
+              <p className="form-hint">{t("usageItemNoMatch", { ns: "stock" })}</p>
+            ) : (
+              <ul className="usage-picker__list" role="listbox" aria-label={t("usageItem", { ns: "stock" })}>
+                {filteredOptions.map((row) => {
+                  const isSelected = row.itemId === itemId;
+                  return (
+                    <li key={row.id}>
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        className={isSelected ? "usage-picker__option usage-picker__option--selected" : "usage-picker__option"}
+                        onClick={() => setItemId(isSelected ? "" : row.itemId)}
+                      >
+                        {row.item.photoUrl ? (
+                          <img src={row.item.photoUrl} alt="" className="usage-picker__thumb" loading="lazy" />
+                        ) : (
+                          <span className="usage-picker__thumb usage-picker__thumb--empty">
+                            <Package size={18} aria-hidden="true" />
+                          </span>
+                        )}
+                        <span className="usage-picker__name">{row.item.name}</span>
+                        <span className="usage-picker__qty">
+                          {row.quantity} {row.item.unit}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
           <label>
             {t("quantityLabel", { ns: "stock" })}
             <input

@@ -4266,3 +4266,123 @@ select optgroup {
   color: var(--text);
   white-space: nowrap;
 }
+
+/* Evidencia de actividad: tomar foto con la camara o elegir de la galeria */
+.evidence-source {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.evidence-source__label {
+  font-size: 14px;
+  color: var(--text-h);
+}
+
+.evidence-source__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.evidence-source__buttons button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 160px;
+  justify-content: center;
+}
+
+/* Material usado: buscador + lista con miniatura */
+.usage-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.usage-picker__label {
+  font-size: 14px;
+  color: var(--text-h);
+}
+
+.usage-picker__search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--text);
+}
+
+.usage-picker__search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 8px 0;
+  outline: none;
+}
+
+.usage-picker__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 300px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.usage-picker__list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.usage-picker__option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  font-weight: 400;
+  color: var(--text-h);
+}
+
+.usage-picker__option--selected {
+  background: var(--accent-bg, rgba(132, 204, 22, 0.15));
+  box-shadow: inset 3px 0 0 var(--accent, #84cc16);
+  font-weight: 600;
+}
+
+.usage-picker__thumb {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  object-fit: cover;
+  background: var(--bg-subtle);
+}
+
+.usage-picker__thumb--empty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+}
+
+.usage-picker__name {
+  flex: 1;
+  min-width: 0;
+}
+
+.usage-picker__qty {
+  flex-shrink: 0;
+  color: var(--text);
+  font-size: 13px;
+  white-space: nowrap;
+}
