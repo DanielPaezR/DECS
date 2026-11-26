@@ -130,7 +130,7 @@ export function DeliverToolPanel({ presetUserId, onDone, onCancel }: DeliverTool
         </select>
       </label>
 
-      <ul className="material-rows">
+      <ul className="material-rows material-rows--tools">
         {lines.map((line) => (
           <li key={line.key} className="material-row">
             <span className="material-row__name">{line.name}</span>

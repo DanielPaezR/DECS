@@ -4386,3 +4386,243 @@ select optgroup {
   font-size: 13px;
   white-space: nowrap;
 }
+
+/* Celular: el nombre del material va en su propia linea a todo lo ancho y la
+   cantidad / unidad / boton debajo (antes quedaba una columna angostisima,
+   una silaba por linea). */
+@media (max-width: 560px) {
+  .material-row {
+    grid-template-columns: 76px minmax(0, 1fr) 44px;
+    grid-template-areas:
+      "name name name"
+      "qty unit action";
+    row-gap: 6px;
+  }
+
+  .material-row > :first-child {
+    grid-area: name;
+  }
+
+  .material-row__qty {
+    grid-area: qty;
+  }
+
+  .material-row__unit {
+    grid-area: unit;
+  }
+
+  .material-row__add,
+  .material-row__remove {
+    grid-area: action;
+  }
+}
+
+/* Herramientas: solo nombre + boton (sin cantidad ni unidad). */
+.material-rows--tools .material-row,
+.material-rows--tools .material-row:is(*) {
+  grid-template-columns: minmax(0, 1fr) 44px;
+  grid-template-areas: none;
+}
+
+.material-rows--tools .material-row > * {
+  grid-area: auto;
+}
+
+/* ==== Ajustes para celular con nombres largos ==== */
+
+/* Textos largos (correos, nombres, direcciones) parten la linea en vez de
+   salirse de la tarjeta. */
+.card-title,
+.card-description,
+.info-grid dd,
+.page-title-bar h1,
+.worker-profile-identity h1,
+td,
+th {
+  overflow-wrap: break-word;
+}
+
+/* Que el ultimo contenido no quede tapado por la burbuja del chat. */
+.app-content {
+  padding-bottom: 88px;
+}
+
+.app-content:has(.bottom-tabbar) {
+  padding-bottom: 148px;
+}
+
+@media (max-width: 640px) {
+  /* Titulo de pantalla: el boton "atras" arriba y el titulo debajo a todo lo
+     ancho (antes el titulo quedaba apretado al lado, con las lineas
+     encimadas). Letra mas chica y como maximo 3 lineas, porque la barra se
+     queda fija arriba al hacer scroll. */
+  .page-title-bar {
+    padding-top: 14px;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+  }
+
+  .page-title-bar__main {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .page-title-bar h1 {
+    font-size: 22px;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Botones del encabezado (Editar, Exportar PDF, Desactivar...): pasan a la
+     linea siguiente en vez de quedar cortados a la derecha. */
+  .page-title-bar__actions {
+    width: 100%;
+  }
+
+  .page-title-bar__actions .card-actions {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+
+  /* Perfil del trabajador: foto redonda y chica al lado del nombre. */
+  .worker-profile-identity {
+    gap: 12px;
+    align-items: flex-start;
+    width: 100%;
+  }
+
+  .worker-profile-identity > div:last-child {
+    min-width: 0;
+  }
+
+  .worker-profile-identity .profile-photo-preview,
+  .worker-profile-identity .profile-photo-placeholder {
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+    font-size: 22px;
+  }
+
+  .profile-photo-preview,
+  .profile-photo-placeholder {
+    flex-shrink: 0;
+  }
+
+  /* Campos de archivo nativos ("Choose File ... No file chosen") no se salen. */
+  input[type="file"] {
+    max-width: 100%;
+  }
+
+  /* Selects y campos nunca mas anchos que la pantalla. */
+  select,
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea {
+    max-width: 100%;
+  }
+}
+
+/* Correos/datos largos en tarjetas de listado (ej. Clientes). */
+.card-meta {
+  overflow-wrap: break-word;
+}
+
+/* Tablas de horas: el nombre del trabajador baja de linea en vez de cortarse. */
+.report-table .hours-team-worker,
+.timesheet-table td:first-child,
+.timesheet-table th:first-child {
+  white-space: normal;
+  text-align: left;
+  min-width: 150px;
+}
+
+@media (max-width: 640px) {
+  /* Inventario: dos columnas de tarjetas (antes una sola, gigante). */
+  .inventory-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .inventory-tile__placeholder {
+    font-size: 1.6rem;
+  }
+
+  /* Filtros con texto + select (Hojas de horas, Evidencias...): el select usa
+     el ancho que queda en vez de salirse. */
+  .status-filter {
+    white-space: normal;
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  .status-filter select {
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 160px;
+  }
+
+  /* Secciones dentro de una pagina (ej. "Inventario a su nombre"): los botones
+     pasan a la linea siguiente en vez de cortarse. */
+  .page-header .card-actions {
+    flex-wrap: wrap;
+  }
+
+  /* Mi perfil: foto arriba, selector de archivo debajo a todo lo ancho. */
+  .profile-photo-row {
+    flex-wrap: wrap;
+  }
+
+  .profile-photo-row > :not(.profile-photo-preview):not(.profile-photo-placeholder) {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+}
+
+/* Material usado: nombre arriba y cantidad debajo, para que el nombre use todo
+   el ancho de la fila. */
+.usage-picker__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+  overflow-wrap: break-word;
+}
+
+.usage-picker__text .usage-picker__qty {
+  font-size: 12px;
+}
+
+/* Menu de tres puntos dentro de una fila de botones (ej. encabezado del
+   proyecto): mismo alto que los demas botones y el icono visible. */
+.card-actions .kebab__button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 6px;
+}
+
+.evidence-source__buttons button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  /* Encabezados con botones (perfil, carpeta del tecnico, proyecto...): en
+     celular no se quedan fijos arriba, porque ocupaban media pantalla. */
+  .page-title-bar:has(.page-title-bar__actions) {
+    position: static;
+  }
+}

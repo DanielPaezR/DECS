@@ -178,9 +178,11 @@ export function MaterialUsagePanel({ projectId, activityId }: MaterialUsagePanel
                             <Package size={18} aria-hidden="true" />
                           </span>
                         )}
-                        <span className="usage-picker__name">{row.item.name}</span>
-                        <span className="usage-picker__qty">
-                          {row.quantity} {row.item.unit}
+                        <span className="usage-picker__text">
+                          <span className="usage-picker__name">{row.item.name}</span>
+                          <span className="usage-picker__qty">
+                            {row.quantity} {row.item.unit}
+                          </span>
                         </span>
                       </button>
                     </li>
