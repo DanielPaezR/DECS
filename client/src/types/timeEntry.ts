@@ -72,6 +72,20 @@ export interface TodayTimeStatus {
   /** ISO de la ENTRADA de la sesion abierta, null si no hay ninguna -- para
    * armar un cronometro en vivo del lado del cliente. */
   openEntradaAt: string | null;
+  /** ISO del inicio del descanso en curso, null si no esta en descanso. */
+  openLunchAt: string | null;
+  /** Minutos de descanso ya cerrados hoy (sin el que esta en curso). */
+  closedBreakMinutes: number;
+  /** Descanso ya cerrado dentro de la jornada abierta (se descuenta del cronometro). */
+  openSessionBreakMinutes: number;
+  /** Minutos de descanso permitidos por dia y hora de salida a almorzar (Configuracion). */
+  breakMinutesAllowed: number;
+  lunchStartTime: string;
+  /** Ventanas de la empresa (para quien no tiene horario propio). */
+  morningWindowStart: string;
+  morningWindowEnd: string;
+  afternoonWindowStart: string;
+  afternoonWindowEnd: string;
   /** Horario configurado (HH:mm), null si el trabajador no tiene uno cargado. */
   scheduledStartTime: string | null;
   scheduledEndTime: string | null;

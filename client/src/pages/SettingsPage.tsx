@@ -23,6 +23,8 @@ export function SettingsPage() {
   const [morningWindowEnd, setMorningWindowEnd] = useState("07:30");
   const [afternoonWindowStart, setAfternoonWindowStart] = useState("16:30");
   const [afternoonWindowEnd, setAfternoonWindowEnd] = useState("18:00");
+  const [lunchStartTime, setLunchStartTime] = useState("12:00");
+  const [breakMinutes, setBreakMinutes] = useState("60");
 
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -44,6 +46,8 @@ export function SettingsPage() {
       setMorningWindowEnd(data.morningWindowEnd);
       setAfternoonWindowStart(data.afternoonWindowStart);
       setAfternoonWindowEnd(data.afternoonWindowEnd);
+      setLunchStartTime(data.lunchStartTime);
+      setBreakMinutes(String(data.breakMinutes));
     } catch (error) {
       setErrorMessage(translateApiError(t, error));
     } finally {
@@ -99,6 +103,8 @@ export function SettingsPage() {
         morningWindowEnd,
         afternoonWindowStart,
         afternoonWindowEnd,
+        lunchStartTime,
+        breakMinutes: Number(breakMinutes),
       });
       const data = response.data.settings;
       setOfficeLatitude(data.officeLatitude !== null ? String(data.officeLatitude) : "");
@@ -210,6 +216,27 @@ export function SettingsPage() {
                 type="time"
                 value={afternoonWindowEnd}
                 onChange={(event) => setAfternoonWindowEnd(event.target.value)}
+                required
+              />
+            </label>
+          </fieldset>
+
+          <fieldset>
+            <legend>{t("form.breakSection", { ns: "settings" })}</legend>
+            <p className="form-hint">{t("form.breakHint", { ns: "settings" })}</p>
+            <label>
+              {t("form.lunchStartTime", { ns: "settings" })}
+              <input type="time" value={lunchStartTime} onChange={(event) => setLunchStartTime(event.target.value)} required />
+            </label>
+            <label>
+              {t("form.breakMinutes", { ns: "settings" })}
+              <input
+                type="number"
+                min="1"
+                max="480"
+                step="1"
+                value={breakMinutes}
+                onChange={(event) => setBreakMinutes(event.target.value)}
                 required
               />
             </label>

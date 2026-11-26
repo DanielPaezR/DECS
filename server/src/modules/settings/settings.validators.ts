@@ -18,6 +18,9 @@ export const updateSettingsSchema = z
     // faltaba en este schema, asi que no habia forma de cambiarlo via API aunque
     // el campo existiera en la tabla desde el fix del calculo de horas extra.
     standardDailyMinutes: z.number().int().positive().optional(),
+    // Cronometro de descanso (ver CompanySettings.lunchStartTime/breakMinutes).
+    lunchStartTime: timeWindowSchema.optional(),
+    breakMinutes: z.number().int().min(1).max(480).optional(),
     // Tasas (%) de Pension/AOV/AZV sobre el sueldo bruto -- ver CompanySettings
     // en schema.prisma y payroll.service.ts::computePayroll.
     pensionRatePct: z.number().min(0).max(100).optional(),

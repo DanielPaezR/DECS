@@ -156,5 +156,20 @@
       "RECHAZADA": "Rechazada"
     },
     "resolutionNote": "Respuesta: {{note}}"
+  },
+  "break": {
+    "elapsed": "Llevas de descanso",
+    "returnAt": "Debes volver a las {{time}}",
+    "remaining": "Te quedan {{time}}",
+    "overdue": "Te pasaste {{time}} — marca ya el regreso",
+    "allowed_one": "Descanso permitido: {{count}} minuto al día",
+    "allowed_other": "Descanso permitido: {{count}} minutos al día"
+  },
+  "nextMove": {
+    "ENTRADA": "Tu entrada",
+    "ALMUERZO_INICIO": "Salida a almorzar",
+    "SALIDA": "Tu salida",
+    "in": "en {{time}}",
+    "ago": "hace {{time}}"
   }
 }

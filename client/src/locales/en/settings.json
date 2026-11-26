@@ -17,6 +17,10 @@
     "afternoonWindowEnd": "Clock-out until",
     "save": "Save",
     "saving": "Saving...",
-    "saved": "Settings saved"
+    "saved": "Settings saved",
+    "breakSection": "Lunch and break",
+    "breakHint": "Shown to workers when punching: when to go to lunch and how long the break may last (timer).",
+    "lunchStartTime": "Lunch time",
+    "breakMinutes": "Allowed break minutes per day"
   }
 }

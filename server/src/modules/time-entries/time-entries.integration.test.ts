@@ -261,6 +261,43 @@ describe("time-entries — GET /today/mine expone el horario y el inicio de la j
   });
 });
 
+describe("time-entries — GET /today/mine expone el descanso (cronometro de descanso y proximo movimiento)", () => {
+  it("en descanso trae openLunchAt y los minutos permitidos; al volver, el descanso pasa a closedBreakMinutes", async () => {
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    await punch(worker.accessToken, "ENTRADA");
+
+    const working = await request(app).get("/api/time-entries/today/mine").set(...authHeader(worker.accessToken));
+    expect(working.body.openLunchAt).toBeNull();
+    expect(working.body.breakMinutesAllowed).toBe(60);
+    expect(working.body.lunchStartTime).toBe("12:00");
+
+    const lunchRes = await punch(worker.accessToken, "ALMUERZO_INICIO");
+    const onBreak = await request(app).get("/api/time-entries/today/mine").set(...authHeader(worker.accessToken));
+    expect(onBreak.body.openLunchAt).toBe(lunchRes.body.timeEntry.timestamp);
+    expect(onBreak.body.closedBreakMinutes).toBe(0);
+
+    await punch(worker.accessToken, "ALMUERZO_FIN");
+    const back = await request(app).get("/api/time-entries/today/mine").set(...authHeader(worker.accessToken));
+    expect(back.body.openLunchAt).toBeNull();
+    expect(back.body.closedBreakMinutes).toBeGreaterThanOrEqual(0);
+  });
+
+  it("la hora de almuerzo y los minutos de descanso se cambian desde Configuracion", async () => {
+    const admin = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+
+    const update = await request(app)
+      .patch("/api/settings")
+      .set(...authHeader(admin.accessToken))
+      .send({ lunchStartTime: "12:30", breakMinutes: 45 });
+    expect(update.status).toBe(200);
+
+    const res = await request(app).get("/api/time-entries/today/mine").set(...authHeader(worker.accessToken));
+    expect(res.body.lunchStartTime).toBe("12:30");
+    expect(res.body.breakMinutesAllowed).toBe(45);
+  });
+});
+
 describe("time-entries — GET /summary/mine?period= (atajo semana/mes para la pantalla de Horas)", () => {
   it("period=week trae el acumulado de la semana en curso, no solo el dia de hoy", async () => {
     const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });

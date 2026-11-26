@@ -1,9 +1,18 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Camera } from "lucide-react";
+import { Camera, Clock } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import type { ShiftPunch } from "../hooks/useShiftPunch";
 import { CameraCaptureModal } from "./CameraCaptureModal";
+
+function formatMinutes(total: number): string {
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  if (hours === 0) {
+    return `${minutes} min`;
+  }
+  return minutes === 0 ? `${hours} h` : `${hours} h ${minutes} min`;
+}
 
 interface ShiftPunchCardProps {
   punch: ShiftPunch;
@@ -25,6 +34,8 @@ export function ShiftPunchCard({ punch }: ShiftPunchCardProps) {
     shiftState,
     elapsedLabel,
     withinSchedule,
+    breakInfo,
+    nextMove,
     entradaPhotoInputRef,
     handleEntradaButtonClick,
     handleSalidaButtonClick,
@@ -73,6 +84,41 @@ export function ShiftPunchCard({ punch }: ShiftPunchCardProps) {
           <div className="hours-timer">
             <span className="hours-timer__value">{elapsedLabel}</span>
             <span className="hours-timer__label">{t("timer.workingSince", { ns: "hours" })}</span>
+          </div>
+        )}
+
+        {breakInfo && (
+          <div className={breakInfo.isOverdue ? "break-timer break-timer--overdue" : "break-timer"} role="timer">
+            <span className="break-timer__label">{t("break.elapsed", { ns: "hours" })}</span>
+            <span className="break-timer__value">{breakInfo.elapsedLabel}</span>
+            <span className="break-timer__return">
+              {t("break.returnAt", { ns: "hours", time: breakInfo.returnAtLabel })}
+            </span>
+            <span className="break-timer__remaining">
+              {breakInfo.isOverdue
+                ? t("break.overdue", { ns: "hours", time: breakInfo.remainingLabel })
+                : t("break.remaining", { ns: "hours", time: breakInfo.remainingLabel })}
+            </span>
+            <span className="break-timer__allowed">
+              {t("break.allowed", { ns: "hours", count: breakInfo.allowedMinutes })}
+            </span>
+          </div>
+        )}
+
+        {nextMove && (
+          <div className="next-move">
+            <Clock size={18} aria-hidden="true" />
+            <div>
+              <span className="next-move__label">{t(`nextMove.${nextMove.kind}`, { ns: "hours" })}</span>
+              <strong className="next-move__time">{nextMove.timeLabel}</strong>
+              {nextMove.minutesUntil !== null && (
+                <span className={nextMove.minutesUntil < 0 ? "next-move__when next-move__when--late" : "next-move__when"}>
+                  {nextMove.minutesUntil >= 0
+                    ? t("nextMove.in", { ns: "hours", time: formatMinutes(nextMove.minutesUntil) })
+                    : t("nextMove.ago", { ns: "hours", time: formatMinutes(-nextMove.minutesUntil) })}
+                </span>
+              )}
+            </div>
           </div>
         )}
 

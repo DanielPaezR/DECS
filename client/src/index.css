@@ -4731,3 +4731,114 @@ th {
     min-height: 44px;
   }
 }
+
+/* Cronometro de descanso (tarjeta de marcar) */
+.break-timer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--accent-bg);
+  border: 2px solid var(--accent);
+  color: var(--text-h);
+  text-align: center;
+}
+
+.break-timer__label {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.break-timer__value {
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.break-timer__return {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.break-timer__remaining {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.break-timer__allowed {
+  font-size: 12px;
+  color: var(--text);
+}
+
+.break-timer--overdue {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+}
+
+.break-timer--overdue .break-timer__remaining,
+.break-timer--overdue .break-timer__return {
+  color: var(--danger);
+}
+
+.break-timer--overdue .break-timer__remaining {
+  animation: break-timer-blink 1s steps(2, start) infinite;
+}
+
+@keyframes break-timer-blink {
+  to {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .break-timer--overdue .break-timer__remaining {
+    animation: none;
+  }
+}
+
+/* Proximo movimiento: "Salida a almorzar 12:00 · en 1 h 20 min" */
+.next-move {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text);
+}
+
+.next-move > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
+.next-move__label {
+  font-size: 14px;
+}
+
+.next-move__time {
+  font-size: 18px;
+  color: var(--text-h);
+  font-variant-numeric: tabular-nums;
+}
+
+.next-move__when {
+  font-size: 13px;
+}
+
+.next-move__when--late {
+  color: var(--danger);
+  font-weight: 600;
+}

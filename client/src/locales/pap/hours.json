@@ -156,5 +156,20 @@
       "RECHAZADA": "Rechasá"
     },
     "resolutionNote": "Respuesta: {{note}}"
+  },
+  "break": {
+    "elapsed": "Tempu di sosiego",
+    "returnAt": "Bo mester bolbe na {{time}}",
+    "remaining": "Ta keda {{time}}",
+    "overdue": "Bo a pasa {{time}} — marka bo regreso awor",
+    "allowed_one": "Sosiego permití: {{count}} minüt pa dia",
+    "allowed_other": "Sosiego permití: {{count}} minüt pa dia"
+  },
+  "nextMove": {
+    "ENTRADA": "Bo entrada",
+    "ALMUERZO_INICIO": "Sali pa kome",
+    "SALIDA": "Bo salida",
+    "in": "den {{time}}",
+    "ago": "{{time}} pasá"
   }
 }

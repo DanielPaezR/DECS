@@ -816,6 +816,23 @@ export interface TodayTimeStatus {
   // resta a "ahora" del lado del navegador) en vez de pedirle al servidor
   // cada segundo el tiempo transcurrido.
   openEntradaAt: string | null;
+  // Descanso en curso (ISO del ALMUERZO_INICIO), null si no esta en descanso.
+  openLunchAt: string | null;
+  // Minutos de descanso ya cerrados hoy (sin contar el que esta en curso).
+  closedBreakMinutes: number;
+  // Descanso ya cerrado dentro de la jornada abierta: el cronometro de
+  // "tiempo trabajado" del cliente lo descuenta.
+  openSessionBreakMinutes: number;
+  // Minutos de descanso permitidos por dia y hora de salida a almorzar
+  // (CompanySettings) -- para el cronometro y el "proximo movimiento".
+  breakMinutesAllowed: number;
+  lunchStartTime: string;
+  // Ventanas de la empresa, para el "proximo movimiento" de quien no tiene
+  // horario propio cargado.
+  morningWindowStart: string;
+  morningWindowEnd: string;
+  afternoonWindowStart: string;
+  afternoonWindowEnd: string;
   // Horario configurado del trabajador (HH:mm), null si no tiene uno cargado
   // -- el cliente lo usa solo para mostrar un indicador informativo ("dentro/
   // fuera de tu horario ahora"), la clasificacion real ya viene aplicada en
@@ -921,6 +938,15 @@ export async function getTodayStatus(user: AuthUser): Promise<TodayTimeStatus> {
     lunchMinutes: Math.round(liveLunchMinutes),
     earningsEstimate,
     openEntradaAt: openEntradaAt ? openEntradaAt.toISOString() : null,
+    openLunchAt: openEntradaAt && openLunchAt ? openLunchAt.toISOString() : null,
+    closedBreakMinutes: Math.round(lunchMinutes),
+    openSessionBreakMinutes: openEntradaAt ? sessionLunchMinutesSoFar : 0,
+    breakMinutesAllowed: settings.breakMinutes,
+    lunchStartTime: settings.lunchStartTime,
+    morningWindowStart: settings.morningWindowStart,
+    morningWindowEnd: settings.morningWindowEnd,
+    afternoonWindowStart: settings.afternoonWindowStart,
+    afternoonWindowEnd: settings.afternoonWindowEnd,
     scheduledStartTime: fullUser?.scheduledStartTime ?? null,
     scheduledEndTime: fullUser?.scheduledEndTime ?? null,
   };

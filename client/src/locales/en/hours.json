@@ -156,5 +156,20 @@
       "RECHAZADA": "Rejected"
     },
     "resolutionNote": "Reply: {{note}}"
+  },
+  "break": {
+    "elapsed": "Break time so far",
+    "returnAt": "Be back at {{time}}",
+    "remaining": "{{time}} left",
+    "overdue": "{{time}} over — punch back in now",
+    "allowed_one": "Allowed break: {{count}} minute per day",
+    "allowed_other": "Allowed break: {{count}} minutes per day"
+  },
+  "nextMove": {
+    "ENTRADA": "Your start",
+    "ALMUERZO_INICIO": "Lunch break",
+    "SALIDA": "Your end of day",
+    "in": "in {{time}}",
+    "ago": "{{time}} ago"
   }
 }

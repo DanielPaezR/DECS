@@ -910,6 +910,12 @@ model CompanySettings {
   afternoonWindowStart String @default("16:30")
   afternoonWindowEnd   String @default("18:00")
 
+  // Hora a la que se sale a almorzar y minutos de descanso permitidos por dia
+  // (suma de todos los descansos del dia). Solo informativo para el
+  // trabajador: cronometro de descanso y "proximo movimiento".
+  lunchStartTime String @default("12:00")
+  breakMinutes   Int    @default(60)
+
   // Umbral en minutos para calcular horas extra (ver time-entries.service.ts
   // getSummary/getTodayStatus): lo que exceda esto en un dia cuenta como
   // overtimeMinutes en vez de normalMinutes. Default 480 = 8 horas.

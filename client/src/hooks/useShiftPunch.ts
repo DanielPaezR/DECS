@@ -19,6 +19,21 @@ const NEXT_AFTER: Record<PunchType, PunchType[]> = {
   SALIDA: ["ENTRADA"],
 };
 
+/** Al terminar un descanso guardado sin conexion, se suma a los minutos de descanso. */
+function addQueuedBreak(status: TodayTimeStatus, punch: { type: PunchType; occurredAt: string }) {
+  if (punch.type === "ENTRADA") {
+    return { openSessionBreakMinutes: 0 };
+  }
+  if (punch.type !== "ALMUERZO_FIN" || !status.openLunchAt) {
+    return {};
+  }
+  const minutes = (new Date(punch.occurredAt).getTime() - new Date(status.openLunchAt).getTime()) / 60000;
+  return {
+    closedBreakMinutes: status.closedBreakMinutes + Math.round(minutes),
+    openSessionBreakMinutes: status.openSessionBreakMinutes + minutes,
+  };
+}
+
 function applyQueuedPunches(status: TodayTimeStatus, queued: { type: PunchType; occurredAt: string }[]): TodayTimeStatus {
   let result = status;
   for (const punch of queued) {
@@ -27,6 +42,8 @@ function applyQueuedPunches(status: TodayTimeStatus, queued: { type: PunchType; 
       lastPunchType: punch.type,
       validNextTypes: NEXT_AFTER[punch.type],
       openEntradaAt: punch.type === "ENTRADA" ? punch.occurredAt : punch.type === "SALIDA" ? null : result.openEntradaAt,
+      openLunchAt: punch.type === "ALMUERZO_INICIO" ? punch.occurredAt : null,
+      ...addQueuedBreak(result, punch),
     };
   }
   return result;
@@ -68,6 +85,92 @@ function isWithinSchedule(scheduledStartTime: string | null, scheduledEndTime: s
   const now = new Date();
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   return nowMinutes >= parseMinutesSinceMidnight(scheduledStartTime) && nowMinutes <= parseMinutesSinceMidnight(scheduledEndTime);
+}
+
+function formatClock(date: Date): string {
+  return date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+}
+
+/** Hora "HH:mm" de hoy (hora del celular) como Date. */
+function todayAt(hhmm: string): Date {
+  const date = new Date();
+  const [hours, minutes] = hhmm.split(":").map(Number);
+  date.setHours(hours, minutes, 0, 0);
+  return date;
+}
+
+export interface BreakInfo {
+  /** Cuanto lleva el descanso actual (HH:MM:SS). */
+  elapsedLabel: string;
+  /** Hora a la que tiene que volver a marcar. */
+  returnAtLabel: string;
+  /** Lo que falta para volver, o cuanto se paso (HH:MM:SS). */
+  remainingLabel: string;
+  isOverdue: boolean;
+  allowedMinutes: number;
+}
+
+/** Descanso en curso: cuanto lleva, a que hora vuelve y si ya se paso. El
+ * tiempo permitido es por dia: si ya tomo otro descanso hoy, se descuenta. */
+function getBreakInfo(status: TodayTimeStatus, shiftState: ShiftState): BreakInfo | null {
+  if (shiftState !== "onBreak" || !status.openLunchAt) {
+    return null;
+  }
+  const startedAt = new Date(status.openLunchAt).getTime();
+  const allowedMs = Math.max(0, status.breakMinutesAllowed - status.closedBreakMinutes) * 60000;
+  const returnAt = startedAt + allowedMs;
+  const now = Date.now();
+  return {
+    elapsedLabel: formatElapsed(now - startedAt),
+    returnAtLabel: formatClock(new Date(returnAt)),
+    remainingLabel: formatElapsed(Math.abs(returnAt - now)),
+    isOverdue: now > returnAt,
+    allowedMinutes: status.breakMinutesAllowed,
+  };
+}
+
+export type NextMoveKind = "ENTRADA" | "ALMUERZO_INICIO" | "SALIDA";
+
+export interface NextMove {
+  kind: NextMoveKind;
+  /** "12:00" o "06:30 – 07:30" (ventana de la empresa). */
+  timeLabel: string;
+  /** Minutos que faltan (positivo) o que ya pasaron (negativo) desde la hora indicada. */
+  minutesUntil: number | null;
+}
+
+/** Que le toca marcar despues y a que hora: entrada (si no marco hoy),
+ * salida a almorzar (si todavia no tomo descanso) o salida. */
+function getNextMove(status: TodayTimeStatus, shiftState: ShiftState): NextMove | null {
+  const minutesUntil = (hhmm: string) => Math.round((todayAt(hhmm).getTime() - Date.now()) / 60000);
+  if (shiftState === "idle") {
+    if (status.lastPunchType === "SALIDA") {
+      return null;
+    }
+    if (status.scheduledStartTime) {
+      return { kind: "ENTRADA", timeLabel: status.scheduledStartTime, minutesUntil: minutesUntil(status.scheduledStartTime) };
+    }
+    return {
+      kind: "ENTRADA",
+      timeLabel: `${status.morningWindowStart} – ${status.morningWindowEnd}`,
+      minutesUntil: minutesUntil(status.morningWindowEnd),
+    };
+  }
+  if (shiftState === "working") {
+    const hasTakenBreak = status.closedBreakMinutes > 0 || status.lastPunchType === "ALMUERZO_FIN";
+    if (!hasTakenBreak) {
+      return { kind: "ALMUERZO_INICIO", timeLabel: status.lunchStartTime, minutesUntil: minutesUntil(status.lunchStartTime) };
+    }
+    if (status.scheduledEndTime) {
+      return { kind: "SALIDA", timeLabel: status.scheduledEndTime, minutesUntil: minutesUntil(status.scheduledEndTime) };
+    }
+    return {
+      kind: "SALIDA",
+      timeLabel: `${status.afternoonWindowStart} – ${status.afternoonWindowEnd}`,
+      minutesUntil: minutesUntil(status.afternoonWindowStart),
+    };
+  }
+  return null;
 }
 
 /** Estado de marcacion de hoy + accion de marcar — logica compartida entre
@@ -254,9 +357,13 @@ export function useShiftPunch() {
   const shiftState = status ? getShiftState(status.validNextTypes) : "idle";
   const elapsedLabel =
     status?.openEntradaAt && shiftState === "working"
-      ? formatElapsed(Date.now() - new Date(status.openEntradaAt).getTime())
+      ? formatElapsed(Date.now() - new Date(status.openEntradaAt).getTime() - (status.openSessionBreakMinutes ?? 0) * 60000)
       : null;
   const withinSchedule = status ? isWithinSchedule(status.scheduledStartTime, status.scheduledEndTime) : null;
+  // Servidor viejo (recien desplegado el cliente) todavia sin estos datos: no se muestra nada extra.
+  const hasBreakData = typeof status?.breakMinutesAllowed === "number" && typeof status?.lunchStartTime === "string";
+  const breakInfo = status && hasBreakData ? getBreakInfo(status, shiftState) : null;
+  const nextMove = status && hasBreakData ? getNextMove(status, shiftState) : null;
 
   return {
     status,
@@ -266,6 +373,8 @@ export function useShiftPunch() {
     shiftState,
     elapsedLabel,
     withinSchedule,
+    breakInfo,
+    nextMove,
     entradaPhotoInputRef,
     handleEntradaButtonClick,
     handleSalidaButtonClick,

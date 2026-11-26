@@ -17,6 +17,10 @@
     "afternoonWindowEnd": "Salida hasta",
     "save": "Guardar",
     "saving": "Guardando...",
-    "saved": "Configuración guardada"
+    "saved": "Configuración guardada",
+    "breakSection": "Almuerzo y descanso",
+    "breakHint": "Se muestra al técnico al marcar: a qué hora sale a almorzar y cuánto puede durar el descanso (cronómetro).",
+    "lunchStartTime": "Hora de salida a almorzar",
+    "breakMinutes": "Minutos de descanso permitidos al día"
   }
 }

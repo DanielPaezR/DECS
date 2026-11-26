@@ -17,6 +17,10 @@
     "afternoonWindowEnd": "Sali te",
     "save": "Warda",
     "saving": "Ta warda...",
-    "saved": "Konfigurashon wardá"
+    "saved": "Konfigurashon wardá",
+    "breakSection": "Kuminda i sosiego",
+    "breakHint": "Ta mustra na e trahadó ora e marka: ki ora e ta sali pa kome i kuantu e sosiego por dura (kronómetro).",
+    "lunchStartTime": "Ora pa sali kome",
+    "breakMinutes": "Minüt di sosiego permití pa dia"
   }
 }
