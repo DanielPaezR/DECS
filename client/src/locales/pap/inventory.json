@@ -47,5 +47,16 @@
   "moveButton": "Move",
   "menuLabel": "Opshon di {{name}}",
   "selectOption": "Skohe",
-  "cancelSelection": "Kansela selekshon"
+  "cancelSelection": "Kansela selekshon",
+  "bulkButton": "Agregá vários",
+  "bulkTitle": "Agregá vários ítem",
+  "bulkHint": "Un fila pa kada ítem. Solamente e nòmber ta obligatorio; e foto (📷), kantidat i preis ta opshonal.",
+  "bulkPrice": "Preis",
+  "bulkAddRow": "Otro fila",
+  "bulkRemoveRow": "Kita fila",
+  "bulkNeedOne": "Skirbi e nòmber di por lo ménos un ítem.",
+  "bulkSubmit_one": "Warda {{count}} ítem",
+  "bulkSubmit_other": "Warda {{count}} ítem",
+  "bulkSaved_one": "Kla: a warda {{count}} ítem.",
+  "bulkSaved_other": "Kla: a warda {{count}} ítem."
 }

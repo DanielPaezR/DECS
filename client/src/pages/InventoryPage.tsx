@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
+import { BulkItemsForm } from "../components/BulkItemsForm";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { IconPicker } from "../components/IconPicker";
 import { InventorySearchBar } from "../components/InventorySearchBar";
@@ -80,6 +81,7 @@ export function InventoryPage() {
   const [search, setSearch] = useState("");
 
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isBulkOpen, setIsBulkOpen] = useState(false);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [form, setForm] = useState<ItemFormState>(EMPTY_FORM);
   const [photo, setPhoto] = useState<File | null>(null);
@@ -227,6 +229,7 @@ export function InventoryPage() {
   }
 
   function openCreateForm() {
+    setIsBulkOpen(false);
     setEditingItemId(null);
     setForm({ ...EMPTY_FORM, folderId: selectedFolderId ?? "" });
     setPhoto(null);
@@ -596,6 +599,17 @@ export function InventoryPage() {
         back={{ to: "/inventory", label: t("backToFolders", { ns: "stock" }) }}
       >
         {canManage && <button type="button" onClick={openCreateForm}>{t("createButton", { ns: "inventory" })}</button>}
+        {canManage && (
+          <button
+            type="button"
+            onClick={() => {
+              setIsFormOpen(false);
+              setIsBulkOpen((open) => !open);
+            }}
+          >
+            {t("bulkButton", { ns: "inventory" })}
+          </button>
+        )}
       </PageHeader>
 
       <nav className="inventory-breadcrumb" aria-label="breadcrumb">
@@ -689,6 +703,14 @@ export function InventoryPage() {
       )}
 
       {itemForm}
+      {canManage && isBulkOpen && (
+        <BulkItemsForm
+          folders={folders ?? []}
+          defaultFolderId={selectedFolderId ?? ""}
+          onSaved={() => Promise.all([loadItems(), loadFolders()]).then(() => undefined)}
+          onClose={() => setIsBulkOpen(false)}
+        />
+      )}
 
       {isLoading && <p className="page-loading">{t("loading", { ns: "common" })}</p>}
 

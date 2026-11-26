@@ -4626,3 +4626,108 @@ th {
     position: static;
   }
 }
+
+/* Agregar varios items de una vez (Inventario) */
+.bulk-items-form__top {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.bulk-items-form__rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bulk-row {
+  display: grid;
+  grid-template-columns: 20px 44px minmax(0, 1fr) 76px 96px 88px 36px;
+  grid-template-areas: "num photo name qty unit price remove";
+  gap: 8px;
+  align-items: center;
+}
+
+.bulk-row__number {
+  grid-area: num;
+  color: var(--text);
+  font-size: 13px;
+  text-align: right;
+}
+
+.bulk-row__photo {
+  grid-area: photo;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.bulk-row__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.bulk-row__name { grid-area: name; min-width: 0; }
+.bulk-row__qty { grid-area: qty; min-width: 0; }
+.bulk-row__unit { grid-area: unit; min-width: 0; }
+.bulk-row__price { grid-area: price; min-width: 0; }
+
+.bulk-row__remove {
+  grid-area: remove;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--danger);
+  border: 1px solid var(--danger);
+  border-radius: 8px;
+}
+
+.bulk-row__remove:disabled {
+  opacity: 0.3;
+}
+
+.bulk-items-form__add {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Celular: cada fila en dos lineas (foto + nombre arriba; cantidad, unidad y
+   precio abajo). */
+@media (max-width: 640px) {
+  .bulk-row {
+    grid-template-columns: 44px minmax(0, 0.8fr) minmax(0, 1.3fr) minmax(0, 0.6fr) 36px;
+    grid-template-areas:
+      "photo name name name remove"
+      "photo qty unit price price";
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    row-gap: 6px;
+  }
+
+  .bulk-row__number {
+    display: none;
+  }
+
+  .bulk-row__photo {
+    height: 100%;
+    min-height: 44px;
+  }
+}

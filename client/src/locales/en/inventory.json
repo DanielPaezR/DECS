@@ -47,5 +47,16 @@
   "moveButton": "Move",
   "menuLabel": "Options for {{name}}",
   "selectOption": "Select",
-  "cancelSelection": "Cancel selection"
+  "cancelSelection": "Cancel selection",
+  "bulkButton": "Add several",
+  "bulkTitle": "Add several items",
+  "bulkHint": "One row per item. Only the name is required; photo (📷), quantity and price are optional.",
+  "bulkPrice": "Price",
+  "bulkAddRow": "Another row",
+  "bulkRemoveRow": "Remove row",
+  "bulkNeedOne": "Enter the name of at least one item.",
+  "bulkSubmit_one": "Save {{count}} item",
+  "bulkSubmit_other": "Save {{count}} items",
+  "bulkSaved_one": "Done: {{count}} item saved.",
+  "bulkSaved_other": "Done: {{count}} items saved."
 }
