@@ -768,6 +768,13 @@ export async function createManualTimeEntry(editor: AuthUser, input: CreateManua
   const replay = [...dayEntries, { type: input.type, timestamp: input.timestamp }].sort(
     (a, b) => a.timestamp.getTime() - b.timestamp.getTime(),
   );
+  // Si ese dia empieza con una ENTRADA, la jornada abierta de antes era una
+  // salida olvidada (no una sesion nocturna): se ignora, igual que al marcar
+  // en vivo (getLastEntry solo mira el dia actual). Sin esto, una sola salida
+  // olvidada dias atras impedia completar cualquier dia posterior.
+  if (last && replay[0]?.type === PunchType.ENTRADA) {
+    last = null;
+  }
   for (const entry of replay) {
     if (!isValidPunchSequence(last, entry.type)) {
       throw ApiError.conflict(

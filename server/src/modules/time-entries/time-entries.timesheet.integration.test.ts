@@ -217,3 +217,46 @@ describe("time-entries — informe de horas en Excel (todos o un trabajador)", (
     expect(inverted.status).toBe(400);
   });
 });
+
+describe("time-entries — POST /manual con una jornada vieja sin salida", () => {
+  it("una ENTRADA de dias anteriores sin SALIDA no impide completar otro dia (ej. agregar la SALIDA que falto)", async () => {
+    const admin = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
+    const { user: worker } = await createTestUser({ role: Role.TRABAJADOR_CAMPO, name: "Brandon" });
+    // Jornada vieja que quedo abierta (se olvido la salida).
+    await punch(worker.id, "2026-11-20", PunchType.ENTRADA, "07:10");
+    // El dia a completar: entrada y almuerzo ya marcados, falta la salida.
+    await punch(worker.id, "2026-11-26", PunchType.ENTRADA, "07:00");
+    await punch(worker.id, "2026-11-26", PunchType.ALMUERZO_INICIO, "12:30");
+    await punch(worker.id, "2026-11-26", PunchType.ALMUERZO_FIN, "13:36");
+
+    const res = await request(app)
+      .post("/api/time-entries/manual")
+      .set(...authHeader(admin.accessToken))
+      .send({
+        userId: worker.id,
+        type: "SALIDA",
+        timestamp: arubaLocalToUtc("2026-11-26", "16:00").toISOString(),
+        reason: "Se olvido marcar la salida",
+      });
+
+    expect(res.status).toBe(201);
+  });
+
+  it("una sesion nocturna abierta desde el dia anterior se sigue pudiendo cerrar con la SALIDA de la madrugada", async () => {
+    const admin = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
+    const { user: worker } = await createTestUser({ role: Role.TRABAJADOR_CAMPO, name: "Nocturno" });
+    await punch(worker.id, "2026-11-24", PunchType.ENTRADA, "19:00");
+
+    const res = await request(app)
+      .post("/api/time-entries/manual")
+      .set(...authHeader(admin.accessToken))
+      .send({
+        userId: worker.id,
+        type: "SALIDA",
+        timestamp: arubaLocalToUtc("2026-11-25", "05:00").toISOString(),
+        reason: "Salida de madrugada",
+      });
+
+    expect(res.status).toBe(201);
+  });
+});
