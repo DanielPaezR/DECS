@@ -71,8 +71,9 @@ export interface WorkerResumeReportData {
   generatedAt: Date;
 }
 
-function roundToOneDecimal(value: number): number {
-  return Math.round(value * 10) / 10;
+function roundHours(value: number): number {
+  // Horas con 2 decimales (23 min = 0.38 h).
+  return Math.round(value * 100) / 100;
 }
 
 function getInitials(name: string): string {
@@ -327,8 +328,8 @@ export function renderWorkerReportPdf(data: WorkerResumeReportData, photoBuffer:
       ["Período", "Horas normales", "Horas extra", "Pago neto", "Estado", "Pagada el"],
       data.payrollRuns.map((run) => [
         `${formatDateForReport(run.periodStart)} – ${formatDateForReport(run.periodEnd)}`,
-        `${roundToOneDecimal(run.normalMinutes / 60)} h`,
-        `${roundToOneDecimal(run.overtimeMinutes / 60)} h`,
+        `${roundHours(run.normalMinutes / 60)} h`,
+        `${roundHours(run.overtimeMinutes / 60)} h`,
         formatCurrencyForReport(run.netPay),
         run.status,
         formatDateForReport(run.paidAt),

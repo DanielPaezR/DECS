@@ -161,8 +161,9 @@ const SUPERVISOR_PROFILE_FIELDS = {
   scheduledEndTime: true,
 } as const;
 
-function roundToOneDecimal(value: number): number {
-  return Math.round(value * 10) / 10;
+function roundHours(value: number): number {
+  // Horas con 2 decimales (23 min = 0.38 h).
+  return Math.round(value * 100) / 100;
 }
 
 function refreshTokenExpiryDate(): Date {
@@ -340,7 +341,7 @@ export async function getWorkerProfile(userId: string, requesterRole: Role) {
   });
 
   const monthSummary = await timeEntriesService.getSummary({ from: arubaStartOfMonthUtc(), userId });
-  const hoursThisMonth = roundToOneDecimal((monthSummary[0]?.totalMinutes ?? 0) / 60);
+  const hoursThisMonth = roundHours((monthSummary[0]?.totalMinutes ?? 0) / 60);
 
   return { user, projects, hoursThisMonth };
 }

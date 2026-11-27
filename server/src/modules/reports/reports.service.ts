@@ -7,6 +7,10 @@ function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
+function roundHours(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
 function roundToOneDecimal(value: number): number {
   return Math.round(value * 10) / 10;
 }
@@ -293,7 +297,7 @@ async function getProductivityByWorker(filters: {
           ...(completedAt ? { completedAt } : {}),
         },
       });
-      const hoursWorked = roundToOneDecimal(hoursByUser.get(worker.id) ?? 0);
+      const hoursWorked = roundHours(hoursByUser.get(worker.id) ?? 0);
 
       return {
         userId: worker.id,

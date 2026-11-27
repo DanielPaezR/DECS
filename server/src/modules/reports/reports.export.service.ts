@@ -21,8 +21,9 @@ import type { ActivitiesReportQuery, ExportReportQuery } from "./reports.validat
 
 type AuthUser = { id: string; role: Role };
 
-function roundToOneDecimal(value: number): number {
-  return Math.round(value * 10) / 10;
+function roundHours(value: number): number {
+  // Horas con 2 decimales (23 min = 0.38 h).
+  return Math.round(value * 100) / 100;
 }
 
 async function buildProjectReport(user: AuthUser, projectId: string): Promise<ReportDocument> {
@@ -110,7 +111,7 @@ async function buildWorkerReport(user: AuthUser, userId: string): Promise<Report
     authService.getSalaryHistory(user, userId),
     authService.getMonthlyScore(user, userId),
   ]);
-  const totalHours = roundToOneDecimal((hoursSummary[0]?.totalMinutes ?? 0) / 60);
+  const totalHours = roundHours((hoursSummary[0]?.totalMinutes ?? 0) / 60);
 
   return {
     title: `Reporte de trabajador: ${worker.name}`,
@@ -135,8 +136,8 @@ async function buildWorkerReport(user: AuthUser, userId: string): Promise<Report
         columns: ["Período", "Horas normales", "Horas extra", "Pago neto", "Estado", "Pagada el"],
         rows: payrollRuns.map((run) => [
           `${formatDateForReport(run.periodStart)} – ${formatDateForReport(run.periodEnd)}`,
-          `${roundToOneDecimal(run.normalMinutes / 60)} h`,
-          `${roundToOneDecimal(run.overtimeMinutes / 60)} h`,
+          `${roundHours(run.normalMinutes / 60)} h`,
+          `${roundHours(run.overtimeMinutes / 60)} h`,
           formatCurrencyForReport(Number(run.netPay)),
           run.status,
           formatDateForReport(run.paidAt),
@@ -250,7 +251,7 @@ async function buildWorkerResumeReport(
       workScheduleNote: worker.workScheduleNote,
       hourlyRate: worker.hourlyRate ? worker.hourlyRate.toNumber() : null,
       overtimeHourlyRate: worker.overtimeHourlyRate ? worker.overtimeHourlyRate.toNumber() : null,
-      totalHours: roundToOneDecimal((hoursSummary[0]?.totalMinutes ?? 0) / 60),
+      totalHours: roundHours((hoursSummary[0]?.totalMinutes ?? 0) / 60),
       payrollRuns: payrollRuns.map((run) => ({
         periodStart: run.periodStart,
         periodEnd: run.periodEnd,

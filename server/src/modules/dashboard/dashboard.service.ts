@@ -11,8 +11,9 @@ function dayRange(reference: Date) {
   return { start, end };
 }
 
-function roundToOneDecimal(value: number): number {
-  return Math.round(value * 10) / 10;
+function roundHours(value: number): number {
+  // Horas con 2 decimales (23 min = 0.38 h).
+  return Math.round(value * 100) / 100;
 }
 
 const activitySummarySelect = {
@@ -67,7 +68,7 @@ async function getSupervisorStats() {
     }),
   ]);
 
-  const teamHoursThisWeek = roundToOneDecimal(
+  const teamHoursThisWeek = roundHours(
     weekSummary.reduce((sum, userSummary) => sum + userSummary.totalMinutes, 0) / 60,
   );
 
@@ -76,7 +77,7 @@ async function getSupervisorStats() {
     .slice(0, 3)
     .map((userSummary) => ({
       name: userSummary.user.name,
-      hours: roundToOneDecimal(userSummary.totalMinutes / 60),
+      hours: roundHours(userSummary.totalMinutes / 60),
     }));
 
   const totalReviewedLastMonth = approvedLastMonth + rejectedLastMonth;
@@ -215,7 +216,7 @@ export async function getWorkerDashboard(userId: string) {
   ]);
 
   return {
-    hoursThisWeek: roundToOneDecimal((weekSummary[0]?.totalMinutes ?? 0) / 60),
+    hoursThisWeek: roundHours((weekSummary[0]?.totalMinutes ?? 0) / 60),
     completedActivitiesThisMonth,
     pendingEvidencesCount,
     punchStreak,
