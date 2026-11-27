@@ -256,6 +256,7 @@
       "MATERIAL_USAGE_VEHICLE_NOT_YOURS": "Esa Ban no está a tu cargo",
       "PUNCH_TOO_OLD": "La marcación es de hace más de 7 días: pide que la agreguen desde la hoja de horas",
       "PUNCH_IN_FUTURE": "La hora de la marcación está en el futuro (revisa la hora del teléfono)",
+      "MANUAL_PUNCH_IN_FUTURE": "No se puede cargar una marcación con una hora que todavía no llega.",
       "PUNCH_OUT_OF_ORDER": "Ya hay marcaciones posteriores a esta hora"
     }
   },

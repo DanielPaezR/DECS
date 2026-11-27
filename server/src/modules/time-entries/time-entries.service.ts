@@ -726,7 +726,21 @@ export async function getSummary(
  * identificable: editedBy + motivo, sin originalTimestamp (no hubo una hora
  * "real" previa que corregir).
  */
+/** Una marcacion cargada o corregida a mano no puede tener una hora que
+ * todavia no llego: el estado de "hoy" y la validacion de la proxima marcacion
+ * solo miran lo que ya paso, y una marcacion futura deja al trabajador
+ * trabado (ej. "Ya estas en tu almuerzo" al tocar Iniciar descanso). */
+function ensureNotInFuture(timestamp: Date) {
+  if (timestamp.getTime() > Date.now() + CLOCK_SKEW_TOLERANCE_MS) {
+    throw ApiError.badRequest(
+      ErrorCode.MANUAL_PUNCH_IN_FUTURE,
+      "No se puede cargar una marcación con una hora que todavía no llega",
+    );
+  }
+}
+
 export async function createManualTimeEntry(editor: AuthUser, input: CreateManualTimeEntryInput) {
+  ensureNotInFuture(input.timestamp);
   const target = await prisma.user.findUnique({ where: { id: input.userId }, select: { id: true, role: true } });
   if (!target) {
     throw ApiError.notFound(ErrorCode.USER_NOT_FOUND, "Usuario no encontrado");
@@ -779,6 +793,7 @@ export async function createManualTimeEntry(editor: AuthUser, input: CreateManua
 }
 
 export async function updateTimeEntry(editor: AuthUser, timeEntryId: string, input: UpdateTimeEntryInput) {
+  ensureNotInFuture(input.timestamp);
   const existing = await prisma.timeEntry.findUnique({ where: { id: timeEntryId } });
   if (!existing) {
     throw ApiError.notFound(ErrorCode.TIME_ENTRY_NOT_FOUND, "Marcación no encontrada");
@@ -869,8 +884,11 @@ export async function getTodayStatus(user: AuthUser): Promise<TodayTimeStatus> {
   const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
 
   const [entries, settings, fullUser] = await Promise.all([
+    // Solo lo que ya paso (mismo criterio que getLastEntry, que valida la
+    // proxima marcacion): una marcacion cargada a mano con hora futura no
+    // debe cambiar los botones, o la pantalla y el servidor no coinciden.
     prisma.timeEntry.findMany({
-      where: { userId: user.id, timestamp: { gte: start, lt: end } },
+      where: { userId: user.id, timestamp: { gte: start, lt: end, lte: new Date(Date.now() + CLOCK_SKEW_TOLERANCE_MS) } },
       orderBy: { timestamp: "asc" },
       select: { type: true, timestamp: true },
     }),

@@ -256,6 +256,7 @@
       "MATERIAL_USAGE_VEHICLE_NOT_YOURS": "That van isn't assigned to you",
       "PUNCH_TOO_OLD": "This clock event is older than 7 days: ask to have it added from the timesheet",
       "PUNCH_IN_FUTURE": "The clock time is in the future (check the phone's clock)",
+      "MANUAL_PUNCH_IN_FUTURE": "You can't add a punch with a time that hasn't happened yet.",
       "PUNCH_OUT_OF_ORDER": "There are already clock events after this time"
     }
   },

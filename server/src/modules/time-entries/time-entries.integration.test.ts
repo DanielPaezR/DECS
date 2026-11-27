@@ -261,6 +261,43 @@ describe("time-entries — GET /today/mine expone el horario y el inicio de la j
   });
 });
 
+describe("time-entries — marcaciones con hora futura no traban al trabajador", () => {
+  it("una marcacion futura ya guardada no cambia los botones de hoy (la pantalla coincide con la validacion)", async () => {
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    await punch(worker.accessToken, "ENTRADA");
+    await punch(worker.accessToken, "ALMUERZO_INICIO");
+    // Dato viejo: un "Fin de almuerzo" cargado a mano para dentro de 30 minutos.
+    await prisma.timeEntry.create({
+      data: { userId: worker.user.id, type: "ALMUERZO_FIN", timestamp: new Date(Date.now() + 30 * 60 * 1000) },
+    });
+
+    const res = await request(app).get("/api/time-entries/today/mine").set(...authHeader(worker.accessToken));
+    expect(res.body.lastPunchType).toBe("ALMUERZO_INICIO");
+    expect(res.body.validNextTypes).toEqual(["ALMUERZO_FIN"]);
+  });
+
+  it("no se puede cargar ni corregir a mano una marcacion con hora futura", async () => {
+    const admin = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    const entrada = await punch(worker.accessToken, "ENTRADA");
+    const future = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+
+    const manual = await request(app)
+      .post("/api/time-entries/manual")
+      .set(...authHeader(admin.accessToken))
+      .send({ userId: worker.user.id, type: "ALMUERZO_INICIO", timestamp: future, reason: "prueba" });
+    expect(manual.status).toBe(400);
+    expect(manual.body.errorCode).toBe("MANUAL_PUNCH_IN_FUTURE");
+
+    const edit = await request(app)
+      .patch(`/api/time-entries/${entrada.body.timeEntry.id}`)
+      .set(...authHeader(admin.accessToken))
+      .send({ timestamp: future, editReason: "prueba" });
+    expect(edit.status).toBe(400);
+    expect(edit.body.errorCode).toBe("MANUAL_PUNCH_IN_FUTURE");
+  });
+});
+
 describe("time-entries — DELETE /:id borra una marcacion cargada por error", () => {
   it("un ADMINISTRADOR la borra; un SUPERVISOR y el propio trabajador no pueden", async () => {
     const admin = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });

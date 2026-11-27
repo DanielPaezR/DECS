@@ -256,6 +256,7 @@
       "MATERIAL_USAGE_VEHICLE_NOT_YOURS": "E ban ei no ta bo kargo",
       "PUNCH_TOO_OLD": "E marka ta di mas di 7 dia: pidi pa agregá e for di e hoha di ora",
       "PUNCH_IN_FUTURE": "E ora di e marka ta den futuro (revisá e ora di bo telefòn)",
+      "MANUAL_PUNCH_IN_FUTURE": "No por karga un markashon ku un ora ku ainda no a yega.",
       "PUNCH_OUT_OF_ORDER": "Ya tin marka despues di e ora aki"
     }
   },
