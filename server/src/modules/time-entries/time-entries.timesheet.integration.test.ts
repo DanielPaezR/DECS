@@ -260,3 +260,40 @@ describe("time-entries — POST /manual con una jornada vieja sin salida", () =>
     expect(res.status).toBe(201);
   });
 });
+
+describe("time-entries — GET /summary cuenta en vivo la jornada abierta de hoy", () => {
+  it("una jornada abierta hace 3h (con 30m de almuerzo) muestra ~2h30m en vivo, sin sumar al total que usa la nomina", async () => {
+    const admin = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
+    const { user: worker } = await createTestUser({ role: Role.TRABAJADOR_CAMPO, name: "EnVivo" });
+    const now = Date.now();
+    await prisma.timeEntry.createMany({
+      data: [
+        { userId: worker.id, type: PunchType.ENTRADA, timestamp: new Date(now - 180 * 60000) },
+        { userId: worker.id, type: PunchType.ALMUERZO_INICIO, timestamp: new Date(now - 90 * 60000) },
+        { userId: worker.id, type: PunchType.ALMUERZO_FIN, timestamp: new Date(now - 60 * 60000) },
+      ],
+    });
+
+    const res = await request(app)
+      .get(`/api/time-entries/summary?userId=${worker.id}&from=${new Date(now - 24 * 3600000).toISOString()}&to=${new Date(now + 3600000).toISOString()}`)
+      .set(...authHeader(admin.accessToken));
+
+    expect(res.status).toBe(200);
+    const day = res.body.summary[0].byDay.find((d: { hasOpenEntry: boolean }) => d.hasOpenEntry);
+    expect(day.totalMinutes).toBe(0);
+    expect(day.liveMinutes).toBeGreaterThanOrEqual(149);
+    expect(day.liveMinutes).toBeLessThanOrEqual(151);
+  });
+
+  it("una entrada olvidada de dias atras no cuenta en vivo", async () => {
+    const admin = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
+    const { user: worker } = await createTestUser({ role: Role.TRABAJADOR_CAMPO, name: "Olvido" });
+    await punch(worker.id, "2026-11-20", PunchType.ENTRADA, "07:00");
+
+    const res = await request(app)
+      .get(`/api/time-entries/summary?userId=${worker.id}&from=2026-11-20T04:00:00.000Z&to=2026-11-21T04:00:00.000Z`)
+      .set(...authHeader(admin.accessToken));
+
+    expect(res.body.summary[0].byDay[0].liveMinutes).toBe(0);
+  });
+});

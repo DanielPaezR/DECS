@@ -114,7 +114,8 @@
     "open": "Habrí",
     "edited": "Editá",
     "empty": "No tin trahadó pa mustra ku e filtronan aki",
-    "export": "Eksportá informe"
+    "export": "Eksportá informe",
+    "live": "Den kurso"
   },
   "day": {
     "title": "{{name}} — {{date}}",

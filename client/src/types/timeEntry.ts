@@ -42,6 +42,9 @@ export interface DaySummary {
   // Descanso (almuerzo) de ese dia; no esta dentro de totalMinutes.
   lunchMinutes: number;
   hasOpenEntry: boolean;
+  /** Jornada abierta de hoy: lo trabajado hasta ahora y cuanto de eso es extra (solo para mostrar). */
+  liveMinutes?: number;
+  liveOvertimeMinutes?: number;
   entries: TimeEntry[];
 }
 

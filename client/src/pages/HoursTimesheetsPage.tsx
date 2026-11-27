@@ -70,6 +70,16 @@ export function HoursTimesheetsPage() {
     void load();
   }, [load]);
 
+  // Con alguien trabajando ahora mismo, el recuento en vivo se actualiza cada minuto.
+  const hasLive = (buckets ?? []).some((bucket) => bucket.byDay.some((day) => (day.liveMinutes ?? 0) > 0));
+  useEffect(() => {
+    if (!hasLive) {
+      return undefined;
+    }
+    const interval = setInterval(() => void load(), 60_000);
+    return () => clearInterval(interval);
+  }, [hasLive, load]);
+
   useEffect(() => {
     apiClient
       .get<{ users: User[] }>("/auth/users")
@@ -111,8 +121,13 @@ export function HoursTimesheetsPage() {
     return row.bucket?.byDay.find((day) => day.date === key);
   }
 
-  const dayTotals = weekKeys.map((key) => rows.reduce((sum, row) => sum + (dayOf(row, key)?.totalMinutes ?? 0), 0));
-  const grandTotal = rows.reduce((sum, row) => sum + (row.bucket?.totalMinutes ?? 0), 0);
+  // Lo cerrado mas lo que lleva la jornada abierta de hoy (en vivo).
+  const dayMinutes = (day: DaySummary | undefined) => (day ? day.totalMinutes + (day.liveMinutes ?? 0) : 0);
+  const dayOvertime = (day: DaySummary | undefined) => (day ? day.overtimeMinutes + (day.liveOvertimeMinutes ?? 0) : 0);
+  const rowLive = (row: Row) => row.bucket?.byDay.reduce((sum, day) => sum + (day.liveMinutes ?? 0), 0) ?? 0;
+  const rowLiveOvertime = (row: Row) => row.bucket?.byDay.reduce((sum, day) => sum + (day.liveOvertimeMinutes ?? 0), 0) ?? 0;
+  const dayTotals = weekKeys.map((key) => rows.reduce((sum, row) => sum + dayMinutes(dayOf(row, key)), 0));
+  const grandTotal = rows.reduce((sum, row) => sum + (row.bucket?.totalMinutes ?? 0) + rowLive(row), 0);
 
   const selectedRow = selected ? allRows.find((row) => row.userId === selected.userId) : null;
   const selectedEntries = selected && selectedRow ? (dayOf(selectedRow, selected.date)?.entries ?? []) : [];
@@ -212,23 +227,31 @@ export function HoursTimesheetsPage() {
                           className={day ? "timesheet-cell" : "timesheet-cell timesheet-cell--empty"}
                           onClick={() => setSelected({ userId: row.userId, name: row.name, date: key })}
                         >
-                          {day ? formatHoursFromMinutes(day.totalMinutes) : "—"}
-                          {day && day.overtimeMinutes > 0 && (
+                          {day ? formatHoursFromMinutes(dayMinutes(day)) : "—"}
+                          {day && dayOvertime(day) > 0 && (
                             <span className="timesheet-cell__extra">
-                              {t("timesheets.extraShort", { ns: "hours", hours: formatHoursFromMinutes(day.overtimeMinutes) })}
+                              {t("timesheets.extraShort", { ns: "hours", hours: formatHoursFromMinutes(dayOvertime(day)) })}
                             </span>
                           )}
-                          {day?.hasOpenEntry && <span className="status-badge status-badge--warning">{t("timesheets.open", { ns: "hours" })}</span>}
+                          {day?.hasOpenEntry &&
+                            ((day.liveMinutes ?? 0) > 0 ? (
+                              <span className="status-badge status-badge--success">{t("timesheets.live", { ns: "hours" })}</span>
+                            ) : (
+                              <span className="status-badge status-badge--warning">{t("timesheets.open", { ns: "hours" })}</span>
+                            ))}
                           {hasEdits && <Pencil size={12} aria-label={t("timesheets.edited", { ns: "hours" })} />}
                         </button>
                       </td>
                     );
                   })}
                   <td>
-                    <strong>{formatHoursFromMinutes(row.bucket?.totalMinutes ?? 0)}</strong>
-                    {row.bucket && row.bucket.overtimeMinutes > 0 && (
+                    <strong>{formatHoursFromMinutes((row.bucket?.totalMinutes ?? 0) + rowLive(row))}</strong>
+                    {row.bucket && row.bucket.overtimeMinutes + rowLiveOvertime(row) > 0 && (
                       <span className="timesheet-cell__extra">
-                        {t("timesheets.extraShort", { ns: "hours", hours: formatHoursFromMinutes(row.bucket.overtimeMinutes) })}
+                        {t("timesheets.extraShort", {
+                          ns: "hours",
+                          hours: formatHoursFromMinutes(row.bucket.overtimeMinutes + rowLiveOvertime(row)),
+                        })}
                       </span>
                     )}
                   </td>

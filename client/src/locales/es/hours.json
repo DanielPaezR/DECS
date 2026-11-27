@@ -114,7 +114,8 @@
     "open": "Abierta",
     "edited": "Editada",
     "empty": "No hay trabajadores para mostrar con estos filtros",
-    "export": "Exportar informe"
+    "export": "Exportar informe",
+    "live": "En curso"
   },
   "day": {
     "title": "{{name}} — {{date}}",

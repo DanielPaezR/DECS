@@ -114,7 +114,8 @@
     "open": "Open",
     "edited": "Edited",
     "empty": "No workers to show with these filters",
-    "export": "Export report"
+    "export": "Export report",
+    "live": "In progress"
   },
   "day": {
     "title": "{{name}} — {{date}}",

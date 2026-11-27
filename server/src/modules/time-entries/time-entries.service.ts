@@ -350,6 +350,11 @@ export interface DaySummary {
   lunchMinutes: number;
   // Hay una sesion de ese dia todavia sin SALIDA (no suma a totalMinutes).
   hasOpenEntry: boolean;
+  // Jornada abierta de hoy: lo trabajado hasta ahora (solo para mostrar en la
+  // hoja de horas; la nomina y los totales siguen contando solo jornadas
+  // cerradas). 0 si no hay una jornada abierta reciente.
+  liveMinutes: number;
+  liveOvertimeMinutes: number;
   // Marcaciones de ese dia (una sesion que cruza medianoche va entera al dia
   // en que empezo, igual que las horas).
   entries: TimeEntryWithRelations[];
@@ -424,6 +429,9 @@ export function walkClosedSessions(entries: { type: PunchType; timestamp: Date }
   // estos tramos para un dia es exactamente igual a netMinutesByDay de ese
   // mismo dia -- misma fuente, dos formas de mirarla.
   workedIntervalsByDay: Map<string, WorkedInterval[]>;
+  // Tramos ya terminados de la sesion abierta (antes de un almuerzo): con
+  // liveIntervalStart -> ahora arman lo trabajado hasta el momento.
+  openSessionIntervals: WorkedInterval[];
 } {
   let openEntradaAt: Date | null = null;
   let openLunchAt: Date | null = null;
@@ -485,6 +493,7 @@ export function walkClosedSessions(entries: { type: PunchType; timestamp: Date }
     openLunchAt,
     sessionLunchMinutesSoFar: sessionLunchMinutes,
     liveIntervalStart: openLunchAt ? null : currentIntervalStart,
+    openSessionIntervals: openEntradaAt ? pendingIntervals : [],
     netMinutesByDay,
     workedIntervalsByDay,
   };
@@ -565,6 +574,41 @@ function groupEntriesBySessionDay(entries: TimeEntryWithRelations[]): Map<string
     byDay.set(currentDay, list);
   }
   return byDay;
+}
+
+// Una jornada abierta hace mas de esto es una salida olvidada: no se cuenta en vivo.
+const LIVE_SESSION_MAX_MS = 16 * 60 * 60 * 1000;
+
+/** Lo trabajado hasta ahora en la jornada abierta de un dia (para la hoja de
+ * horas en vivo): desde la ENTRADA menos los almuerzos, congelado mientras
+ * esta en almuerzo. Tambien cuantos de esos minutos serian extra. */
+function liveOpenSession(
+  dayWalk: ReturnType<typeof walkClosedSessions>,
+  closedDayMinutes: number,
+  closedDayIntervals: WorkedInterval[],
+  schedule: { start: number; end: number } | null,
+  standardDailyMinutes: number,
+  closedOvertimeMinutes: number,
+): { minutes: number; overtimeMinutes: number } {
+  const now = new Date();
+  if (!dayWalk.openEntradaAt || now.getTime() - dayWalk.openEntradaAt.getTime() > LIVE_SESSION_MAX_MS) {
+    return { minutes: 0, overtimeMinutes: 0 };
+  }
+  const intervals = [...dayWalk.openSessionIntervals];
+  if (dayWalk.liveIntervalStart) {
+    intervals.push({ start: dayWalk.liveIntervalStart, end: now });
+  }
+  const minutes = intervals.reduce((sum, interval) => sum + (interval.end.getTime() - interval.start.getTime()) / 60000, 0);
+  const withLive = classifyDayMinutes(
+    closedDayMinutes + minutes,
+    [...closedDayIntervals, ...intervals],
+    schedule,
+    standardDailyMinutes,
+  );
+  return {
+    minutes: Math.max(0, Math.round(minutes)),
+    overtimeMinutes: Math.max(0, Math.round(withLive.overtimeMinutes - closedOvertimeMinutes)),
+  };
 }
 
 export async function getSummary(
@@ -687,6 +731,7 @@ export async function getSummary(
           settings.standardDailyMinutes,
         );
         const dayWalk = walkClosedSessions(dayEntries);
+        const live = liveOpenSession(dayWalk, totalMinutes, workedIntervalsByDay.get(date) ?? [], schedule, settings.standardDailyMinutes, classified.overtimeMinutes);
         return {
           date,
           totalMinutes,
@@ -694,6 +739,8 @@ export async function getSummary(
           overtimeMinutes: classified.overtimeMinutes,
           lunchMinutes: dayWalk.lunchMinutes,
           hasOpenEntry: dayWalk.openEntradaAt !== null,
+          liveMinutes: live.minutes,
+          liveOvertimeMinutes: live.overtimeMinutes,
           entries: dayEntries,
         };
       });
