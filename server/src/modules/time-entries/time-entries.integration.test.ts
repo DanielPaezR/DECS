@@ -261,6 +261,29 @@ describe("time-entries — GET /today/mine expone el horario y el inicio de la j
   });
 });
 
+describe("time-entries — DELETE /:id borra una marcacion cargada por error", () => {
+  it("un ADMINISTRADOR la borra; un SUPERVISOR y el propio trabajador no pueden", async () => {
+    const admin = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
+    const supervisor = await createAndLoginUser(app, { role: Role.SUPERVISOR });
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    await punch(worker.accessToken, "ENTRADA");
+    const lunch = await punch(worker.accessToken, "ALMUERZO_INICIO");
+    const id = lunch.body.timeEntry.id;
+
+    const bySupervisor = await request(app).delete(`/api/time-entries/${id}`).set(...authHeader(supervisor.accessToken));
+    expect(bySupervisor.status).toBe(403);
+    const byWorker = await request(app).delete(`/api/time-entries/${id}`).set(...authHeader(worker.accessToken));
+    expect(byWorker.status).toBe(403);
+
+    const byAdmin = await request(app).delete(`/api/time-entries/${id}`).set(...authHeader(admin.accessToken));
+    expect(byAdmin.status).toBe(204);
+    expect(await prisma.timeEntry.findUnique({ where: { id } })).toBeNull();
+
+    const again = await request(app).delete(`/api/time-entries/${id}`).set(...authHeader(admin.accessToken));
+    expect(again.status).toBe(404);
+  });
+});
+
 describe("time-entries — GET /today/mine expone el descanso (cronometro de descanso y proximo movimiento)", () => {
   it("en descanso trae openLunchAt y los minutos permitidos; al volver, el descanso pasa a closedBreakMinutes", async () => {
     const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });

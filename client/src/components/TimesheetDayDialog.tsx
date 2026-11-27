@@ -1,12 +1,16 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Pencil, X } from "lucide-react";
+import { X } from "lucide-react";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { mapsUrlForCoordinates } from "../utils/mapsUrl";
 import { PUNCH_TYPES } from "../types/timeEntry";
 import type { PunchType, TimeEntry } from "../types/timeEntry";
+import { useAuth } from "../context/AuthContext";
+import { isTopManagerRole } from "../types/auth";
+import { ConfirmDialog } from "./ConfirmDialog";
+import { KebabMenu } from "./KebabMenu";
 import { MediaLightbox } from "./MediaLightbox";
 import type { LightboxMedia } from "./MediaLightbox";
 import { MediaThumb } from "./MediaThumb";
@@ -58,6 +62,12 @@ export function TimesheetDayDialog({ userId, userName, date, entries, onClose, o
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lightboxMedia, setLightboxMedia] = useState<LightboxMedia | null>(null);
+  const [entryToDelete, setEntryToDelete] = useState<TimeEntry | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const { user } = useAuth();
+  // Borrar: solo Administrador/Gerente (igual que el servidor).
+  const canDelete = Boolean(user && isTopManagerRole(user.role));
 
   const sorted = [...entries].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
 
@@ -96,6 +106,26 @@ export function TimesheetDayDialog({ userId, userName, date, entries, onClose, o
     );
     if (ok) {
       setEditingId(null);
+    }
+  }
+
+  async function handleDelete() {
+    if (!entryToDelete) {
+      return;
+    }
+    setDeleteError(null);
+    setIsDeleting(true);
+    try {
+      await apiClient.delete(`/time-entries/${entryToDelete.id}`);
+      if (editingId === entryToDelete.id) {
+        setEditingId(null);
+      }
+      setEntryToDelete(null);
+      await onChanged();
+    } catch (deleteFailure) {
+      setDeleteError(translateApiError(t, deleteFailure));
+    } finally {
+      setIsDeleting(false);
     }
   }
 
@@ -139,9 +169,25 @@ export function TimesheetDayDialog({ userId, userName, date, entries, onClose, o
                   {t(`punchType.${entry.type}`, { ns: "hours" })} — {formatTime(entry.timestamp)}
                 </span>
                 {editingId !== entry.id && (
-                  <button type="button" onClick={() => startEditing(entry)}>
-                    <Pencil size={14} aria-hidden="true" /> {t("day.edit", { ns: "hours" })}
-                  </button>
+                  <KebabMenu
+                    label={t("day.menuLabel", { ns: "hours" })}
+                    items={[
+                      { key: "edit", label: t("day.edit", { ns: "hours" }), onSelect: () => startEditing(entry) },
+                      ...(canDelete
+                        ? [
+                            {
+                              key: "delete",
+                              label: t("day.delete", { ns: "hours" }),
+                              danger: true,
+                              onSelect: () => {
+                                setDeleteError(null);
+                                setEntryToDelete(entry);
+                              },
+                            },
+                          ]
+                        : []),
+                    ]}
+                  />
                 )}
               </div>
 
@@ -232,6 +278,21 @@ export function TimesheetDayDialog({ userId, userName, date, entries, onClose, o
         </form>
 
         <MediaLightbox media={lightboxMedia} onClose={() => setLightboxMedia(null)} />
+        {entryToDelete && (
+          <ConfirmDialog
+            title={t("day.deleteTitle", { ns: "hours" })}
+            message={t("day.deleteMessage", {
+              ns: "hours",
+              type: t(`punchType.${entryToDelete.type}`, { ns: "hours" }),
+              time: formatTime(entryToDelete.timestamp),
+            })}
+            confirmLabel={t("day.delete", { ns: "hours" })}
+            isConfirming={isDeleting}
+            error={deleteError}
+            onConfirm={() => void handleDelete()}
+            onCancel={() => setEntryToDelete(null)}
+          />
+        )}
       </div>
     </div>
   );

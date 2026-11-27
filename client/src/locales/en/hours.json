@@ -131,7 +131,11 @@
     "addTitle": "Add a missing punch",
     "typeLabel": "Type",
     "add": "Add",
-    "adding": "Adding..."
+    "adding": "Adding...",
+    "menuLabel": "Punch options",
+    "delete": "Delete",
+    "deleteTitle": "Delete punch",
+    "deleteMessage": "Delete \"{{type}} — {{time}}\"? The day's hours are recalculated. This can't be undone."
   },
   "advances": {
     "title": "Advances",

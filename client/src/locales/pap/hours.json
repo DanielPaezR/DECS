@@ -131,7 +131,11 @@
     "addTitle": "Agregá un marka ku a falta",
     "typeLabel": "Tipo",
     "add": "Agregá",
-    "adding": "Ta agregá..."
+    "adding": "Ta agregá...",
+    "menuLabel": "Opshonnan di e markashon",
+    "delete": "Eliminá",
+    "deleteTitle": "Eliminá markashon",
+    "deleteMessage": "Eliminá \"{{type}} — {{time}}\"? E oranan di e dia ta wordu kalkulá di nobo. No por bolbe atras."
   },
   "advances": {
     "title": "Adelanto",

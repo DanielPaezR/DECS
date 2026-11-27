@@ -1,6 +1,6 @@
 import { Prisma, PunchType, Role, TimeEntrySource } from "@prisma/client";
 import { prisma } from "../../config/prisma";
-import { PUNCH_PHOTOS_FOLDER, uploadImage } from "../../config/storage";
+import { PUNCH_PHOTOS_FOLDER, deleteImage, uploadImage } from "../../config/storage";
 import * as settingsService from "../settings/settings.service";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
@@ -797,6 +797,21 @@ export async function updateTimeEntry(editor: AuthUser, timeEntryId: string, inp
     },
     include: timeEntryInclude,
   });
+}
+
+/** Borra una marcacion cargada por error (ej. dos "Inicio de almuerzo"
+ * seguidos al completar la hoja de horas). Solo Administrador/Gerente (ver
+ * la ruta). La foto de entrada, si tenia, se borra de Cloudinary a mejor
+ * esfuerzo: si falla, la marcacion igual queda borrada. */
+export async function deleteTimeEntry(timeEntryId: string) {
+  const existing = await prisma.timeEntry.findUnique({ where: { id: timeEntryId } });
+  if (!existing) {
+    throw ApiError.notFound(ErrorCode.TIME_ENTRY_NOT_FOUND, "Marcación no encontrada");
+  }
+  await prisma.timeEntry.delete({ where: { id: timeEntryId } });
+  if (existing.photoPublicId) {
+    await deleteImage(existing.photoPublicId).catch(() => undefined);
+  }
 }
 
 export interface TodayTimeStatus {

@@ -77,6 +77,11 @@ export const update = asyncHandler(async (req: Request, res: Response) => {
   res.json({ timeEntry });
 });
 
+export const remove = asyncHandler(async (req: Request, res: Response) => {
+  await timeEntriesService.deleteTimeEntry(req.params.timeEntryId);
+  res.status(204).send();
+});
+
 export const createManual = asyncHandler(async (req: Request, res: Response) => {
   const input = createManualTimeEntrySchema.parse(req.body);
   const timeEntry = await timeEntriesService.createManualTimeEntry(req.user!, input);

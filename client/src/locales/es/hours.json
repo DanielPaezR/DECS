@@ -131,7 +131,11 @@
     "addTitle": "Agregar una marcación que faltó",
     "typeLabel": "Tipo",
     "add": "Agregar",
-    "adding": "Agregando..."
+    "adding": "Agregando...",
+    "menuLabel": "Opciones de la marcación",
+    "delete": "Eliminar",
+    "deleteTitle": "Eliminar marcación",
+    "deleteMessage": "¿Eliminar \"{{type}} — {{time}}\"? Las horas del día se recalculan. No se puede deshacer."
   },
   "advances": {
     "title": "Adelantos",

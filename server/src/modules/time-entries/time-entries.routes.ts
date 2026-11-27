@@ -25,3 +25,5 @@ timeEntriesRouter.post("/manual", authorize(Role.ADMINISTRADOR, Role.GERENTE), t
 timeEntriesRouter.get("/export", authorize(Role.ADMINISTRADOR, Role.GERENTE), timeEntriesController.exportHours);
 timeEntriesRouter.get("/", authorize(...MANAGERS), timeEntriesController.list);
 timeEntriesRouter.patch("/:timeEntryId", authorize(...MANAGERS), timeEntriesController.update);
+// Borrar una marcacion cargada por error: solo quien puede cargar marcaciones a mano.
+timeEntriesRouter.delete("/:timeEntryId", authorize(Role.ADMINISTRADOR, Role.GERENTE), timeEntriesController.remove);
