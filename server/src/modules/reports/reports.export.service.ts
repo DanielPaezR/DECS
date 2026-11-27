@@ -1,5 +1,6 @@
 import { ActivityStatus, Role } from "@prisma/client";
 import { prisma } from "../../config/prisma";
+import { formatHoursLabel } from "../../utils/formatHours";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
 import * as projectsService from "../projects/projects.service";
@@ -124,7 +125,7 @@ async function buildWorkerReport(user: AuthUser, userId: string): Promise<Report
         label: "Precio por hora extra",
         value: worker.overtimeHourlyRate ? formatCurrencyForReport(worker.overtimeHourlyRate.toNumber()) : "No especificado",
       },
-      { label: "Horas trabajadas (total)", value: `${totalHours} h` },
+      { label: "Horas trabajadas (total)", value: formatHoursLabel(totalHours) },
       {
         label: `Puntaje de ${String(monthlyScore.month).padStart(2, "0")}/${monthlyScore.year}`,
         value: `${monthlyScore.currentScore} (base ${monthlyScore.baseScore})`,
@@ -136,8 +137,8 @@ async function buildWorkerReport(user: AuthUser, userId: string): Promise<Report
         columns: ["Período", "Horas normales", "Horas extra", "Pago neto", "Estado", "Pagada el"],
         rows: payrollRuns.map((run) => [
           `${formatDateForReport(run.periodStart)} – ${formatDateForReport(run.periodEnd)}`,
-          `${roundHours(run.normalMinutes / 60)} h`,
-          `${roundHours(run.overtimeMinutes / 60)} h`,
+          formatHoursLabel(run.normalMinutes / 60),
+          formatHoursLabel(run.overtimeMinutes / 60),
           formatCurrencyForReport(Number(run.netPay)),
           run.status,
           formatDateForReport(run.paidAt),

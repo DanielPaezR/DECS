@@ -12,6 +12,7 @@ import type { User } from "../types/auth";
 import type { Project } from "../types/project";
 import type { PerformanceReport } from "../types/performanceReport";
 import { formatCurrency } from "../utils/formatCurrency";
+import { formatHoursFromDecimal } from "../utils/formatHours";
 
 function toStartOfDayIso(dateStr: string): string {
   return `${dateStr}T00:00:00.000Z`;
@@ -305,7 +306,7 @@ export function PerformanceReportPage() {
                       <tr key={row.userId}>
                         <td>{row.userName}</td>
                         <td>{row.completedActivities}</td>
-                        <td>{row.hoursWorked}</td>
+                        <td>{formatHoursFromDecimal(row.hoursWorked)}</td>
                         <td>{row.activitiesPerHour === null ? noDataLabel : row.activitiesPerHour}</td>
                       </tr>
                     ))}

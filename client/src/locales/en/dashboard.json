@@ -11,7 +11,7 @@
       "completedActivitiesTrend_one": "{{count}} last week",
       "completedActivitiesTrend_other": "{{count}} last week",
       "teamHours": "Team hours this week",
-      "hoursValue": "{{hours}} h",
+      "hoursValue": "{{hours}}",
       "approvalRate": "Evidence approval rate (last month)",
       "activeProjects": "Active projects by priority",
       "topWorkers": "Top workers this week",

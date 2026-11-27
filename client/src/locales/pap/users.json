@@ -44,7 +44,7 @@
     "noProjects": "Ainda no a trahá den ningun proyekto",
     "paySection": "Salario i oranan di e luna aki",
     "hoursThisMonthLabel": "Oranan trahá e luna aki",
-    "hoursValue": "{{hours}} h",
+    "hoursValue": "{{hours}}",
     "changePhotoButton": "Kambia foto",
     "uploadingPhoto": "Ta subi...",
     "deactivateButton": "Desaktivá",

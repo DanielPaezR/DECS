@@ -1,5 +1,6 @@
 import PDFDocument from "pdfkit";
 import { formatCurrencyForReport, formatDateForReport } from "./reportDocument";
+import { formatHoursLabel } from "../../utils/formatHours";
 
 // Mismos colores de marca ya establecidos en client/src/index.css
 // (--navy-900, --lime-500, --gold-500) — coherentes con el resto de la
@@ -69,11 +70,6 @@ export interface WorkerResumeReportData {
     events: WorkerResumeScoreEvent[];
   };
   generatedAt: Date;
-}
-
-function roundHours(value: number): number {
-  // Horas con 2 decimales (23 min = 0.38 h).
-  return Math.round(value * 100) / 100;
 }
 
 function getInitials(name: string): string {
@@ -318,7 +314,7 @@ export function renderWorkerReportPdf(data: WorkerResumeReportData, photoBuffer:
         label: "PRECIO POR HORA EXTRA",
         value: data.overtimeHourlyRate ? formatCurrencyForReport(data.overtimeHourlyRate) : "No especificado",
       },
-      { label: "HORAS TRABAJADAS (TOTAL)", value: `${data.totalHours} h` },
+      { label: "HORAS TRABAJADAS (TOTAL)", value: formatHoursLabel(data.totalHours) },
     ]);
     pdf.moveDown(0.6);
 
@@ -328,8 +324,8 @@ export function renderWorkerReportPdf(data: WorkerResumeReportData, photoBuffer:
       ["Período", "Horas normales", "Horas extra", "Pago neto", "Estado", "Pagada el"],
       data.payrollRuns.map((run) => [
         `${formatDateForReport(run.periodStart)} – ${formatDateForReport(run.periodEnd)}`,
-        `${roundHours(run.normalMinutes / 60)} h`,
-        `${roundHours(run.overtimeMinutes / 60)} h`,
+        formatHoursLabel(run.normalMinutes / 60),
+        formatHoursLabel(run.overtimeMinutes / 60),
         formatCurrencyForReport(run.netPay),
         run.status,
         formatDateForReport(run.paidAt),

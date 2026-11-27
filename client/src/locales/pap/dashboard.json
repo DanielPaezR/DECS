@@ -11,7 +11,7 @@
       "completedActivitiesTrend_one": "{{count}} siman pasá",
       "completedActivitiesTrend_other": "{{count}} siman pasá",
       "teamHours": "Oranan di ekipo e siman aki",
-      "hoursValue": "{{hours}} h",
+      "hoursValue": "{{hours}}",
       "approvalRate": "Tasa di aprobashon di evidensia (ultimo luna)",
       "activeProjects": "Proyekto aktivo pa prioridat",
       "topWorkers": "Top trahadónan e siman aki",

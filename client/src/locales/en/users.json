@@ -44,7 +44,7 @@
     "noProjects": "Hasn't worked on any projects yet",
     "paySection": "Pay and hours this month",
     "hoursThisMonthLabel": "Hours worked this month",
-    "hoursValue": "{{hours}} h",
+    "hoursValue": "{{hours}}",
     "changePhotoButton": "Change photo",
     "uploadingPhoto": "Uploading...",
     "deactivateButton": "Deactivate",

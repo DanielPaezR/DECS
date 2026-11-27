@@ -1,6 +1,16 @@
-/** UserDaySummary.totalMinutes -> "1.50h", etc. Unica fuente para no repetir
- * el mismo (totalMinutes / 60).toFixed(2) en cada pantalla que muestra horas. */
-// Dos decimales: 23 min = 0.38h (con uno solo se veia 0.4h y no se sabia cuantos minutos eran).
+/** Minutos -> "7h 50m" (igual que la app anterior), "45m" o "8h". Unica fuente
+ * para todas las pantallas que muestran horas. */
 export function formatHoursFromMinutes(totalMinutes: number): string {
-  return `${(totalMinutes / 60).toFixed(2)}h`;
+  const rounded = Math.max(0, Math.round(totalMinutes));
+  const hours = Math.floor(rounded / 60);
+  const minutes = rounded % 60;
+  if (hours === 0) {
+    return `${minutes}m`;
+  }
+  return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`;
+}
+
+/** Horas en decimal (lo que mandan el panel y los reportes, ej. 7.83) -> "7h 50m". */
+export function formatHoursFromDecimal(hours: number): string {
+  return formatHoursFromMinutes(hours * 60);
 }

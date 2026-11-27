@@ -6,6 +6,7 @@ import { apiClient } from "../api/client";
 import { PageHeader } from "../components/PageHeader";
 import { translateStatus } from "../i18n/statusLabel";
 import type { ProjectPriority } from "../types/project";
+import { formatHoursFromDecimal } from "../utils/formatHours";
 
 interface ActivitySummary {
   id: string;
@@ -129,7 +130,7 @@ export function SupervisorDashboardPage() {
           </div>
           <span className="stat-card__label">{t("supervisor.stats.teamHours", { ns: "dashboard" })}</span>
           <span className="stat-card__value">
-            {t("supervisor.stats.hoursValue", { ns: "dashboard", hours: data.stats.teamHoursThisWeek })}
+            {t("supervisor.stats.hoursValue", { ns: "dashboard", hours: formatHoursFromDecimal(data.stats.teamHoursThisWeek) })}
           </span>
         </div>
 
@@ -180,7 +181,7 @@ export function SupervisorDashboardPage() {
             <ul className="stat-card__list">
               {data.stats.topWorkersThisWeek.map((worker) => (
                 <li key={worker.name}>
-                  {worker.name} — {t("supervisor.stats.hoursValue", { ns: "dashboard", hours: worker.hours })}
+                  {worker.name} — {t("supervisor.stats.hoursValue", { ns: "dashboard", hours: formatHoursFromDecimal(worker.hours) })}
                 </li>
               ))}
             </ul>

@@ -19,6 +19,7 @@ import type { MonthlyScore } from "../types/workerScore";
 import type { WorkerProfile } from "../types/workerProfile";
 import { formatCurrency, formatHourlyRate } from "../utils/formatCurrency";
 import { timeAgo } from "../utils/timeAgo";
+import { formatHoursFromDecimal } from "../utils/formatHours";
 
 interface EditFormState {
   name: string;
@@ -896,7 +897,7 @@ export function WorkerProfilePage() {
               )}
               <div>
                 <dt>{t("profile.hoursThisMonthLabel", { ns: "users" })}</dt>
-                <dd>{t("profile.hoursValue", { ns: "users", hours: profile.hoursThisMonth })}</dd>
+                <dd>{t("profile.hoursValue", { ns: "users", hours: formatHoursFromDecimal(profile.hoursThisMonth) })}</dd>
               </div>
             </dl>
           </section>
