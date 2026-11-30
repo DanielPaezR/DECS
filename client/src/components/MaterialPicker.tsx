@@ -16,6 +16,18 @@ export interface MaterialChoice {
   itemId: string | null;
   name: string;
   unit: string;
+  photoUrl?: string | null;
+}
+
+/** Miniatura del material (o un recuadro con una caja si no tiene foto). */
+function MaterialThumb({ photoUrl }: { photoUrl?: string | null }) {
+  return photoUrl ? (
+    <img src={photoUrl} alt="" className="material-picker__thumb" loading="lazy" />
+  ) : (
+    <span className="material-picker__thumb material-picker__thumb--empty" aria-hidden="true">
+      📦
+    </span>
+  );
 }
 
 interface MaterialPickerProps {
@@ -52,6 +64,7 @@ export function MaterialPicker({ items, choice, onChoose, placeholder, allowFree
   if (choice) {
     return (
       <div className="material-picker material-picker--chosen">
+        {choice.itemId && <MaterialThumb photoUrl={choice.photoUrl} />}
         <span className="material-picker__chosen-name">{choice.name}</span>
         <SearchIcon />
         <button type="button" className="material-picker__clear" onClick={() => onChoose(null)} aria-label={t("clearMaterial")}>
@@ -82,7 +95,7 @@ export function MaterialPicker({ items, choice, onChoose, placeholder, allowFree
           }
           event.preventDefault();
           if (matches[0]) {
-            choose({ itemId: matches[0].id, name: matches[0].name, unit: matches[0].unit });
+            choose({ itemId: matches[0].id, name: matches[0].name, unit: matches[0].unit, photoUrl: matches[0].photoUrl });
           } else if (needle && allowFreeText) {
             choose({ itemId: null, name: query.trim(), unit: "" });
           }
@@ -93,8 +106,16 @@ export function MaterialPicker({ items, choice, onChoose, placeholder, allowFree
         <ul id={listId} className="material-picker__results" role="listbox">
           {matches.map((item) => (
             <li key={item.id} role="option" aria-selected={false}>
-              <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => choose({ itemId: item.id, name: item.name, unit: item.unit })}>
-                {item.name} <span className="material-picker__unit">({item.unit})</span>
+              <button
+                type="button"
+                className="material-picker__option"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => choose({ itemId: item.id, name: item.name, unit: item.unit, photoUrl: item.photoUrl })}
+              >
+                <MaterialThumb photoUrl={item.photoUrl} />
+                <span>
+                  {item.name} <span className="material-picker__unit">({item.unit})</span>
+                </span>
               </button>
             </li>
           ))}

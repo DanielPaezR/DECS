@@ -219,7 +219,10 @@ export function MaterialUsagePanel({ projectId, activityId }: MaterialUsagePanel
           <ul className="material-rows">
             {lines.map((line) => (
               <li key={line.key} className="material-row">
-                <span className="material-row__name">{line.name}</span>
+                <span className="material-row__name">
+                  {line.photoUrl ? <img src={line.photoUrl} alt="" className="material-picker__thumb" /> : null}
+                  <span>{line.name}</span>
+                </span>
                 <input
                   type="number"
                   min="1"

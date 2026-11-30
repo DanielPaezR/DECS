@@ -4842,3 +4842,43 @@ th {
   color: var(--danger);
   font-weight: 600;
 }
+
+/* Foto del material en el buscador (Entregar material, Material usado...) */
+.material-picker__option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.material-picker__thumb {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  object-fit: cover;
+  background: var(--bg);
+}
+
+.material-picker__thumb--empty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  border: 1px solid var(--border);
+}
+
+.material-picker--chosen .material-picker__thumb {
+  width: 32px;
+  height: 32px;
+}
+
+.material-row__name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.material-row__name .material-picker__thumb {
+  width: 32px;
+  height: 32px;
+}
