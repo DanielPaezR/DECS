@@ -191,7 +191,7 @@ export function useShiftPunch() {
   // si no se usa, es puramente para "despertar" el calculo de formatElapsed.
   const [, setTick] = useState(0);
   // input[type=file] oculto, disparado por el boton "Iniciar jornada" --
-  // capture="environment" abre la camara directo en celulares en vez de la
+  // capture="user" (frontal) es el respaldo si no hay camara en la app; en vez de la
   // galeria (ver comentario en el input en ShiftPunchCard).
   const entradaPhotoInputRef = useRef<HTMLInputElement>(null);
   // Tipo de marcacion que espera la foto que se esta tomando (ENTRADA o SALIDA).
@@ -267,13 +267,12 @@ export function useShiftPunch() {
   function startPhotoPunch(type: PunchType) {
     photoPunchTypeRef.current = type;
     setPhotoPunchType(type);
-    // Celular (puntero tactil): el input con capture="environment" abre la app
-    // de camara nativa, mejor calidad y flujo que un video embebido. Computador:
-    // ese mismo input solo abre el explorador de archivos (no deja tomar una
-    // foto), asi que se usa la webcam via getUserMedia en un modal.
-    const isTouchDevice = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+    // Siempre la camara dentro de la app (getUserMedia, camara frontal): asi
+    // en el celular solo sale la selfie, sin poder voltear a la trasera (la app
+    // de camara del telefono siempre deja voltearla). Sin camara disponible
+    // (navegador viejo), cae al input con capture="user".
     const hasWebcamApi = Boolean(navigator.mediaDevices?.getUserMedia);
-    if (hasWebcamApi && !isTouchDevice) {
+    if (hasWebcamApi) {
       setIsCameraOpen(true);
       return;
     }

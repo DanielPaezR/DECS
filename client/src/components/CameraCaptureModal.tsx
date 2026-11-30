@@ -19,8 +19,8 @@ type CameraState = "starting" | "ready" | "denied" | "unavailable";
 
 /** Foto tomada en el momento con la camara del dispositivo (getUserMedia),
  * para computadores donde un <input type="file"> solo abriria el explorador
- * de archivos. En celulares se sigue usando capture="environment" (ver
- * useShiftPunch), que abre la app de camara nativa. */
+ * de archivos, y para el ponche tambien en celulares (solo camara frontal, ver
+ * useShiftPunch). */
 export function CameraCaptureModal({ onCapture, onCancel, onUseFile, title, facingMode = "user", filePrefix = "entrada" }: CameraCaptureModalProps) {
   const { t } = useTranslation(["hours"]);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -87,7 +87,7 @@ export function CameraCaptureModal({ onCapture, onCancel, onUseFile, title, faci
 
         {(state === "starting" || state === "ready") && (
           <>
-            <video ref={videoRef} className="camera-modal__video" autoPlay playsInline muted />
+            <video ref={videoRef} className={facingMode === "user" ? "camera-modal__video camera-modal__video--mirror" : "camera-modal__video"} autoPlay playsInline muted />
             {state === "starting" && <p className="form-hint">{t("camera.starting", { ns: "hours" })}</p>}
             <div className="form-actions">
               <button type="button" className="punch-button punch-button--in" onClick={handleCapture} disabled={state !== "ready"}>

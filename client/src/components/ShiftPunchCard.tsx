@@ -128,14 +128,14 @@ export function ShiftPunchCard({ punch }: ShiftPunchCardProps) {
           </span>
         )}
 
-        {/* capture="environment" abre la camara trasera directo en celulares
+        {/* Respaldo si no hay camara dentro de la app: capture="user" pide la frontal
             (no la galeria) -- foto tomada en el momento, no una vieja, para
             que sirva como control anti-fraude. Sirve para ENTRADA y SALIDA. */}
         <input
           ref={entradaPhotoInputRef}
           type="file"
           accept="image/*"
-          capture="environment"
+          capture="user"
           hidden
           onChange={(event) => void handleEntradaPhotoSelected(event)}
         />

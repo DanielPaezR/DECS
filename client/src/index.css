@@ -4882,3 +4882,16 @@ th {
   width: 32px;
   height: 32px;
 }
+
+/* Selfie: la vista previa en espejo, como la camara frontal del telefono. */
+.camera-modal__video--mirror {
+  transform: scaleX(-1);
+}
+
+/* En celular la camara del ponche ocupa casi toda la pantalla. */
+@media (max-width: 640px) {
+  .camera-modal__video {
+    max-height: 65vh;
+    aspect-ratio: 3 / 4;
+  }
+}
