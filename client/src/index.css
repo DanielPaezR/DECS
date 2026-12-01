@@ -4904,3 +4904,23 @@ th {
   font-weight: 600;
   color: var(--text-h);
 }
+
+/* Emergencias: badge de prioridad + menu de tres puntos, y secciones */
+.emergency-card__header-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.emergency-section {
+  margin-bottom: 24px;
+}
+
+.emergency-section > summary {
+  margin-bottom: 0;
+}
+
+.emergency-section[open] > summary {
+  margin-bottom: 16px;
+}

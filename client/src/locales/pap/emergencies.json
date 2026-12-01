@@ -58,5 +58,18 @@
   },
   "reportedAt": "Reportá dia {{date}}",
   "scheduledAt": "📅 Atendé: {{date}}",
-  "scheduledAtLabel": "Fecha i ora di atenshon (opshonal)"
+  "scheduledAtLabel": "Fecha i ora di atenshon (opshonal)",
+  "menuLabel": "Opshonnan di {{title}}",
+  "delete": {
+    "option": "Eliminá",
+    "title": "Eliminá emergensia",
+    "message": "Eliminá \"{{title}}\"? E ta wordu kitá tambe di e téknikonan asigná. No por bolbe atras.",
+    "confirm": "Eliminá"
+  },
+  "sections": {
+    "pending_one": "Pendiente ({{count}})",
+    "pending_other": "Pendiente ({{count}})",
+    "done_one": "Atendé ({{count}})",
+    "done_other": "Atendé ({{count}})"
+  }
 }

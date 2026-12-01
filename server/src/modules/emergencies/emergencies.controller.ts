@@ -43,3 +43,8 @@ export const resolve = asyncHandler(async (req: Request, res: Response) => {
   const emergency = await emergenciesService.resolveEmergency(req.params.emergencyId, input);
   res.json({ emergency });
 });
+
+export const remove = asyncHandler(async (req: Request, res: Response) => {
+  await emergenciesService.deleteEmergency(req.params.emergencyId);
+  res.status(204).send();
+});

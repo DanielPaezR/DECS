@@ -232,3 +232,10 @@ export async function resolveEmergency(emergencyId: string, input: ResolveEmerge
     include: emergencyInclude,
   });
 }
+
+/** Borra una emergencia (cancelada o cargada por error). Sus asignaciones se
+ * borran en cascada. */
+export async function deleteEmergency(emergencyId: string) {
+  await getEmergencyOrThrow(emergencyId);
+  await prisma.emergency.delete({ where: { id: emergencyId } });
+}

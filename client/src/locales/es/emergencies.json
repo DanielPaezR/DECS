@@ -58,5 +58,18 @@
   },
   "reportedAt": "Reportada el {{date}}",
   "scheduledAt": "📅 Atender: {{date}}",
-  "scheduledAtLabel": "Fecha y hora de atención (opcional)"
+  "scheduledAtLabel": "Fecha y hora de atención (opcional)",
+  "menuLabel": "Opciones de {{title}}",
+  "delete": {
+    "option": "Eliminar",
+    "title": "Eliminar emergencia",
+    "message": "¿Eliminar \"{{title}}\"? Se quita también de los técnicos asignados. No se puede deshacer.",
+    "confirm": "Eliminar"
+  },
+  "sections": {
+    "pending_one": "Pendiente ({{count}})",
+    "pending_other": "Pendientes ({{count}})",
+    "done_one": "Atendida ({{count}})",
+    "done_other": "Atendidas ({{count}})"
+  }
 }

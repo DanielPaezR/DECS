@@ -58,5 +58,18 @@
   },
   "reportedAt": "Reported {{date}}",
   "scheduledAt": "📅 Attend: {{date}}",
-  "scheduledAtLabel": "Date and time to attend (optional)"
+  "scheduledAtLabel": "Date and time to attend (optional)",
+  "menuLabel": "Options for {{title}}",
+  "delete": {
+    "option": "Delete",
+    "title": "Delete emergency",
+    "message": "Delete \"{{title}}\"? It's also removed from the assigned technicians. This can't be undone.",
+    "confirm": "Delete"
+  },
+  "sections": {
+    "pending_one": "Pending ({{count}})",
+    "pending_other": "Pending ({{count}})",
+    "done_one": "Attended ({{count}})",
+    "done_other": "Attended ({{count}})"
+  }
 }

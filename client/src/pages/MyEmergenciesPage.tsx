@@ -60,6 +60,63 @@ export function MyEmergenciesPage() {
     (a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority],
   );
 
+  // Pendientes arriba; las ya atendidas (resueltas) aparte, plegadas.
+  const pendingEmergencies = sortedEmergencies.filter((emergency) => emergency.status !== "RESUELTA");
+  const doneEmergencies = sortedEmergencies
+    .filter((emergency) => emergency.status === "RESUELTA")
+    .sort((x, y) => new Date(y.resolvedAt ?? y.createdAt).getTime() - new Date(x.resolvedAt ?? x.createdAt).getTime());
+
+  const renderList = (list: Emergency[]) => (
+    <ul className="card-list">
+        {list.map((emergency) => {
+          const directionsUrl = resolveMapsUrl(emergency.locationMapsUrl, null);
+          return (
+            <li key={emergency.id} className="card">
+              <div className="card-header">
+                <span className="card-title">{emergency.title}</span>
+                <span className={priorityBadgeClassName(emergency.priority)}>
+                  {translateStatus(t, "emergencies", "priority", emergency.priority)}
+                </span>
+              </div>
+              <span className="card-meta">
+                {translateStatus(t, "emergencies", "status", emergency.status)}
+                {emergency.project && ` · ${emergency.project.name}`}
+                {" · "}
+                {t("reportedBy", { ns: "emergencies", name: emergency.reportedBy.name })}
+              </span>
+              {emergency.scheduledAt && (
+                <span className="emergency-scheduled">
+                  {t("scheduledAt", { ns: "emergencies", date: formatEmergencyDateTime(emergency.scheduledAt) })}
+                </span>
+              )}
+              <p className="card-description">{emergency.description}</p>
+
+              {emergency.status === "RESUELTA" && (
+                <p className="card-description">
+                  {t("resolvedLabel", { ns: "emergencies" })}
+                  {emergency.resolutionNote ? `: ${emergency.resolutionNote}` : ""}
+                </p>
+              )}
+
+              {directionsUrl && (
+                <div className="activity-actions">
+                  <a
+                    href={directionsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="activity-action-button activity-action-button--secondary"
+                  >
+                    <MapPin size={18} aria-hidden="true" />
+                    <span>{t("mine.directionsButton", { ns: "emergencies" })}</span>
+                  </a>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+  );
+
   return (
     <div className="my-emergencies-page">
       <PageHeader title={t("mine.title", { ns: "emergencies" })} />
@@ -78,54 +135,22 @@ export function MyEmergenciesPage() {
         (sortedEmergencies.length === 0 ? (
           <p>{t("mine.empty", { ns: "emergencies" })}</p>
         ) : (
-          <ul className="card-list">
-            {sortedEmergencies.map((emergency) => {
-              const directionsUrl = resolveMapsUrl(emergency.locationMapsUrl, null);
-              return (
-                <li key={emergency.id} className="card">
-                  <div className="card-header">
-                    <span className="card-title">{emergency.title}</span>
-                    <span className={priorityBadgeClassName(emergency.priority)}>
-                      {translateStatus(t, "emergencies", "priority", emergency.priority)}
-                    </span>
-                  </div>
-                  <span className="card-meta">
-                    {translateStatus(t, "emergencies", "status", emergency.status)}
-                    {emergency.project && ` · ${emergency.project.name}`}
-                    {" · "}
-                    {t("reportedBy", { ns: "emergencies", name: emergency.reportedBy.name })}
-                  </span>
-                  {emergency.scheduledAt && (
-                    <span className="emergency-scheduled">
-                      {t("scheduledAt", { ns: "emergencies", date: formatEmergencyDateTime(emergency.scheduledAt) })}
-                    </span>
-                  )}
-                  <p className="card-description">{emergency.description}</p>
-
-                  {emergency.status === "RESUELTA" && (
-                    <p className="card-description">
-                      {t("resolvedLabel", { ns: "emergencies" })}
-                      {emergency.resolutionNote ? `: ${emergency.resolutionNote}` : ""}
-                    </p>
-                  )}
-
-                  {directionsUrl && (
-                    <div className="activity-actions">
-                      <a
-                        href={directionsUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="activity-action-button activity-action-button--secondary"
-                      >
-                        <MapPin size={18} aria-hidden="true" />
-                        <span>{t("mine.directionsButton", { ns: "emergencies" })}</span>
-                      </a>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          <>
+            {pendingEmergencies.length > 0 && (
+              <section className="emergency-section">
+                <h2 className="section-label">
+                  {t("sections.pending", { ns: "emergencies", count: pendingEmergencies.length })}
+                </h2>
+                {renderList(pendingEmergencies)}
+              </section>
+            )}
+            {doneEmergencies.length > 0 && (
+              <details className="project-detail-accordion emergency-section" open={pendingEmergencies.length === 0}>
+                <summary>{t("sections.done", { ns: "emergencies", count: doneEmergencies.length })}</summary>
+                {renderList(doneEmergencies)}
+              </details>
+            )}
+          </>
         ))}
     </div>
   );

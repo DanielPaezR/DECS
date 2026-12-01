@@ -88,6 +88,28 @@ describe("emergencies — quien puede reportar/gestionar vs. la vista propia del
     expect(saved.status).toBe("ASIGNADA");
   });
 
+  it("se puede eliminar una emergencia (con sus asignaciones); un trabajador no puede", async () => {
+    const supervisor = await createAndLoginUser(app, { role: Role.SUPERVISOR });
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    const createRes = await request(app)
+      .post("/api/emergencies")
+      .set(...authHeader(supervisor.accessToken))
+      .send({ title: "Emergencia cancelada", description: "x" });
+    const id = createRes.body.emergency.id;
+    await request(app)
+      .post(`/api/emergencies/${id}/assignments`)
+      .set(...authHeader(supervisor.accessToken))
+      .send({ userId: worker.user.id });
+
+    const byWorker = await request(app).delete(`/api/emergencies/${id}`).set(...authHeader(worker.accessToken));
+    expect(byWorker.status).toBe(403);
+
+    const res = await request(app).delete(`/api/emergencies/${id}`).set(...authHeader(supervisor.accessToken));
+    expect(res.status).toBe(204);
+    expect(await prisma.emergency.findUnique({ where: { id } })).toBeNull();
+    expect(await prisma.emergencyAssignment.count({ where: { emergencyId: id } })).toBe(0);
+  });
+
   it("al crear se puede poner la fecha y hora de atencion", async () => {
     const supervisor = await createAndLoginUser(app, { role: Role.SUPERVISOR });
     const res = await request(app)

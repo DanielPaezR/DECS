@@ -5,6 +5,7 @@ import { Navigate } from "react-router-dom";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { KebabMenu } from "../components/KebabMenu";
 import { PageHeader } from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
@@ -54,6 +55,10 @@ export function EmergenciesPage() {
   const [resolutionNote, setResolutionNote] = useState("");
   const [isResolving, setIsResolving] = useState(false);
   const [resolveError, setResolveError] = useState<string | null>(null);
+
+  const [emergencyToDelete, setEmergencyToDelete] = useState<Emergency | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
   const [statusUpdateError, setStatusUpdateError] = useState<string | null>(null);
@@ -165,6 +170,23 @@ export function EmergenciesPage() {
     }
   }
 
+  async function handleDelete() {
+    if (!emergencyToDelete) {
+      return;
+    }
+    setDeleteError(null);
+    setIsDeleting(true);
+    try {
+      await apiClient.delete(`/emergencies/${emergencyToDelete.id}`);
+      setEmergencyToDelete(null);
+      await loadEmergencies();
+    } catch (error) {
+      setDeleteError(translateApiError(t, error));
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
   async function handleMarkInProgress(emergencyId: string) {
     setStatusUpdateError(null);
     setUpdatingStatusId(emergencyId);
@@ -197,6 +219,172 @@ export function EmergenciesPage() {
       setIsResolving(false);
     }
   }
+
+  // Pendientes arriba; las ya atendidas (resueltas) aparte, plegadas.
+  const pendingEmergencies = (emergencies ?? []).filter((emergency) => emergency.status !== "RESUELTA");
+  const doneEmergencies = (emergencies ?? [])
+    .filter((emergency) => emergency.status === "RESUELTA")
+    .sort((x, y) => new Date(y.resolvedAt ?? y.createdAt).getTime() - new Date(x.resolvedAt ?? x.createdAt).getTime());
+
+  const renderList = (list: Emergency[]) => (
+    <ul className="card-list">
+        {list.map((emergency) => (
+          <li key={emergency.id} className="card">
+            <div className="card-header">
+              <span className="card-title">{emergency.title}</span>
+              <span className="emergency-card__header-end">
+                <span className={priorityBadgeClassName(emergency.priority)}>
+                  {translateStatus(t, "emergencies", "priority", emergency.priority)}
+                </span>
+                <KebabMenu
+                  label={t("menuLabel", { ns: "emergencies", title: emergency.title })}
+                  items={[
+                    {
+                      key: "delete",
+                      label: t("delete.option", { ns: "emergencies" }),
+                      danger: true,
+                      onSelect: () => {
+                        setDeleteError(null);
+                        setEmergencyToDelete(emergency);
+                      },
+                    },
+                  ]}
+                />
+              </span>
+            </div>
+            <span className="card-meta">
+              {translateStatus(t, "emergencies", "status", emergency.status)}
+              {emergency.project && ` · ${emergency.project.name}`}
+              {" · "}
+              {t("reportedBy", { ns: "emergencies", name: emergency.reportedBy.name })}
+            </span>
+            <span className="card-meta">
+              {t("reportedAt", { ns: "emergencies", date: formatEmergencyDateTime(emergency.createdAt) })}
+            </span>
+            {emergency.scheduledAt && (
+              <span className="emergency-scheduled">
+                {t("scheduledAt", { ns: "emergencies", date: formatEmergencyDateTime(emergency.scheduledAt) })}
+              </span>
+            )}
+            <p className="card-description">{emergency.description}</p>
+
+            {emergency.assignments.length > 0 && (
+              <span className="card-meta">
+                {t("assignedTo", {
+                  ns: "emergencies",
+                  names: emergency.assignments.map((assignment) => assignment.user.name).join(", "),
+                })}
+              </span>
+            )}
+
+            {emergency.status === "RESUELTA" && (
+              <p className="card-description">
+                {t("resolvedLabel", { ns: "emergencies" })}
+                {emergency.resolutionNote ? `: ${emergency.resolutionNote}` : ""}
+              </p>
+            )}
+
+            {emergency.status !== "RESUELTA" && (
+              <div className="card-actions">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAssigningEmergencyId(emergency.id);
+                    setSelectedWorkerId("");
+                    setAssignScheduledAt(toDateTimeLocalValue(emergency.scheduledAt));
+                    setAssignError(null);
+                  }}
+                >
+                  {t("assign.button", { ns: "emergencies" })}
+                </button>
+                {emergency.status === "ASIGNADA" && (
+                  <button
+                    type="button"
+                    onClick={() => void handleMarkInProgress(emergency.id)}
+                    disabled={updatingStatusId === emergency.id}
+                  >
+                    {t("markInProgressButton", { ns: "emergencies" })}
+                  </button>
+                )}
+                {/* Resolver exige que ya tenga datos de asignacion (ver
+                    RESOLVABLE_STATUSES en emergencies.service.ts) — el
+                    backend rechaza intentar resolver una REPORTADA sin
+                    asignar, asi que el boton ni siquiera se muestra en
+                    ese estado en vez de dejar que el manager lo toque y
+                    reciba un error. */}
+                {(emergency.status === "ASIGNADA" || emergency.status === "EN_PROGRESO") && (
+                  <button
+                    type="button"
+                    className="danger-button"
+                    onClick={() => {
+                      setEmergencyToResolve(emergency);
+                      setResolutionNote("");
+                      setResolveError(null);
+                    }}
+                  >
+                    {t("resolveButton", { ns: "emergencies" })}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {assigningEmergencyId === emergency.id && (
+              <form className="inline-form" onSubmit={(event) => void handleAssign(event)}>
+                <label>
+                  {t("assign.workerLabel", { ns: "emergencies" })}
+                  <select
+                    value={selectedWorkerId}
+                    onChange={(event) => setSelectedWorkerId(event.target.value)}
+                    required
+                  >
+                    <option value="">{t("assign.workerPlaceholder", { ns: "emergencies" })}</option>
+                    {[
+                      { key: "technicians", roles: ["TRABAJADOR_CAMPO"] },
+                      { key: "bosses", roles: ["SUPERVISOR", "ADMINISTRADOR", "GERENTE"] },
+                    ].map((group) => {
+                      const people = (availableWorkers ?? []).filter(
+                        (worker) =>
+                          group.roles.includes(worker.role) && !emergency.assignments.some((a) => a.userId === worker.id),
+                      );
+                      return people.length === 0 ? null : (
+                        <optgroup key={group.key} label={t(`assign.group.${group.key}`, { ns: "emergencies" })}>
+                          {people.map((worker) => (
+                            <option key={worker.id} value={worker.id}>
+                              {worker.id === user?.id ? t("assign.me", { ns: "emergencies", name: worker.name }) : worker.name}
+                            </option>
+                          ))}
+                        </optgroup>
+                      );
+                    })}
+                  </select>
+                </label>
+                <label>
+                  {t("scheduledAtLabel", { ns: "emergencies" })}
+                  <input
+                    type="datetime-local"
+                    value={assignScheduledAt}
+                    onChange={(event) => setAssignScheduledAt(event.target.value)}
+                  />
+                </label>
+                {assignError && (
+                  <p className="form-error" role="alert">
+                    {assignError}
+                  </p>
+                )}
+                <div className="form-actions">
+                  <button type="submit" disabled={isAssigning}>
+                    {isAssigning ? t("assign.saving", { ns: "emergencies" }) : t("assign.save", { ns: "emergencies" })}
+                  </button>
+                  <button type="button" onClick={() => setAssigningEmergencyId(null)}>
+                    {t("actions.cancel", { ns: "common" })}
+                  </button>
+                </div>
+              </form>
+            )}
+          </li>
+        ))}
+      </ul>
+  );
 
   return (
     <div className="emergencies-page">
@@ -311,148 +499,35 @@ export function EmergenciesPage() {
         (emergencies.length === 0 ? (
           <p>{t("empty", { ns: "emergencies" })}</p>
         ) : (
-          <ul className="card-list">
-            {emergencies.map((emergency) => (
-              <li key={emergency.id} className="card">
-                <div className="card-header">
-                  <span className="card-title">{emergency.title}</span>
-                  <span className={priorityBadgeClassName(emergency.priority)}>
-                    {translateStatus(t, "emergencies", "priority", emergency.priority)}
-                  </span>
-                </div>
-                <span className="card-meta">
-                  {translateStatus(t, "emergencies", "status", emergency.status)}
-                  {emergency.project && ` · ${emergency.project.name}`}
-                  {" · "}
-                  {t("reportedBy", { ns: "emergencies", name: emergency.reportedBy.name })}
-                </span>
-                <span className="card-meta">
-                  {t("reportedAt", { ns: "emergencies", date: formatEmergencyDateTime(emergency.createdAt) })}
-                </span>
-                {emergency.scheduledAt && (
-                  <span className="emergency-scheduled">
-                    {t("scheduledAt", { ns: "emergencies", date: formatEmergencyDateTime(emergency.scheduledAt) })}
-                  </span>
-                )}
-                <p className="card-description">{emergency.description}</p>
-
-                {emergency.assignments.length > 0 && (
-                  <span className="card-meta">
-                    {t("assignedTo", {
-                      ns: "emergencies",
-                      names: emergency.assignments.map((assignment) => assignment.user.name).join(", "),
-                    })}
-                  </span>
-                )}
-
-                {emergency.status === "RESUELTA" && (
-                  <p className="card-description">
-                    {t("resolvedLabel", { ns: "emergencies" })}
-                    {emergency.resolutionNote ? `: ${emergency.resolutionNote}` : ""}
-                  </p>
-                )}
-
-                {emergency.status !== "RESUELTA" && (
-                  <div className="card-actions">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAssigningEmergencyId(emergency.id);
-                        setSelectedWorkerId("");
-                        setAssignScheduledAt(toDateTimeLocalValue(emergency.scheduledAt));
-                        setAssignError(null);
-                      }}
-                    >
-                      {t("assign.button", { ns: "emergencies" })}
-                    </button>
-                    {emergency.status === "ASIGNADA" && (
-                      <button
-                        type="button"
-                        onClick={() => void handleMarkInProgress(emergency.id)}
-                        disabled={updatingStatusId === emergency.id}
-                      >
-                        {t("markInProgressButton", { ns: "emergencies" })}
-                      </button>
-                    )}
-                    {/* Resolver exige que ya tenga datos de asignacion (ver
-                        RESOLVABLE_STATUSES en emergencies.service.ts) — el
-                        backend rechaza intentar resolver una REPORTADA sin
-                        asignar, asi que el boton ni siquiera se muestra en
-                        ese estado en vez de dejar que el manager lo toque y
-                        reciba un error. */}
-                    {(emergency.status === "ASIGNADA" || emergency.status === "EN_PROGRESO") && (
-                      <button
-                        type="button"
-                        className="danger-button"
-                        onClick={() => {
-                          setEmergencyToResolve(emergency);
-                          setResolutionNote("");
-                          setResolveError(null);
-                        }}
-                      >
-                        {t("resolveButton", { ns: "emergencies" })}
-                      </button>
-                    )}
-                  </div>
-                )}
-
-                {assigningEmergencyId === emergency.id && (
-                  <form className="inline-form" onSubmit={(event) => void handleAssign(event)}>
-                    <label>
-                      {t("assign.workerLabel", { ns: "emergencies" })}
-                      <select
-                        value={selectedWorkerId}
-                        onChange={(event) => setSelectedWorkerId(event.target.value)}
-                        required
-                      >
-                        <option value="">{t("assign.workerPlaceholder", { ns: "emergencies" })}</option>
-                        {[
-                          { key: "technicians", roles: ["TRABAJADOR_CAMPO"] },
-                          { key: "bosses", roles: ["SUPERVISOR", "ADMINISTRADOR", "GERENTE"] },
-                        ].map((group) => {
-                          const people = (availableWorkers ?? []).filter(
-                            (worker) =>
-                              group.roles.includes(worker.role) && !emergency.assignments.some((a) => a.userId === worker.id),
-                          );
-                          return people.length === 0 ? null : (
-                            <optgroup key={group.key} label={t(`assign.group.${group.key}`, { ns: "emergencies" })}>
-                              {people.map((worker) => (
-                                <option key={worker.id} value={worker.id}>
-                                  {worker.id === user?.id ? t("assign.me", { ns: "emergencies", name: worker.name }) : worker.name}
-                                </option>
-                              ))}
-                            </optgroup>
-                          );
-                        })}
-                      </select>
-                    </label>
-                    <label>
-                      {t("scheduledAtLabel", { ns: "emergencies" })}
-                      <input
-                        type="datetime-local"
-                        value={assignScheduledAt}
-                        onChange={(event) => setAssignScheduledAt(event.target.value)}
-                      />
-                    </label>
-                    {assignError && (
-                      <p className="form-error" role="alert">
-                        {assignError}
-                      </p>
-                    )}
-                    <div className="form-actions">
-                      <button type="submit" disabled={isAssigning}>
-                        {isAssigning ? t("assign.saving", { ns: "emergencies" }) : t("assign.save", { ns: "emergencies" })}
-                      </button>
-                      <button type="button" onClick={() => setAssigningEmergencyId(null)}>
-                        {t("actions.cancel", { ns: "common" })}
-                      </button>
-                    </div>
-                  </form>
-                )}
-              </li>
-            ))}
-          </ul>
+          <>
+            {pendingEmergencies.length > 0 && (
+              <section className="emergency-section">
+                <h2 className="section-label">
+                  {t("sections.pending", { ns: "emergencies", count: pendingEmergencies.length })}
+                </h2>
+                {renderList(pendingEmergencies)}
+              </section>
+            )}
+            {doneEmergencies.length > 0 && (
+              <details className="project-detail-accordion emergency-section" open={pendingEmergencies.length === 0}>
+                <summary>{t("sections.done", { ns: "emergencies", count: doneEmergencies.length })}</summary>
+                {renderList(doneEmergencies)}
+              </details>
+            )}
+          </>
         ))}
+
+      {emergencyToDelete && (
+        <ConfirmDialog
+          title={t("delete.title", { ns: "emergencies" })}
+          message={t("delete.message", { ns: "emergencies", title: emergencyToDelete.title })}
+          confirmLabel={t("delete.confirm", { ns: "emergencies" })}
+          isConfirming={isDeleting}
+          error={deleteError}
+          onConfirm={() => void handleDelete()}
+          onCancel={() => setEmergencyToDelete(null)}
+        />
+      )}
 
       {emergencyToResolve && (
         <ConfirmDialog

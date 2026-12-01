@@ -19,6 +19,7 @@ emergenciesRouter.get("/mine", emergenciesController.listMine);
 emergenciesRouter.get("/", authorize(...MANAGERS), emergenciesController.list);
 emergenciesRouter.post("/", authorize(...MANAGERS), emergenciesController.create);
 emergenciesRouter.patch("/:emergencyId", authorize(...MANAGERS), emergenciesController.update);
+emergenciesRouter.delete("/:emergencyId", authorize(...MANAGERS), emergenciesController.remove);
 
 // Al asignar, manda push inmediato (urgency alta) al trabajador — ver
 // emergencies.service.ts assignWorker.
