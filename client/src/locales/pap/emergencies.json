@@ -23,11 +23,16 @@
     "submitting": "Ta krea..."
   },
   "assign": {
-    "button": "Asigna trahadó",
-    "workerLabel": "Trahadó",
-    "workerPlaceholder": "Skohe un trahadó",
+    "button": "Asigná",
+    "workerLabel": "Ken ta bai?",
+    "workerPlaceholder": "Skohe un téknico òf hefe",
     "save": "Asigna",
-    "saving": "Ta asigná..."
+    "saving": "Ta asigná...",
+    "me": "{{name}} (ami)",
+    "group": {
+      "technicians": "Téknikonan",
+      "bosses": "Hefenan"
+    }
   },
   "resolveDialog": {
     "title": "Marka komo resolvé",
@@ -50,5 +55,8 @@
     "title": "Mi emergensianan",
     "empty": "Bo no tin emergensia asigná",
     "directionsButton": "Kon pa yega"
-  }
+  },
+  "reportedAt": "Reportá dia {{date}}",
+  "scheduledAt": "📅 Atendé: {{date}}",
+  "scheduledAtLabel": "Fecha i ora di atenshon (opshonal)"
 }

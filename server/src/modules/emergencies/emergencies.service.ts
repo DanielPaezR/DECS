@@ -67,6 +67,7 @@ export async function createEmergency(reporterId: string, input: CreateEmergency
       description: input.description,
       locationMapsUrl: input.locationMapsUrl,
       priority: input.priority,
+      scheduledAt: input.scheduledAt,
       reportedById: reporterId,
     },
     include: emergencyInclude,
@@ -116,6 +117,7 @@ export async function updateEmergency(emergencyId: string, input: UpdateEmergenc
       ...(input.description !== undefined ? { description: input.description } : {}),
       ...(input.locationMapsUrl !== undefined ? { locationMapsUrl: input.locationMapsUrl } : {}),
       ...(input.priority !== undefined ? { priority: input.priority } : {}),
+      ...(input.scheduledAt !== undefined ? { scheduledAt: input.scheduledAt } : {}),
       ...(input.status !== undefined ? { status: input.status } : {}),
     },
     include: emergencyInclude,
@@ -130,6 +132,8 @@ export async function updateEmergency(emergencyId: string, input: UpdateEmergenc
  * un aviso puntual apenas se decide quien va, y el navegador/push service
  * del trabajador debe priorizarlo frente a notificaciones normales.
  */
+const EMERGENCY_ASSIGNABLE_ROLES: Role[] = [Role.TRABAJADOR_CAMPO, Role.SUPERVISOR, Role.ADMINISTRADOR, Role.GERENTE];
+
 export async function assignWorker(emergencyId: string, input: AssignEmergencyInput) {
   const emergency = await getEmergencyOrThrow(emergencyId);
 
@@ -144,10 +148,12 @@ export async function assignWorker(emergencyId: string, input: AssignEmergencyIn
   if (!worker) {
     throw ApiError.notFound(ErrorCode.USER_NOT_FOUND, "Usuario no encontrado");
   }
-  if (worker.role !== Role.TRABAJADOR_CAMPO) {
+  // Ademas de los tecnicos, el jefe (Supervisor/Administrador/Gerente) tambien
+  // puede ir a atender una emergencia. Mercaderista no.
+  if (!EMERGENCY_ASSIGNABLE_ROLES.includes(worker.role) || !worker.isActive) {
     throw ApiError.badRequest(
       ErrorCode.USER_NOT_FIELD_WORKER,
-      `El usuario ${worker.name} no es un Trabajador de Campo`,
+      `El usuario ${worker.name} no puede atender emergencias`,
     );
   }
 
@@ -164,19 +170,29 @@ export async function assignWorker(emergencyId: string, input: AssignEmergencyIn
       include: { user: { select: { id: true, name: true } } },
     });
 
-    if (emergency.status === EmergencyStatus.REPORTADA) {
-      await tx.emergency.update({ where: { id: emergencyId }, data: { status: EmergencyStatus.ASIGNADA } });
+    if (emergency.status === EmergencyStatus.REPORTADA || input.scheduledAt) {
+      await tx.emergency.update({
+        where: { id: emergencyId },
+        data: {
+          ...(emergency.status === EmergencyStatus.REPORTADA ? { status: EmergencyStatus.ASIGNADA } : {}),
+          ...(input.scheduledAt ? { scheduledAt: input.scheduledAt } : {}),
+        },
+      });
     }
 
     return created;
   });
 
   const locationSuffix = emergency.locationMapsUrl ? ` — ${emergency.locationMapsUrl}` : "";
+  const scheduledAt = input.scheduledAt ?? emergency.scheduledAt;
+  const whenPrefix = scheduledAt
+    ? `${scheduledAt.toLocaleString("es", { timeZone: "America/Aruba", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} — `
+    : "";
   sendPushToUser(
     input.userId,
     {
       title: "Emergencia asignada",
-      body: `${emergency.title}: ${emergency.description}${locationSuffix}`,
+      body: `${whenPrefix}${emergency.title}: ${emergency.description}${locationSuffix}`,
       // Ruta real del cliente es "/my-emergencies" (ver App.tsx) -- "/emergencies/mine"
       // no existe como ruta, el service worker terminaba abriendo el home.
       url: "/my-emergencies",

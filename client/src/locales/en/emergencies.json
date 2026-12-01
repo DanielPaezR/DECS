@@ -23,11 +23,16 @@
     "submitting": "Creating..."
   },
   "assign": {
-    "button": "Assign worker",
-    "workerLabel": "Worker",
-    "workerPlaceholder": "Select a worker",
+    "button": "Assign",
+    "workerLabel": "Who goes?",
+    "workerPlaceholder": "Select a technician or boss",
     "save": "Assign",
-    "saving": "Assigning..."
+    "saving": "Assigning...",
+    "me": "{{name}} (me)",
+    "group": {
+      "technicians": "Technicians",
+      "bosses": "Bosses"
+    }
   },
   "resolveDialog": {
     "title": "Mark as resolved",
@@ -50,5 +55,8 @@
     "title": "My emergencies",
     "empty": "You don't have any emergencies assigned",
     "directionsButton": "Get directions"
-  }
+  },
+  "reportedAt": "Reported {{date}}",
+  "scheduledAt": "📅 Attend: {{date}}",
+  "scheduledAtLabel": "Date and time to attend (optional)"
 }

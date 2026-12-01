@@ -24,7 +24,23 @@ export interface Emergency {
   reportedById: string;
   reportedBy: { id: string; name: string };
   createdAt: string;
+  /** Fecha y hora en que se va a atender (opcional). */
+  scheduledAt: string | null;
   resolvedAt: string | null;
   resolutionNote: string | null;
   assignments: EmergencyAssignment[];
+}
+
+/** "1 dic, 10:30 a. m." en la hora del celular. */
+export function formatEmergencyDateTime(iso: string): string {
+  return new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
+/** ISO -> valor para <input type="datetime-local"> (hora local). */
+export function toDateTimeLocalValue(iso: string | null): string {
+  if (!iso) {
+    return "";
+  }
+  const date = new Date(iso);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }

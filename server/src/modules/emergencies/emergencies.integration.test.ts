@@ -2,6 +2,7 @@ import { EmergencyStatus, Role } from "@prisma/client";
 import { describe, expect, it } from "vitest";
 import request from "supertest";
 import { app } from "../../app";
+import { prisma } from "../../config/prisma";
 import { authHeader, createAndLoginUser, createTestUser } from "../../../tests/factories";
 
 describe("emergencies — quien puede reportar/gestionar vs. la vista propia del trabajador", () => {
@@ -62,9 +63,44 @@ describe("emergencies — quien puede reportar/gestionar vs. la vista propia del
     expect(res.body.errorCode).toBe("ALREADY_ASSIGNED");
   });
 
-  it("no se puede asignar a alguien que no es TRABAJADOR_CAMPO", async () => {
+  it("se puede asignar al jefe (Supervisor/Administrador) y fijar fecha y hora al asignar", async () => {
     const supervisor = await createAndLoginUser(app, { role: Role.SUPERVISOR });
-    const { user: otherSupervisor } = await createTestUser({ role: Role.SUPERVISOR });
+    const { user: admin } = await createTestUser({ role: Role.ADMINISTRADOR });
+    const createRes = await request(app)
+      .post("/api/emergencies")
+      .set(...authHeader(supervisor.accessToken))
+      .send({ title: "Emergencia de prueba", description: "x" });
+    const id = createRes.body.emergency.id;
+
+    const assignAdmin = await request(app)
+      .post(`/api/emergencies/${id}/assignments`)
+      .set(...authHeader(supervisor.accessToken))
+      .send({ userId: admin.id, scheduledAt: "2026-12-02T14:30:00.000Z" });
+    expect(assignAdmin.status).toBe(201);
+    const assignSelf = await request(app)
+      .post(`/api/emergencies/${id}/assignments`)
+      .set(...authHeader(supervisor.accessToken))
+      .send({ userId: supervisor.user.id });
+    expect(assignSelf.status).toBe(201);
+
+    const saved = await prisma.emergency.findUniqueOrThrow({ where: { id } });
+    expect(saved.scheduledAt?.toISOString()).toBe("2026-12-02T14:30:00.000Z");
+    expect(saved.status).toBe("ASIGNADA");
+  });
+
+  it("al crear se puede poner la fecha y hora de atencion", async () => {
+    const supervisor = await createAndLoginUser(app, { role: Role.SUPERVISOR });
+    const res = await request(app)
+      .post("/api/emergencies")
+      .set(...authHeader(supervisor.accessToken))
+      .send({ title: "Emergencia con hora", description: "x", scheduledAt: "2026-12-03T12:00:00.000Z" });
+    expect(res.status).toBe(201);
+    expect(res.body.emergency.scheduledAt).toBe("2026-12-03T12:00:00.000Z");
+  });
+
+  it("no se puede asignar a un Mercaderista", async () => {
+    const supervisor = await createAndLoginUser(app, { role: Role.SUPERVISOR });
+    const { user: otherSupervisor } = await createTestUser({ role: Role.MERCADERISTA });
     const createRes = await request(app)
       .post("/api/emergencies")
       .set(...authHeader(supervisor.accessToken))

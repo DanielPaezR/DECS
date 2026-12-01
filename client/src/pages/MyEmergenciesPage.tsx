@@ -8,6 +8,7 @@ import { PageHeader } from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
 import { isTimeTrackingRole } from "../types/auth";
+import { formatEmergencyDateTime } from "../types/emergency";
 import type { Emergency, EmergencyPriority } from "../types/emergency";
 import { resolveMapsUrl } from "../utils/mapsUrl";
 
@@ -94,6 +95,11 @@ export function MyEmergenciesPage() {
                     {" · "}
                     {t("reportedBy", { ns: "emergencies", name: emergency.reportedBy.name })}
                   </span>
+                  {emergency.scheduledAt && (
+                    <span className="emergency-scheduled">
+                      {t("scheduledAt", { ns: "emergencies", date: formatEmergencyDateTime(emergency.scheduledAt) })}
+                    </span>
+                  )}
                   <p className="card-description">{emergency.description}</p>
 
                   {emergency.status === "RESUELTA" && (

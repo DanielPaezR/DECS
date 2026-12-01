@@ -8,6 +8,7 @@ export const createEmergencySchema = z.object({
   description: z.string().min(1),
   locationMapsUrl: mapsUrlSchema,
   priority: z.nativeEnum(EmergencyPriority).optional(),
+  scheduledAt: z.coerce.date().optional(),
 });
 
 // Sin "RESUELTA" en los status editables aca a proposito: esa transicion va
@@ -19,6 +20,7 @@ export const updateEmergencySchema = z.object({
   description: z.string().min(1).optional(),
   locationMapsUrl: mapsUrlSchema,
   priority: z.nativeEnum(EmergencyPriority).optional(),
+  scheduledAt: z.coerce.date().nullable().optional(),
   status: z
     .nativeEnum(EmergencyStatus)
     .refine((status) => status !== EmergencyStatus.RESUELTA, "Usa PATCH /:id/resolve para marcar como resuelta")
@@ -31,6 +33,8 @@ export const listEmergenciesQuerySchema = z.object({
 
 export const assignEmergencySchema = z.object({
   userId: z.string(),
+  // Al asignar se puede fijar (o cambiar) la fecha y hora de atencion.
+  scheduledAt: z.coerce.date().optional(),
 });
 
 export const resolveEmergencySchema = z.object({

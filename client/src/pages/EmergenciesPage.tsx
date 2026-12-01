@@ -10,7 +10,7 @@ import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
 import { isManagerRole } from "../types/auth";
 import type { User } from "../types/auth";
-import { EMERGENCY_PRIORITIES, EMERGENCY_STATUSES } from "../types/emergency";
+import { EMERGENCY_PRIORITIES, EMERGENCY_STATUSES, formatEmergencyDateTime, toDateTimeLocalValue } from "../types/emergency";
 import type { Emergency, EmergencyStatus } from "../types/emergency";
 import type { Project } from "../types/project";
 import { isValidGoogleMapsUrl } from "../utils/mapsUrl";
@@ -18,6 +18,9 @@ import { isValidGoogleMapsUrl } from "../utils/mapsUrl";
 function priorityBadgeClassName(priority: string): string {
   return priority === "ALTA" || priority === "URGENTE" ? "status-badge status-badge--priority-high" : "status-badge";
 }
+
+// Quien puede atender una emergencia: tecnicos y el jefe (mismo criterio que el servidor).
+const ASSIGNABLE_ROLES: string[] = ["TRABAJADOR_CAMPO", "SUPERVISOR", "ADMINISTRADOR", "GERENTE"];
 
 export function EmergenciesPage() {
   const { t } = useTranslation(["emergencies", "common"]);
@@ -37,11 +40,13 @@ export function EmergenciesPage() {
   const [locationMapsUrl, setLocationMapsUrl] = useState("");
   const [priority, setPriority] = useState("ALTA");
   const [projectId, setProjectId] = useState("");
+  const [scheduledAt, setScheduledAt] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   const [assigningEmergencyId, setAssigningEmergencyId] = useState<string | null>(null);
   const [selectedWorkerId, setSelectedWorkerId] = useState("");
+  const [assignScheduledAt, setAssignScheduledAt] = useState("");
   const [isAssigning, setIsAssigning] = useState(false);
   const [assignError, setAssignError] = useState<string | null>(null);
 
@@ -80,7 +85,8 @@ export function EmergenciesPage() {
           apiClient.get<{ users: User[] }>("/auth/users"),
           apiClient.get<{ projects: Project[] }>("/projects"),
         ]);
-        setAvailableWorkers(usersResponse.data.users.filter((u) => u.role === "TRABAJADOR_CAMPO" && u.isActive));
+        // Tecnicos y tambien el jefe (Supervisor/Administrador/Gerente), que muchas veces va el mismo.
+        setAvailableWorkers(usersResponse.data.users.filter((u) => ASSIGNABLE_ROLES.includes(u.role) && u.isActive));
         setProjects(projectsResponse.data.projects);
       } catch {
         // Secundario: si falla, el selector de proyecto/trabajador queda
@@ -107,6 +113,7 @@ export function EmergenciesPage() {
     setLocationMapsUrl("");
     setPriority("ALTA");
     setProjectId("");
+    setScheduledAt("");
   }
 
   async function handleCreate(event: FormEvent<HTMLFormElement>) {
@@ -124,6 +131,7 @@ export function EmergenciesPage() {
         locationMapsUrl: locationMapsUrl || undefined,
         priority,
         projectId: projectId || undefined,
+        scheduledAt: scheduledAt ? new Date(scheduledAt).toISOString() : undefined,
       });
       resetForm();
       setIsFormOpen(false);
@@ -143,7 +151,10 @@ export function EmergenciesPage() {
     setAssignError(null);
     setIsAssigning(true);
     try {
-      await apiClient.post(`/emergencies/${assigningEmergencyId}/assignments`, { userId: selectedWorkerId });
+      await apiClient.post(`/emergencies/${assigningEmergencyId}/assignments`, {
+        userId: selectedWorkerId,
+        scheduledAt: assignScheduledAt ? new Date(assignScheduledAt).toISOString() : undefined,
+      });
       setAssigningEmergencyId(null);
       setSelectedWorkerId("");
       await loadEmergencies();
@@ -259,6 +270,11 @@ export function EmergenciesPage() {
             </select>
           </label>
 
+          <label>
+            {t("scheduledAtLabel", { ns: "emergencies" })}
+            <input type="datetime-local" value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} />
+          </label>
+
           {formError && (
             <p className="form-error" role="alert">
               {formError}
@@ -310,6 +326,14 @@ export function EmergenciesPage() {
                   {" · "}
                   {t("reportedBy", { ns: "emergencies", name: emergency.reportedBy.name })}
                 </span>
+                <span className="card-meta">
+                  {t("reportedAt", { ns: "emergencies", date: formatEmergencyDateTime(emergency.createdAt) })}
+                </span>
+                {emergency.scheduledAt && (
+                  <span className="emergency-scheduled">
+                    {t("scheduledAt", { ns: "emergencies", date: formatEmergencyDateTime(emergency.scheduledAt) })}
+                  </span>
+                )}
                 <p className="card-description">{emergency.description}</p>
 
                 {emergency.assignments.length > 0 && (
@@ -335,6 +359,7 @@ export function EmergenciesPage() {
                       onClick={() => {
                         setAssigningEmergencyId(emergency.id);
                         setSelectedWorkerId("");
+                        setAssignScheduledAt(toDateTimeLocalValue(emergency.scheduledAt));
                         setAssignError(null);
                       }}
                     >
@@ -381,14 +406,33 @@ export function EmergenciesPage() {
                         required
                       >
                         <option value="">{t("assign.workerPlaceholder", { ns: "emergencies" })}</option>
-                        {(availableWorkers ?? [])
-                          .filter((worker) => !emergency.assignments.some((a) => a.userId === worker.id))
-                          .map((worker) => (
-                            <option key={worker.id} value={worker.id}>
-                              {worker.name}
-                            </option>
-                          ))}
+                        {[
+                          { key: "technicians", roles: ["TRABAJADOR_CAMPO"] },
+                          { key: "bosses", roles: ["SUPERVISOR", "ADMINISTRADOR", "GERENTE"] },
+                        ].map((group) => {
+                          const people = (availableWorkers ?? []).filter(
+                            (worker) =>
+                              group.roles.includes(worker.role) && !emergency.assignments.some((a) => a.userId === worker.id),
+                          );
+                          return people.length === 0 ? null : (
+                            <optgroup key={group.key} label={t(`assign.group.${group.key}`, { ns: "emergencies" })}>
+                              {people.map((worker) => (
+                                <option key={worker.id} value={worker.id}>
+                                  {worker.id === user?.id ? t("assign.me", { ns: "emergencies", name: worker.name }) : worker.name}
+                                </option>
+                              ))}
+                            </optgroup>
+                          );
+                        })}
                       </select>
+                    </label>
+                    <label>
+                      {t("scheduledAtLabel", { ns: "emergencies" })}
+                      <input
+                        type="datetime-local"
+                        value={assignScheduledAt}
+                        onChange={(event) => setAssignScheduledAt(event.target.value)}
+                      />
                     </label>
                     {assignError && (
                       <p className="form-error" role="alert">

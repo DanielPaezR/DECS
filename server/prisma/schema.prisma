@@ -1598,6 +1598,9 @@ model Emergency {
   title       String
   description String
 
+  // Fecha y hora en que se va a atender (opcional; se fija al crear o al asignar).
+  scheduledAt DateTime?
+
   // Mismo patron que Project.mapsUrl: link de Google Maps en texto libre.
   locationMapsUrl String?
 

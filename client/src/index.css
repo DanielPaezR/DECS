@@ -4895,3 +4895,12 @@ th {
     aspect-ratio: 3 / 4;
   }
 }
+
+/* Emergencias: fecha y hora de atencion destacada */
+.emergency-scheduled {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-h);
+}

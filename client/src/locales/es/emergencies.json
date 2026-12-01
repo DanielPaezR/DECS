@@ -23,11 +23,16 @@
     "submitting": "Creando..."
   },
   "assign": {
-    "button": "Asignar trabajador",
-    "workerLabel": "Trabajador",
-    "workerPlaceholder": "Selecciona un trabajador",
+    "button": "Asignar",
+    "workerLabel": "¿Quién va?",
+    "workerPlaceholder": "Selecciona un técnico o jefe",
     "save": "Asignar",
-    "saving": "Asignando..."
+    "saving": "Asignando...",
+    "me": "{{name}} (yo)",
+    "group": {
+      "technicians": "Técnicos",
+      "bosses": "Jefes"
+    }
   },
   "resolveDialog": {
     "title": "Marcar como resuelta",
@@ -50,5 +55,8 @@
     "title": "Mis emergencias",
     "empty": "No tienes emergencias asignadas",
     "directionsButton": "Cómo llegar"
-  }
+  },
+  "reportedAt": "Reportada el {{date}}",
+  "scheduledAt": "📅 Atender: {{date}}",
+  "scheduledAtLabel": "Fecha y hora de atención (opcional)"
 }
