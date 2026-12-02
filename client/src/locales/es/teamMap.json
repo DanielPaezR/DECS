@@ -48,6 +48,18 @@
     "toLabel": "Hasta",
     "search": "Buscar",
     "empty": "No hay ubicaciones registradas en este rango de fechas",
-    "viewOnMaps": "Ver en Maps"
+    "viewOnMaps": "Ver en Maps",
+    "stopsHint_one": "{{count}} parada. Los números siguen el orden del recorrido.",
+    "stopsHint_other": "{{count}} paradas. Los números siguen el orden del recorrido.",
+    "source": {
+      "ENTRADA": "Entrada",
+      "SALIDA": "Salida",
+      "ALMUERZO_INICIO": "Inicio de descanso",
+      "ALMUERZO_FIN": "Fin de descanso",
+      "ACTIVIDAD": "Actividad",
+      "EVIDENCIA": "Evidencia",
+      "MATERIAL": "Material usado",
+      "INVENTARIO": "Inventario"
+    }
   }
 }

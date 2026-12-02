@@ -30,11 +30,59 @@ function arubaDayEndUtcIso(dateStr: string): string {
   return new Date(nextDayStart.getTime() - 1).toISOString();
 }
 
-/** Mini-mapa con la ruta del rango consultado: linea entre puntos consecutivos
- * + un marcador por punto (el ultimo en otro color, para ubicar rapido donde
- * termino el recorrido). Instancia de Leaflet propia, separada del mapa
- * principal de TeamMapPage — se crea/destruye con este panel. */
-function LocationHistoryMap({ points }: { points: LocationHistoryPoint[] }) {
+/** Distancia en metros entre dos puntos (haversine). */
+function distanceMeters(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(b.latitude - a.latitude);
+  const dLng = toRad(b.longitude - a.longitude);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.latitude)) * Math.cos(toRad(b.latitude)) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(h));
+}
+
+// Puntos a menos de esto del inicio de la parada son "el mismo sitio".
+const STOP_RADIUS_METERS = 150;
+
+interface RouteStop {
+  latitude: number;
+  longitude: number;
+  arrivedAt: string;
+  leftAt: string;
+  points: LocationHistoryPoint[];
+}
+
+/** Agrupa los puntos consecutivos en paradas: un sitio nuevo empieza cuando
+ * el trabajador se aleja mas de 150 m del sitio anterior. */
+function groupIntoStops(points: LocationHistoryPoint[]): RouteStop[] {
+  const stops: RouteStop[] = [];
+  for (const point of points) {
+    const current = stops[stops.length - 1];
+    if (current && distanceMeters(current, point) <= STOP_RADIUS_METERS) {
+      current.points.push(point);
+      current.leftAt = point.recordedAt;
+    } else {
+      stops.push({ latitude: point.latitude, longitude: point.longitude, arrivedAt: point.recordedAt, leftAt: point.recordedAt, points: [point] });
+    }
+  }
+  return stops;
+}
+
+function formatClock(iso: string): string {
+  return new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", timeZone: "America/Aruba" });
+}
+
+function formatDuration(fromIso: string, toIso: string): string {
+  const minutes = Math.round((new Date(toIso).getTime() - new Date(fromIso).getTime()) / 60000);
+  if (minutes < 1) {
+    return "";
+  }
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return h === 0 ? `${m}m` : m === 0 ? `${h}h` : `${h}h ${m}m`;
+}
+
+/** Mapa de la ruta: la linea pasa por todos los puntos en orden y cada parada
+ * lleva su numero (la ultima en rojo: donde termino o donde esta ahora). */
+function LocationHistoryMap({ points, stops }: { points: LocationHistoryPoint[]; stops: RouteStop[] }) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -49,20 +97,20 @@ function LocationHistoryMap({ points }: { points: LocationHistoryPoint[] }) {
     }).addTo(map);
 
     const latLngs: [number, number][] = points.map((point) => [point.latitude, point.longitude]);
-    const polyline = L.polyline(latLngs, { color: "#1e3049", weight: 3 }).addTo(map);
+    const polyline = L.polyline(latLngs, { color: "#1e3049", weight: 3, opacity: 0.7 }).addTo(map);
 
-    points.forEach((point, index) => {
-      const isLast = index === points.length - 1;
-      L.circleMarker([point.latitude, point.longitude], {
-        radius: isLast ? 7 : 5,
-        color: isLast ? "#c0392b" : "#1e3049",
-        fillColor: isLast ? "#c0392b" : "#1e3049",
-        fillOpacity: 1,
-      })
+    stops.forEach((stop, index) => {
+      const isLast = index === stops.length - 1;
+      const icon = L.divIcon({
+        className: "",
+        html: `<span class="route-stop-marker${isLast ? " route-stop-marker--last" : ""}">${index + 1}</span>`,
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+      });
+      const duration = formatDuration(stop.arrivedAt, stop.leftAt);
+      L.marker([stop.latitude, stop.longitude], { icon })
         .addTo(map)
-        .bindPopup(
-          new Date(point.recordedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }),
-        );
+        .bindPopup(`${index + 1}. ${formatClock(stop.arrivedAt)}${duration ? ` (${duration})` : ""}`);
     });
 
     if (latLngs.length === 1) {
@@ -74,7 +122,7 @@ function LocationHistoryMap({ points }: { points: LocationHistoryPoint[] }) {
     return () => {
       map.remove();
     };
-  }, [points]);
+  }, [points, stops]);
 
   return <div ref={containerRef} className="location-history-map" />;
 }
@@ -95,6 +143,8 @@ export function LocationHistoryPanel({ userId }: LocationHistoryPanelProps) {
   const [points, setPoints] = useState<LocationHistoryPoint[] | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const stops = points ? groupIntoStops(points) : [];
 
   async function loadHistory(fromValue: string, toValue: string) {
     setIsLoading(true);
@@ -152,19 +202,42 @@ export function LocationHistoryPanel({ userId }: LocationHistoryPanelProps) {
           <p>{t("locationHistory.empty", { ns: "teamMap" })}</p>
         ) : (
           <>
-            <LocationHistoryMap points={points} />
-            <ul className="location-history-list">
-              {points.map((point) => (
-                <li key={point.id} className="location-history-item">
-                  <span>
-                    {new Date(point.recordedAt).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" })}
-                  </span>
-                  <a href={mapsUrlForCoordinates(point.latitude, point.longitude)} target="_blank" rel="noreferrer">
-                    {t("locationHistory.viewOnMaps", { ns: "teamMap" })}
-                  </a>
-                </li>
-              ))}
-            </ul>
+            <LocationHistoryMap points={points} stops={stops} />
+            <p className="form-hint">{t("locationHistory.stopsHint", { ns: "teamMap", count: stops.length })}</p>
+            <ol className="route-stops">
+              {stops.map((stop, index) => {
+                const duration = formatDuration(stop.arrivedAt, stop.leftAt);
+                const events = stop.points.filter((point) => point.source);
+                return (
+                  <li key={stop.points[0].id} className="route-stop">
+                    <span className={index === stops.length - 1 ? "route-stop-marker route-stop-marker--last" : "route-stop-marker"}>
+                      {index + 1}
+                    </span>
+                    <div className="route-stop__body">
+                      <strong>
+                        {formatClock(stop.arrivedAt)}
+                        {stop.leftAt !== stop.arrivedAt ? ` – ${formatClock(stop.leftAt)}` : ""}
+                      </strong>
+                      {duration && <span className="route-stop__duration">{duration}</span>}
+                      {events.length > 0 && (
+                        <ul className="route-stop__events">
+                          {events.map((event) => (
+                            <li key={event.id}>
+                              {formatClock(event.recordedAt)} ·{" "}
+                              {t(`locationHistory.source.${event.source}`, { ns: "teamMap", defaultValue: event.source ?? "" })}
+                              {event.label ? `: ${event.label}` : ""}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <a href={mapsUrlForCoordinates(stop.latitude, stop.longitude)} target="_blank" rel="noreferrer">
+                        {t("locationHistory.viewOnMaps", { ns: "teamMap" })}
+                      </a>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
           </>
         ))}
     </div>

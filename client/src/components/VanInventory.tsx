@@ -5,6 +5,7 @@ import { Inbox, Package, Send, Wrench } from "lucide-react";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import { reportLocation } from "../utils/reportLocation";
 import { translateStatus } from "../i18n/statusLabel";
 import { TOOL_INCIDENT_TYPES } from "../types/inventory";
 import type { ToolAssignment, ToolIncidentType, ToolTransferRequest } from "../types/inventory";
@@ -161,6 +162,7 @@ export function VanInventory() {
     setResolvingKey(key);
     try {
       await call();
+      reportLocation(user?.id, "INVENTARIO");
       await load();
     } catch (error) {
       setResolveError(translateApiError(t, error));

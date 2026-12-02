@@ -52,7 +52,7 @@ export async function getLocationHistory(userId: string, filters: { from?: Date;
           }
         : {}),
     },
-    select: { id: true, latitude: true, longitude: true, recordedAt: true },
+    select: { id: true, latitude: true, longitude: true, recordedAt: true, source: true, label: true },
     orderBy: { recordedAt: "asc" },
   });
 }

@@ -220,6 +220,14 @@ export async function createTimeEntry(user: AuthUser, input: CreateTimeEntryInpu
     ? await uploadImage(photo.buffer, { folder: PUNCH_PHOTOS_FOLDER, resourceType: "image" })
     : null;
 
+  // La marcacion tambien es un punto de la ruta del dia (con su hora real,
+  // aunque se haya guardado sin conexion).
+  if (input.latitude !== undefined && input.longitude !== undefined) {
+    await prisma.locationHistory.create({
+      data: { userId: user.id, latitude: input.latitude, longitude: input.longitude, recordedAt: timestamp, source: input.type },
+    });
+  }
+
   return prisma.timeEntry.create({
     data: {
       userId: user.id,
@@ -242,23 +250,48 @@ export interface AutoCheckResult {
   distanceMeters: number | null;
 }
 
-// No acumular una fila de LocationHistory por cada chequeo periodico del
-// cliente (potencialmente cada pocos segundos/minutos) — con este throttle,
-// como mucho una fila nueva cada 10 minutos por usuario.
-const LOCATION_HISTORY_THROTTLE_MS = 10 * 60 * 1000;
+// Ruta del dia: cada accion del trabajador (marcar, actividad, evidencia,
+// material) deja un punto SIEMPRE. Los chequeos periodicos con la app abierta
+// dejan como mucho uno cada 2 minutos, y solo durante la jornada (entre
+// ENTRADA y SALIDA): fuera de su horario de trabajo no se guarda su recorrido.
+const LOCATION_HISTORY_THROTTLE_MS = 2 * 60 * 1000;
 
-async function recordLocationHistoryIfDue(userId: string, latitude: number, longitude: number): Promise<void> {
-  const latest = await prisma.locationHistory.findFirst({
-    where: { userId },
-    orderBy: { recordedAt: "desc" },
-    select: { recordedAt: true },
+async function hasOpenShiftToday(userId: string): Promise<boolean> {
+  const { start } = arubaDayRangeUtc(arubaDateKey(new Date()));
+  const last = await prisma.timeEntry.findFirst({
+    where: { userId, timestamp: { gte: start, lte: new Date() } },
+    orderBy: { timestamp: "desc" },
+    select: { type: true },
   });
+  return last !== null && last.type !== PunchType.SALIDA;
+}
 
-  if (latest && Date.now() - latest.recordedAt.getTime() < LOCATION_HISTORY_THROTTLE_MS) {
-    return;
+async function recordLocationHistory(
+  userId: string,
+  latitude: number,
+  longitude: number,
+  source?: string,
+  label?: string,
+  occurredAt?: Date,
+): Promise<void> {
+  if (!source) {
+    if (!(await hasOpenShiftToday(userId))) {
+      return;
+    }
+    const latest = await prisma.locationHistory.findFirst({
+      where: { userId },
+      orderBy: { recordedAt: "desc" },
+      select: { recordedAt: true },
+    });
+    if (latest && Date.now() - latest.recordedAt.getTime() < LOCATION_HISTORY_THROTTLE_MS) {
+      return;
+    }
   }
-
-  await prisma.locationHistory.create({ data: { userId, latitude, longitude } });
+  // Hora real si llego tarde (sin señal), nunca en el futuro ni de hace mas de 7 dias.
+  const now = Date.now();
+  const recordedAt =
+    occurredAt && occurredAt.getTime() <= now && now - occurredAt.getTime() <= OFFLINE_PUNCH_MAX_AGE_MS ? occurredAt : new Date(now);
+  await prisma.locationHistory.create({ data: { userId, latitude, longitude, source, label, recordedAt } });
 }
 
 /**
@@ -285,7 +318,7 @@ export async function autoCheck(user: AuthUser, input: AutoCheckInput): Promise<
     },
   });
 
-  await recordLocationHistoryIfDue(user.id, input.latitude, input.longitude);
+  await recordLocationHistory(user.id, input.latitude, input.longitude, input.source, input.label, input.occurredAt);
 
   const settings = await settingsService.getSettings();
   if (settings.officeLatitude === null || settings.officeLongitude === null) {

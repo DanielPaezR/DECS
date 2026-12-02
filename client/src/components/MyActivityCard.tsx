@@ -34,6 +34,7 @@ import type { Activity, ActivityStatus } from "../types/activity";
 import type { Evidence } from "../types/evidence";
 import type { ProjectWorkType } from "../types/project";
 import { resolveMapsUrl } from "../utils/mapsUrl";
+import { reportLocation } from "../utils/reportLocation";
 import { CameraCaptureModal } from "./CameraCaptureModal";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { MediaFilePreview } from "./MediaFilePreview";
@@ -148,6 +149,7 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
         // Si ya estaba en ese estado (el envio anterior si llego), no hay nada que corregir.
         okErrorCodes: ["INVALID_STATUS_TRANSITION"],
       });
+      reportLocation(user?.id, "ACTIVIDAD", `${translateStatus(t, "common", "activityStatus", nextStatus)}: ${activity.title}`);
       // Sin conexion: se muestra el nuevo estado ya, y se confirma al enviarse.
       onActivityUpdated(result.queued ? { ...activity, status: nextStatus } : result.data.activity);
     } catch (error) {
@@ -167,6 +169,7 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
       });
       setSkipReason("");
       setIsSkipFormOpen(false);
+      reportLocation(user?.id, "ACTIVIDAD", `${t("mine.skipFormTitle", { ns: "activities" })}: ${activity.title}`);
       onActivityUpdated(response.data.activity);
     } catch (error) {
       setSkipError(translateApiError(t, error));
@@ -231,6 +234,7 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
     }
 
     setIsUploading(true);
+    reportLocation(user?.id, "EVIDENCIA", activity.title);
     try {
       const formData = new FormData();
       formData.append("image", selectedFile);

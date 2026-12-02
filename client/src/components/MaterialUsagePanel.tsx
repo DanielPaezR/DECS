@@ -5,6 +5,7 @@ import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { sendOrQueue } from "../offline/outbox";
+import { reportLocation } from "../utils/reportLocation";
 import type { InventoryItem } from "../types/inventory";
 import type { MaterialUsage, MaterialUsageSource, MyStock, StockRow } from "../types/stock";
 import { MaterialPicker } from "./MaterialPicker";
@@ -118,6 +119,7 @@ export function MaterialUsagePanel({ projectId, activityId }: MaterialUsagePanel
     }
 
     setIsSubmitting(true);
+    reportLocation(user?.id, "MATERIAL", all.map((line) => `${line.quantity} ${line.name}`).join(", "));
     const done = new Set<string>();
     let anyQueued = false;
     try {

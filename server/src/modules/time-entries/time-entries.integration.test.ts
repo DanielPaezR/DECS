@@ -389,3 +389,48 @@ describe("time-entries — GET /summary/mine?period= (atajo semana/mes para la p
     expect(res.body.summary[0].user.id).toBe(worker.user.id);
   });
 });
+
+describe("time-entries — ruta del dia (location_history)", () => {
+  const spot = { latitude: 12.52, longitude: -70.03 };
+  const autoCheck = (token: string, body: object) =>
+    request(app).post("/api/time-entries/auto-check").set(...authHeader(token)).send(body);
+  const points = (userId: string) => prisma.locationHistory.findMany({ where: { userId }, orderBy: { recordedAt: "asc" } });
+
+  it("la app abierta FUERA de la jornada no guarda recorrido; una accion del trabajador si", async () => {
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    await autoCheck(worker.accessToken, spot);
+    expect(await points(worker.user.id)).toHaveLength(0);
+
+    await autoCheck(worker.accessToken, { ...spot, source: "ACTIVIDAD", label: "Cambiar breaker" });
+    const saved = await points(worker.user.id);
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ source: "ACTIVIDAD", label: "Cambiar breaker" });
+  });
+
+  it("en jornada: la marcacion es un punto; los chequeos periodicos van cada 2 min y las acciones siempre", async () => {
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    await request(app)
+      .post("/api/time-entries")
+      .set(...authHeader(worker.accessToken))
+      .field("type", "ENTRADA")
+      .field("latitude", String(spot.latitude))
+      .field("longitude", String(spot.longitude))
+      .attach("photo", Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10]), { filename: "e.jpg", contentType: "image/jpeg" });
+    let saved = await points(worker.user.id);
+    expect(saved.map((p) => p.source)).toEqual(["ENTRADA"]);
+
+    await autoCheck(worker.accessToken, spot); // menos de 2 min despues de la entrada: no se repite
+    expect(await points(worker.user.id)).toHaveLength(1);
+
+    // Pasados 2 minutos, el chequeo periodico si deja un punto.
+    await prisma.locationHistory.updateMany({
+      where: { userId: worker.user.id },
+      data: { recordedAt: new Date(Date.now() - 3 * 60 * 1000) },
+    });
+    await autoCheck(worker.accessToken, spot);
+    await autoCheck(worker.accessToken, { ...spot, source: "EVIDENCIA" });
+    await autoCheck(worker.accessToken, { ...spot, source: "MATERIAL" });
+    saved = await points(worker.user.id);
+    expect(saved.map((p) => p.source)).toEqual(["ENTRADA", null, "EVIDENCIA", "MATERIAL"]);
+  });
+});

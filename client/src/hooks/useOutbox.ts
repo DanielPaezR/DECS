@@ -16,7 +16,8 @@ export function useOutbox(userId: string | undefined) {
       setItems([]);
       return;
     }
-    void listOutbox(userId).then(setItems);
+    // Los puntos de ubicacion se envian solos y no se muestran como pendientes.
+    void listOutbox(userId).then((all) => setItems(all.filter((item) => item.kind !== "location")));
   }, [userId]);
 
   useEffect(() => {

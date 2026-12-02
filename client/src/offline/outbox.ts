@@ -18,7 +18,7 @@ const DB_NAME = "decs-offline-outbox";
 const DB_VERSION = 1;
 const STORE = "outbox";
 
-export type OutboxKind = "punch" | "usage" | "materialRequest" | "activityStatus";
+export type OutboxKind = "punch" | "usage" | "materialRequest" | "activityStatus" | "location";
 export type OutboxStatus = "pending" | "sending" | "failed";
 
 export interface OutboxItem {

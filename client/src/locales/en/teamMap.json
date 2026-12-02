@@ -48,6 +48,18 @@
     "toLabel": "To",
     "search": "Search",
     "empty": "No locations recorded in this date range",
-    "viewOnMaps": "View on Maps"
+    "viewOnMaps": "View on Maps",
+    "stopsHint_one": "{{count}} stop. Numbers follow the route order.",
+    "stopsHint_other": "{{count}} stops. Numbers follow the route order.",
+    "source": {
+      "ENTRADA": "Clock-in",
+      "SALIDA": "Clock-out",
+      "ALMUERZO_INICIO": "Break start",
+      "ALMUERZO_FIN": "Break end",
+      "ACTIVIDAD": "Activity",
+      "EVIDENCIA": "Evidence",
+      "MATERIAL": "Material used",
+      "INVENTARIO": "Inventory"
+    }
   }
 }

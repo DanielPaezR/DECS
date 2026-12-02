@@ -41,7 +41,7 @@ async function checkGeofence() {
         .catch(() => undefined);
     },
     () => undefined,
-    { enableHighAccuracy: false, maximumAge: 60_000, timeout: 10_000 },
+    { enableHighAccuracy: true, maximumAge: 60_000, timeout: 15_000 },
   );
 }
 
@@ -68,6 +68,17 @@ export function useGeofenceCheck() {
     }
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
-    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+    // Mientras la app esta abierta en pantalla, un punto cada 2 minutos (el
+    // servidor solo lo guarda durante la jornada). Con la app cerrada o la
+    // pantalla apagada el telefono no deja correr esto (limite de las PWA).
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void checkGeofence();
+      }
+    }, 2 * 60 * 1000);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.clearInterval(interval);
+    };
   }, [role]);
 }

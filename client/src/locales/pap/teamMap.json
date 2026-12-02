@@ -48,6 +48,18 @@
     "toLabel": "Te",
     "search": "Buska",
     "empty": "No tin ubikashon registrá den e rango di fecha aki",
-    "viewOnMaps": "Wak den Maps"
+    "viewOnMaps": "Wak den Maps",
+    "stopsHint_one": "{{count}} paradá. E numbernan ta sigui e òrdu di e ruta.",
+    "stopsHint_other": "{{count}} paradá. E numbernan ta sigui e òrdu di e ruta.",
+    "source": {
+      "ENTRADA": "Entrada",
+      "SALIDA": "Salida",
+      "ALMUERZO_INICIO": "Kuminsá sosiego",
+      "ALMUERZO_FIN": "Fin di sosiego",
+      "ACTIVIDAD": "Aktividat",
+      "EVIDENCIA": "Evidensia",
+      "MATERIAL": "Material usá",
+      "INVENTARIO": "Inventario"
+    }
   }
 }

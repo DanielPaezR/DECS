@@ -13,4 +13,7 @@ export interface LocationHistoryPoint {
   latitude: number;
   longitude: number;
   recordedAt: string;
+  /** Que lo origino: ENTRADA/SALIDA/ALMUERZO_*, ACTIVIDAD, EVIDENCIA, MATERIAL, INVENTARIO; null = app abierta. */
+  source?: string | null;
+  label?: string | null;
 }

@@ -624,6 +624,11 @@ model LocationHistory {
   longitude  Float
   recordedAt DateTime @default(now())
 
+  // Que lo origino: ENTRADA/SALIDA/ALMUERZO_*, ACTIVIDAD, EVIDENCIA, MATERIAL,
+  // o null = la app abierta (chequeo periodico). label: ej. titulo de la actividad.
+  source String?
+  label  String?
+
   @@index([userId, recordedAt])
   @@map("location_history")
 }

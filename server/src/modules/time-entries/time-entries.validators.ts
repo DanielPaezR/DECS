@@ -21,6 +21,12 @@ export const createTimeEntrySchema = z.object({
 export const autoCheckSchema = z.object({
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
+  // Accion del trabajador que disparo el envio (se guarda siempre en la ruta).
+  // Sin source = chequeo periodico con la app abierta.
+  source: z.enum(["ACTIVIDAD", "EVIDENCIA", "MATERIAL", "INVENTARIO"]).optional(),
+  label: z.string().trim().max(200).optional(),
+  // Hora real (si se guardo sin señal y se envio despues).
+  occurredAt: z.coerce.date().optional(),
 });
 
 export const listMyTimeEntriesQuerySchema = z.object({
