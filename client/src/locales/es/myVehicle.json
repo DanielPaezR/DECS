@@ -101,5 +101,47 @@
     "sentToDeposit": "Devolución registrada — queda pendiente hasta que gestión de inventario la acepte.",
     "pendingFor": "Esperando a {{name}}",
     "depositName": "Depósito"
+  },
+  "van": {
+    "toAccept_one": "Por aceptar ({{count}})",
+    "toAccept_other": "Por aceptar ({{count}})",
+    "fromDeposit": "{{name}} te envió del Depósito:",
+    "fromCoworker": "{{name}} te lo quiere pasar",
+    "accept": "Aceptar",
+    "reject": "Rechazar",
+    "cancel": "Cancelar",
+    "waiting_one": "Enviado, esperando respuesta ({{count}})",
+    "waiting_other": "Enviados, esperando respuesta ({{count}})",
+    "search": "Buscar material o herramienta",
+    "filter": "Filtrar",
+    "filterAll": "Todo",
+    "filterMaterials": "Materiales",
+    "filterTools": "Herramientas",
+    "materials": "Materiales ({{count}})",
+    "tools": "Herramientas ({{count}})",
+    "noMaterials": "No hay materiales que mostrar",
+    "noTools": "No hay herramientas que mostrar",
+    "transfer": "Transferir",
+    "return": "Devolver",
+    "pending": "Esperando respuesta",
+    "actionTitle": {
+      "materialTransfer": "Transferir {{name}}",
+      "materialReturn": "Devolver {{name}} al Depósito",
+      "toolTransfer": "Transferir {{name}}",
+      "toolReturn": "Devolver {{name}} al Depósito",
+      "toolReport": "Reportar {{name}}"
+    },
+    "submit": {
+      "materialTransfer": "Transferir",
+      "materialReturn": "Devolver",
+      "toolTransfer": "Transferir",
+      "toolReturn": "Devolver",
+      "toolReport": "Enviar reporte"
+    },
+    "sending": "Enviando...",
+    "transferHint": "No se mueve nada hasta que el otro técnico lo acepte en su app.",
+    "returnHint": "No se mueve nada hasta que el Depósito (Mary) lo acepte.",
+    "transferSent": "Listo: le llegó la notificación y tiene que aceptarlo.",
+    "returnSent": "Listo: el Depósito tiene que aceptar la devolución."
   }
 }

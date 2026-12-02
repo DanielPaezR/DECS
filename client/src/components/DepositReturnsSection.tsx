@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import type { ToolTransferRequest } from "../types/inventory";
+import type { UserMaterialTransfer } from "../types/stock";
 import type { MaterialTransfer } from "../types/vehicleMaterial";
 
 function formatDateTime(iso: string): string {
@@ -24,8 +25,14 @@ export function DepositReturnsSection() {
   const [error, setError] = useState<string | null>(null);
   const [resolvingId, setResolvingId] = useState<string | null>(null);
   const [toolReturns, setToolReturns] = useState<ToolTransferRequest[]>([]);
+  // Devoluciones desde "Mi vehículo" (inventario del tecnico: su nombre + Ban).
+  const [technicianReturns, setTechnicianReturns] = useState<UserMaterialTransfer[]>([]);
 
   async function load() {
+    apiClient
+      .get<{ transfers: UserMaterialTransfer[] }>("/stock/transfers/deposit")
+      .then((response) => setTechnicianReturns(response.data.transfers))
+      .catch(() => undefined);
     // Herramientas devueltas desde la Ban o desde "Mis herramientas".
     apiClient
       .get<{ requests: ToolTransferRequest[] }>("/tool-assignments/transfer-requests/deposit")
@@ -59,6 +66,19 @@ export function DepositReturnsSection() {
     }
   }
 
+  async function resolveTechnicianReturn(transferId: string, approved: boolean) {
+    setError(null);
+    setResolvingId(transferId);
+    try {
+      await apiClient.patch(`/stock/transfers/${transferId}/resolve`, { approved });
+      await load();
+    } catch (resolveError) {
+      setError(translateApiError(t, resolveError));
+    } finally {
+      setResolvingId(null);
+    }
+  }
+
   async function resolveTool(requestId: string, approved: boolean) {
     setError(null);
     setResolvingId(requestId);
@@ -82,7 +102,44 @@ export function DepositReturnsSection() {
         </p>
       )}
 
-      {returns && returns.length === 0 && <p>{t("depositReturns.empty", { ns: "materialRequests" })}</p>}
+      {technicianReturns.length > 0 && (
+        <ul className="card-list">
+          {technicianReturns.map((transfer) => (
+            <li key={transfer.id} className="card">
+              <div className="card-header">
+                <span className="card-title">
+                  {transfer.quantity} {transfer.item.unit} — {transfer.item.name}
+                </span>
+              </div>
+              <span className="card-meta">{t("depositReturns.toolFrom", { ns: "materialRequests", name: transfer.fromUser.name })}</span>
+              <span className="card-meta">
+                {t("depositReturns.sentAt", { ns: "materialRequests" })}: {formatDateTime(transfer.requestedAt)}
+              </span>
+              {transfer.note && <p className="card-description">{transfer.note}</p>}
+              <div className="card-actions">
+                <button
+                  type="button"
+                  onClick={() => void resolveTechnicianReturn(transfer.id, true)}
+                  disabled={resolvingId === transfer.id}
+                >
+                  {t("depositReturns.accept", { ns: "materialRequests" })}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void resolveTechnicianReturn(transfer.id, false)}
+                  disabled={resolvingId === transfer.id}
+                >
+                  {t("depositReturns.reject", { ns: "materialRequests" })}
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {returns && returns.length === 0 && technicianReturns.length === 0 && (
+        <p>{t("depositReturns.empty", { ns: "materialRequests" })}</p>
+      )}
 
       {returns && returns.length > 0 && (
         <ul className="card-list">

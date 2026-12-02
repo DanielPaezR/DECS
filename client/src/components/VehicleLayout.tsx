@@ -8,7 +8,7 @@ import { useAuth } from "../context/AuthContext";
 import type { Vehicle } from "../types/vehicle";
 import { BottomTabBar } from "./BottomTabBar";
 import { PageHeader } from "./PageHeader";
-import { MyToolsPage } from "../pages/MyToolsPage";
+import { VanInventory } from "./VanInventory";
 
 export interface VehicleOutletContext {
   /** La Ban seleccionada (si el tecnico tiene mas de una) -- todas las pestañas trabajan sobre ella. */
@@ -68,7 +68,7 @@ export function VehicleLayout() {
 
       {/* Sin vehiculo asignado en la app igual ve su inventario (materiales y
           herramientas); gasolina y envios entre Bans necesitan un vehiculo. */}
-      {vehicles && vehicles.length === 0 && <MyToolsPage embedded />}
+      {vehicles && vehicles.length === 0 && <VanInventory />}
 
       {vehicle && (
         <>

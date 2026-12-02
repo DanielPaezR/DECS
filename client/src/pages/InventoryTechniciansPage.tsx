@@ -516,6 +516,18 @@ export function InventoryTechniciansPage() {
                               {formatDate(delivery.createdAt)} — {delivery.quantity} {delivery.item.unit} {delivery.item.name}
                               {delivery.project ? ` ${t("deliveredForProject", { ns: "stock", project: delivery.project.name })}` : ""} ·{" "}
                               {t("deliveredBy", { ns: "stock", name: delivery.deliveredBy.name })}
+                              {delivery.status && delivery.status !== "APROBADA" && (
+                                <>
+                                  {" "}
+                                  <span
+                                    className={
+                                      delivery.status === "PENDIENTE" ? "status-badge status-badge--warning" : "status-badge status-badge--muted"
+                                    }
+                                  >
+                                    {t(`deliveryStatus.${delivery.status}`, { ns: "stock" })}
+                                  </span>
+                                </>
+                              )}
                             </li>
                           ))}
                         </ul>

@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-import { InventoryItemType, MaterialUsageSource, Prisma, Role } from "@prisma/client";
+import { InventoryItemType, MaterialTransferStatus, MaterialUsageSource, Prisma, Role } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { INVENTORY_ROLES } from "../../middleware/auth.middleware";
 import { ApiError } from "../../utils/ApiError";
@@ -120,13 +120,9 @@ export async function createDelivery(user: AuthUser, input: CreateDeliveryInput)
             note: input.note,
           },
         });
-      } else if (recipient) {
-        await tx.userMaterialStock.upsert({
-          where: { userId_itemId: { userId: recipient.id, itemId: item.id } },
-          update: { quantity: { increment: quantity } },
-          create: { userId: recipient.id, itemId: item.id, quantity },
-        });
       }
+      // A un tecnico (sin proyecto): sale del Deposito ya (reservado), pero
+      // entra a su Ban recien cuando el lo acepta (ver resolveDeliveryBatch).
       if (recipient) {
         created.push(
           await tx.materialDelivery.create({
@@ -139,6 +135,7 @@ export async function createDelivery(user: AuthUser, input: CreateDeliveryInput)
               deliveredById: user.id,
               projectId: input.projectId,
               note: input.note,
+              status: input.projectId ? MaterialTransferStatus.APROBADA : MaterialTransferStatus.PENDIENTE,
             },
             include: deliveryInclude,
           }),
@@ -150,7 +147,8 @@ export async function createDelivery(user: AuthUser, input: CreateDeliveryInput)
 
   if (recipient) {
     const summary = deliveries.map((delivery) => `${delivery.quantity} ${delivery.item.name}`).join(", ");
-    sendPushToUser(recipient.id, { title: "Te entregaron material", body: summary, url: "/my-vehicle/materials" }).catch((error) => {
+    const title = input.projectId ? "Material cargado a tu proyecto" : "Te enviaron material del Depósito: acéptalo";
+    sendPushToUser(recipient.id, { title, body: summary, url: "/my-vehicle/materials" }).catch((error) => {
       console.error(`No se pudo notificar la entrega a ${recipient.id}:`, error);
     });
   }
@@ -169,11 +167,7 @@ export async function creditUserStockForDelivery(
   if (!item || item.type !== InventoryItemType.MATERIAL) {
     return;
   }
-  await tx.userMaterialStock.upsert({
-    where: { userId_itemId: { userId: input.recipientId, itemId: input.itemId } },
-    update: { quantity: { increment: input.quantity } },
-    create: { userId: input.recipientId, itemId: input.itemId, quantity: input.quantity },
-  });
+  // Igual que cualquier entrega a un tecnico: pendiente hasta que la acepta.
   await tx.materialDelivery.create({
     data: {
       batchId: randomUUID(),
@@ -183,6 +177,7 @@ export async function creditUserStockForDelivery(
       toUserId: input.recipientId,
       deliveredById: input.deliveredById,
       note: input.note ?? "Entrega de solicitud de materiales",
+      status: MaterialTransferStatus.PENDIENTE,
     },
   });
 }
@@ -210,6 +205,8 @@ export async function adjustTechnicianMaterial(userId: string, itemId: string, i
 export async function listDeliveries(filters: ListDeliveriesQuery) {
   return prisma.materialDelivery.findMany({
     where: {
+      // Las rechazadas volvieron al Deposito: no cuentan como entregadas.
+      status: { not: MaterialTransferStatus.RECHAZADA },
       ...(filters.userId ? { toUserId: filters.userId } : {}),
       ...(filters.projectId ? { projectId: filters.projectId } : {}),
       ...(filters.from || filters.to
@@ -455,4 +452,61 @@ export async function deleteUsage(usageId: string) {
     );
     await tx.materialUsage.delete({ where: { id: usageId } });
   });
+}
+
+// ---------------------------------------------------------------------------
+// El tecnico acepta (o rechaza) lo que le envio el Deposito
+// ---------------------------------------------------------------------------
+
+/** Entregas del Deposito que el tecnico todavia no acepto. */
+export async function listMyPendingDeliveries(userId: string) {
+  return prisma.materialDelivery.findMany({
+    where: { toUserId: userId, status: MaterialTransferStatus.PENDIENTE },
+    include: deliveryInclude,
+    orderBy: { createdAt: "asc" },
+  });
+}
+
+/** Acepta o rechaza un envio completo del Deposito (todas sus lineas). Al
+ * aceptar entra a su Ban; al rechazar vuelve al Deposito. */
+export async function resolveDeliveryBatch(user: AuthUser, batchId: string, approved: boolean) {
+  const lines = await prisma.materialDelivery.findMany({
+    where: { batchId, toUserId: user.id, status: MaterialTransferStatus.PENDIENTE },
+  });
+  if (lines.length === 0) {
+    throw ApiError.notFound(ErrorCode.MATERIAL_TRANSFER_NOT_FOUND, "No hay un envío pendiente tuyo con ese número");
+  }
+  const resolved = await prisma.$transaction(async (tx) => {
+    // Solo las que siguen pendientes (dos toques seguidos no duplican nada).
+    const claimed = await tx.materialDelivery.updateMany({
+      where: { id: { in: lines.map((line) => line.id) }, status: MaterialTransferStatus.PENDIENTE },
+      data: { status: approved ? MaterialTransferStatus.APROBADA : MaterialTransferStatus.RECHAZADA, resolvedAt: new Date() },
+    });
+    if (claimed.count !== lines.length) {
+      throw ApiError.forbidden(ErrorCode.MATERIAL_TRANSFER_ALREADY_RESOLVED, "Este envío ya fue resuelto");
+    }
+    for (const line of lines) {
+      if (approved) {
+        await tx.userMaterialStock.upsert({
+          where: { userId_itemId: { userId: user.id, itemId: line.itemId } },
+          update: { quantity: { increment: line.quantity } },
+          create: { userId: user.id, itemId: line.itemId, quantity: line.quantity },
+        });
+      } else {
+        await tx.inventoryItem.update({ where: { id: line.itemId }, data: { stockQuantity: { increment: line.quantity } } });
+      }
+    }
+    return tx.materialDelivery.findMany({ where: { batchId }, include: deliveryInclude });
+  });
+
+  const summary = resolved.map((line) => `${line.quantity} ${line.item.name}`).join(", ");
+  const sender = resolved[0]?.deliveredById;
+  if (sender) {
+    sendPushToUser(sender, {
+      title: approved ? `${resolved[0].toUser.name} aceptó el envío` : `${resolved[0].toUser.name} rechazó el envío`,
+      body: approved ? summary : `${summary} (volvió al Depósito)`,
+      url: "/inventory",
+    }).catch(() => undefined);
+  }
+  return resolved;
 }

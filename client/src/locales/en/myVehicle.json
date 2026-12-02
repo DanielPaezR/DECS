@@ -101,5 +101,47 @@
     "sentToDeposit": "Return registered — pending until inventory management accepts it.",
     "pendingFor": "Waiting for {{name}}",
     "depositName": "Warehouse"
+  },
+  "van": {
+    "toAccept_one": "To accept ({{count}})",
+    "toAccept_other": "To accept ({{count}})",
+    "fromDeposit": "{{name}} sent you from the warehouse:",
+    "fromCoworker": "{{name}} wants to pass it to you",
+    "accept": "Accept",
+    "reject": "Reject",
+    "cancel": "Cancel",
+    "waiting_one": "Sent, waiting for answer ({{count}})",
+    "waiting_other": "Sent, waiting for answer ({{count}})",
+    "search": "Search material or tool",
+    "filter": "Filter",
+    "filterAll": "All",
+    "filterMaterials": "Materials",
+    "filterTools": "Tools",
+    "materials": "Materials ({{count}})",
+    "tools": "Tools ({{count}})",
+    "noMaterials": "No materials to show",
+    "noTools": "No tools to show",
+    "transfer": "Transfer",
+    "return": "Return",
+    "pending": "Waiting for answer",
+    "actionTitle": {
+      "materialTransfer": "Transfer {{name}}",
+      "materialReturn": "Return {{name}} to the warehouse",
+      "toolTransfer": "Transfer {{name}}",
+      "toolReturn": "Return {{name}} to the warehouse",
+      "toolReport": "Report {{name}}"
+    },
+    "submit": {
+      "materialTransfer": "Transfer",
+      "materialReturn": "Return",
+      "toolTransfer": "Transfer",
+      "toolReturn": "Return",
+      "toolReport": "Send report"
+    },
+    "sending": "Sending...",
+    "transferHint": "Nothing moves until the other technician accepts it in the app.",
+    "returnHint": "Nothing moves until the warehouse accepts it.",
+    "transferSent": "Done: they got a notification and must accept it.",
+    "returnSent": "Done: the warehouse must accept the return."
   }
 }

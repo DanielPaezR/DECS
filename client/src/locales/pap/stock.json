@@ -53,7 +53,7 @@
   "noteLabel": "Nota (opshonal)",
   "deliverSubmit": "Entregá",
   "delivering": "Ta entregá...",
-  "deliverSuccess": "Entrega registrá: a keda riba nòmber di e técniko.",
+  "deliverSuccess": "Kla: e téknico a haña notifikashon i mester aseptá.",
   "addAtLeastOne": "Agregá por lo menos un material.",
   "addMaterial": "Agregá material",
   "removeMaterial": "Kita",
@@ -177,5 +177,9 @@
   "technicianPhotoLater": "Bo por agregá e foto despues, for di su karpeta.",
   "addMaterialToVan": "Agregá material",
   "addMaterialToVanHint": "Registrá material ku bo tin kaba den e Ban (loke e Depósito ta entregá ta aparesé su so).",
-  "addMaterialToVanSubmit": "Agregá"
+  "addMaterialToVanSubmit": "Agregá",
+  "deliveryStatus": {
+    "PENDIENTE": "Falta aseptá",
+    "RECHAZADA": "Rechasá (a bolbe Depósito)"
+  }
 }

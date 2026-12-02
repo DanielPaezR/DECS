@@ -104,3 +104,16 @@ export const exportReport = asyncHandler(async (req: Request, res: Response) => 
   res.setHeader("Content-Disposition", `attachment; filename="${file.filename}"`);
   res.send(file.buffer);
 });
+
+export const myPendingDeliveries = asyncHandler(async (req: Request, res: Response) => {
+  res.json({ deliveries: await stockService.listMyPendingDeliveries(req.user!.id) });
+});
+
+export const resolveDeliveryBatch = asyncHandler(async (req: Request, res: Response) => {
+  const { approved } = resolveUserMaterialTransferSchema.parse(req.body);
+  res.json({ deliveries: await stockService.resolveDeliveryBatch(req.user!, req.params.batchId, approved) });
+});
+
+export const depositMaterialReturns = asyncHandler(async (_req: Request, res: Response) => {
+  res.json({ transfers: await stockTransfers.listPendingDepositMaterialReturns() });
+});

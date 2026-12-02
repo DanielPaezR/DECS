@@ -53,7 +53,7 @@
   "noteLabel": "Note (optional)",
   "deliverSubmit": "Deliver",
   "delivering": "Delivering...",
-  "deliverSuccess": "Delivery recorded: it is now under the technician's name.",
+  "deliverSuccess": "Done: the technician was notified and must accept it.",
   "addAtLeastOne": "Add at least one material.",
   "addMaterial": "Add material",
   "removeMaterial": "Remove",
@@ -177,5 +177,9 @@
   "technicianPhotoLater": "You can add the photo later from their folder.",
   "addMaterialToVan": "Add material",
   "addMaterialToVanHint": "Register material you already have in the van (what the warehouse delivers shows up on its own).",
-  "addMaterialToVanSubmit": "Add"
+  "addMaterialToVanSubmit": "Add",
+  "deliveryStatus": {
+    "PENDIENTE": "Waiting for acceptance",
+    "RECHAZADA": "Rejected (back to warehouse)"
+  }
 }

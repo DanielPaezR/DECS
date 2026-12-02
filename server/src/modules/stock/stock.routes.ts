@@ -20,10 +20,15 @@ stockRouter.post("/transfers", stockController.createTransfer);
 stockRouter.get("/transfers/mine", stockController.myTransfers);
 stockRouter.get("/transfers/recipients", stockController.transferRecipients);
 stockRouter.patch("/transfers/:transferId/resolve", stockController.resolveTransfer);
+// Envios del Deposito que el tecnico tiene que aceptar.
+stockRouter.get("/deliveries/mine", stockController.myPendingDeliveries);
+stockRouter.patch("/deliveries/batches/:batchId/resolve", stockController.resolveDeliveryBatch);
 
 // ---- Gestion de inventario (Mercaderista/Admin/Gerente) ----
 stockRouter.post("/deliveries", authorize(...INVENTORY_ROLES), stockController.createDelivery);
 stockRouter.get("/deliveries", authorize(...INVENTORY_ROLES), stockController.listDeliveries);
+// Devoluciones de material de los tecnicos al Deposito (las acepta Mary).
+stockRouter.get("/transfers/deposit", authorize(...INVENTORY_ROLES), stockController.depositMaterialReturns);
 stockRouter.patch("/usages/:usageId", authorize(...INVENTORY_ROLES), stockController.updateUsage);
 stockRouter.delete("/usages/:usageId", authorize(...INVENTORY_ROLES), stockController.removeUsage);
 

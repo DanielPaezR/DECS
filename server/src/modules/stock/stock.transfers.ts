@@ -2,7 +2,8 @@ import { InventoryItemType, MaterialTransferStatus, Prisma, Role } from "@prisma
 import { prisma } from "../../config/prisma";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
-import { sendPushToUser } from "../../utils/push";
+import { INVENTORY_ROLES } from "../../middleware/auth.middleware";
+import { notifyInventoryRoles, sendPushToUser } from "../../utils/push";
 import { itemSummarySelect } from "./stock.service";
 import type { CreateUserMaterialTransferInput, ResolveUserMaterialTransferInput } from "./stock.validators";
 
@@ -77,12 +78,16 @@ async function takeFromTechnician(tx: Prisma.TransactionClient, userId: string, 
 // ---------------------------------------------------------------------------
 
 export async function requestUserMaterialTransfer(user: AuthUser, input: CreateUserMaterialTransferInput) {
-  if (input.toUserId === user.id) {
-    throw ApiError.badRequest(ErrorCode.STOCK_RECIPIENT_INVALID, "No puedes pasarte material a ti mismo");
-  }
-  const recipient = await prisma.user.findUnique({ where: { id: input.toUserId } });
-  if (!recipient || !recipient.isActive || !MATERIAL_HOLDER_ROLES.includes(recipient.role)) {
-    throw ApiError.badRequest(ErrorCode.STOCK_RECIPIENT_INVALID, "El material solo se puede pasar a un técnico activo");
+  let recipient: { id: string } | null = null;
+  if (!input.toDeposit) {
+    if (input.toUserId === user.id) {
+      throw ApiError.badRequest(ErrorCode.STOCK_RECIPIENT_INVALID, "No puedes pasarte material a ti mismo");
+    }
+    const found = await prisma.user.findUnique({ where: { id: input.toUserId! } });
+    if (!found || !found.isActive || !MATERIAL_HOLDER_ROLES.includes(found.role)) {
+      throw ApiError.badRequest(ErrorCode.STOCK_RECIPIENT_INVALID, "El material solo se puede pasar a un técnico activo");
+    }
+    recipient = found;
   }
   const item = await prisma.inventoryItem.findUnique({ where: { id: input.itemId } });
   if (!item) {
@@ -105,17 +110,17 @@ export async function requestUserMaterialTransfer(user: AuthUser, input: CreateU
       itemId: input.itemId,
       quantity: input.quantity,
       fromUserId: user.id,
-      toUserId: recipient.id,
+      toUserId: recipient?.id ?? null,
       note: input.note,
     },
     include: transferInclude,
   });
 
-  sendPushToUser(recipient.id, {
-    title: "Te quieren pasar material",
-    body: `${created.fromUser.name}: ${created.quantity} ${created.item.name}`,
-    url: "/my-vehicle/materials",
-  }).catch((error) => {
+  const body = `${created.fromUser.name}: ${created.quantity} ${created.item.name}`;
+  const notify = recipient
+    ? sendPushToUser(recipient.id, { title: "Te quieren pasar material", body, url: "/my-vehicle/materials" })
+    : notifyInventoryRoles({ title: "Devolución de material al depósito", body, url: "/material-requests" });
+  notify.catch((error) => {
     console.error(`No se pudo notificar el pase de material ${created.id}:`, error);
   });
 
@@ -132,6 +137,15 @@ export async function listMyUserMaterialTransfers(userId: string) {
   });
 }
 
+/** Devoluciones de material de los tecnicos al Deposito que faltan aceptar. */
+export async function listPendingDepositMaterialReturns() {
+  return prisma.userMaterialTransfer.findMany({
+    where: { toUserId: null, status: MaterialTransferStatus.PENDIENTE },
+    include: transferInclude,
+    orderBy: { requestedAt: "asc" },
+  });
+}
+
 export async function resolveUserMaterialTransfer(
   user: AuthUser,
   transferId: string,
@@ -144,8 +158,11 @@ export async function resolveUserMaterialTransfer(
   if (existing.status !== MaterialTransferStatus.PENDIENTE) {
     throw ApiError.forbidden(ErrorCode.MATERIAL_TRANSFER_ALREADY_RESOLVED, "Este pase ya fue resuelto");
   }
-  // "Quien recibe decide". Quien lo envio puede cancelarlo (rechazarlo) mientras siga pendiente.
-  const isRecipient = existing.toUserId === user.id;
+  // "Quien recibe decide": el tecnico destino, o -- si es una devolucion al
+  // Deposito -- quien maneja inventario. Quien lo envio puede cancelarlo
+  // (rechazarlo) mientras siga pendiente.
+  const isDepositReturn = existing.toUserId === null;
+  const isRecipient = isDepositReturn ? INVENTORY_ROLES.includes(user.role) : existing.toUserId === user.id;
   const isSenderCancelling = existing.fromUserId === user.id && !input.approved;
   if (!isRecipient && !isSenderCancelling) {
     throw ApiError.forbidden(
@@ -155,6 +172,7 @@ export async function resolveUserMaterialTransfer(
   }
 
   const resolution = { resolvedById: user.id, resolvedAt: new Date(), resolutionNote: input.note };
+  const receiverName = (transfer: { toUser: { name: string } | null }) => transfer.toUser?.name ?? "El Depósito";
 
   if (!input.approved) {
     const rejected = await prisma.userMaterialTransfer.update({
@@ -164,8 +182,8 @@ export async function resolveUserMaterialTransfer(
     });
     if (isRecipient) {
       sendPushToUser(existing.fromUserId, {
-        title: "Pase de material rechazado",
-        body: `${rejected.toUser.name} rechazó ${rejected.quantity} ${rejected.item.name}`,
+        title: isDepositReturn ? "Devolución rechazada" : "Pase de material rechazado",
+        body: `${receiverName(rejected)} rechazó ${rejected.quantity} ${rejected.item.name}`,
         url: "/my-vehicle/materials",
       }).catch(() => undefined);
     }
@@ -180,11 +198,18 @@ export async function resolveUserMaterialTransfer(
         "Quien te lo pasa ya no tiene suficiente de este material para completar el pase",
       );
     }
-    await tx.userMaterialStock.upsert({
-      where: { userId_itemId: { userId: existing.toUserId, itemId: existing.itemId } },
-      update: { quantity: { increment: existing.quantity } },
-      create: { userId: existing.toUserId, itemId: existing.itemId, quantity: existing.quantity },
-    });
+    if (existing.toUserId) {
+      await tx.userMaterialStock.upsert({
+        where: { userId_itemId: { userId: existing.toUserId, itemId: existing.itemId } },
+        update: { quantity: { increment: existing.quantity } },
+        create: { userId: existing.toUserId, itemId: existing.itemId, quantity: existing.quantity },
+      });
+    } else {
+      await tx.inventoryItem.update({
+        where: { id: existing.itemId },
+        data: { stockQuantity: { increment: existing.quantity } },
+      });
+    }
     return tx.userMaterialTransfer.update({
       where: { id: transferId },
       data: { status: MaterialTransferStatus.APROBADA, ...resolution },
@@ -193,8 +218,8 @@ export async function resolveUserMaterialTransfer(
   });
 
   sendPushToUser(existing.fromUserId, {
-    title: "Pase de material aceptado",
-    body: `${approved.toUser.name} aceptó ${approved.quantity} ${approved.item.name}`,
+    title: isDepositReturn ? "Devolución aceptada" : "Pase de material aceptado",
+    body: `${receiverName(approved)} aceptó ${approved.quantity} ${approved.item.name}`,
     url: "/my-vehicle/materials",
   }).catch(() => undefined);
 

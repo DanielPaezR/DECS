@@ -4924,3 +4924,50 @@ th {
 .emergency-section[open] > summary {
   margin-bottom: 16px;
 }
+
+/* Mi vehiculo: lo que hay que aceptar, destacado arriba */
+.van-inbox {
+  margin-bottom: 20px;
+  padding: 14px;
+  border: 2px solid var(--accent);
+  border-radius: 12px;
+  background: var(--accent-bg);
+}
+
+.van-inbox__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 17px;
+}
+
+.van-inbox__card {
+  background: var(--bg);
+}
+
+.card-actions .van-inbox__accept {
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  border-color: var(--btn-bg);
+  font-weight: 600;
+}
+
+.van-outgoing {
+  margin-bottom: 16px;
+}
+
+.van-outgoing__line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.van-inventory .section-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+}

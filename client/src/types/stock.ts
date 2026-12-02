@@ -16,7 +16,8 @@ export interface UserMaterialTransfer {
   requestedAt: string;
   item: { id: string; name: string; unit: string; photoUrl: string | null };
   fromUser: { id: string; name: string };
-  toUser: { id: string; name: string };
+  /** null = devolucion al Deposito. */
+  toUser: { id: string; name: string } | null;
 }
 
 export interface StockRow {
@@ -43,6 +44,8 @@ export interface Delivery {
   project?: { id: string; name: string } | null;
   note: string | null;
   createdAt: string;
+  /** PENDIENTE hasta que el tecnico acepta el envio del Deposito. */
+  status?: "PENDIENTE" | "APROBADA" | "RECHAZADA";
 }
 
 export type MaterialUsageSource = "PERSONAL" | "VEHICLE" | "DEPOSIT";

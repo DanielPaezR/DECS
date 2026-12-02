@@ -104,13 +104,19 @@ describe("vehicle-materials — la Ban como deposito de materiales", () => {
     expect(res.status).toBe(200);
 
     expect(await stockOf(van.id, item.id)).toBe(0);
+    const deliveries = await prisma.materialDelivery.findMany({ where: { toUserId: worker.user.id } });
+    expect(deliveries).toHaveLength(1);
+    expect(deliveries[0]).toMatchObject({ itemId: item.id, quantity: 12, deliveredById: mercaderista.user.id, status: "PENDIENTE" });
+    // Queda a su nombre recien cuando el tecnico acepta el envio.
+    const accepted = await request(app)
+      .patch(`/api/stock/deliveries/batches/${deliveries[0].batchId}/resolve`)
+      .set(...authHeader(worker.accessToken))
+      .send({ approved: true });
+    expect(accepted.status).toBe(200);
     const personal = await prisma.userMaterialStock.findUniqueOrThrow({
       where: { userId_itemId: { userId: worker.user.id, itemId: item.id } },
     });
     expect(personal.quantity).toBe(12);
-    const deliveries = await prisma.materialDelivery.findMany({ where: { toUserId: worker.user.id } });
-    expect(deliveries).toHaveLength(1);
-    expect(deliveries[0]).toMatchObject({ itemId: item.id, quantity: 12, deliveredById: mercaderista.user.id });
     expect((await prisma.inventoryItem.findUniqueOrThrow({ where: { id: item.id } })).stockQuantity).toBe(38);
   });
 
@@ -128,6 +134,11 @@ describe("vehicle-materials — la Ban como deposito de materiales", () => {
       .send({ status: "ENTREGADA" });
     expect(res.status).toBe(200);
     expect(await prisma.vehicleMaterialStock.count()).toBe(0);
+    const pending = await prisma.materialDelivery.findFirstOrThrow({ where: { toUserId: worker.user.id } });
+    await request(app)
+      .patch(`/api/stock/deliveries/batches/${pending.batchId}/resolve`)
+      .set(...authHeader(worker.accessToken))
+      .send({ approved: true });
     const personal = await prisma.userMaterialStock.findUniqueOrThrow({
       where: { userId_itemId: { userId: worker.user.id, itemId: item.id } },
     });

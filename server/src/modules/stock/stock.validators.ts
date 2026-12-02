@@ -63,12 +63,19 @@ export const adjustTechnicianMaterialSchema = z.object({
 });
 
 // Pase de material entre tecnicos (de lo que tiene a su nombre).
-export const createUserMaterialTransferSchema = z.object({
-  toUserId: z.string().min(1),
-  itemId: z.string().min(1),
-  quantity,
-  note: z.string().trim().max(300).optional(),
-});
+// A otro tecnico (toUserId) o devolucion al Deposito (toDeposit).
+export const createUserMaterialTransferSchema = z
+  .object({
+    toUserId: z.string().min(1).optional(),
+    toDeposit: z.boolean().optional(),
+    itemId: z.string().min(1),
+    quantity,
+    note: z.string().trim().max(300).optional(),
+  })
+  .refine((data) => Boolean(data.toUserId) !== Boolean(data.toDeposit), {
+    message: "Indica a qué técnico pasarlo, o que es una devolución al Depósito",
+    path: ["toUserId"],
+  });
 
 export const resolveUserMaterialTransferSchema = z.object({
   approved: z.boolean(),

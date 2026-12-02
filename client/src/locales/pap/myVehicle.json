@@ -101,5 +101,47 @@
     "sentToDeposit": "Debolbementu registrá — ta pendiente te ora inventario aseptá.",
     "pendingFor": "Ta warda {{name}}",
     "depositName": "Depósito"
+  },
+  "van": {
+    "toAccept_one": "Pa aseptá ({{count}})",
+    "toAccept_other": "Pa aseptá ({{count}})",
+    "fromDeposit": "{{name}} a manda bo for di Depósito:",
+    "fromCoworker": "{{name}} ke pasa bo esaki",
+    "accept": "Aseptá",
+    "reject": "Rechasá",
+    "cancel": "Kansela",
+    "waiting_one": "Mandá, ta warda kontesta ({{count}})",
+    "waiting_other": "Mandá, ta warda kontesta ({{count}})",
+    "search": "Buska material òf hermenshi",
+    "filter": "Filtrá",
+    "filterAll": "Tur",
+    "filterMaterials": "Material",
+    "filterTools": "Hermenshi",
+    "materials": "Material ({{count}})",
+    "tools": "Hermenshi ({{count}})",
+    "noMaterials": "No tin material pa mustra",
+    "noTools": "No tin hermenshi pa mustra",
+    "transfer": "Transferí",
+    "return": "Debolbé",
+    "pending": "Ta warda kontesta",
+    "actionTitle": {
+      "materialTransfer": "Transferí {{name}}",
+      "materialReturn": "Debolbé {{name}} na Depósito",
+      "toolTransfer": "Transferí {{name}}",
+      "toolReturn": "Debolbé {{name}} na Depósito",
+      "toolReport": "Reportá {{name}}"
+    },
+    "submit": {
+      "materialTransfer": "Transferí",
+      "materialReturn": "Debolbé",
+      "toolTransfer": "Transferí",
+      "toolReturn": "Debolbé",
+      "toolReport": "Manda reporte"
+    },
+    "sending": "Ta manda...",
+    "transferHint": "Nada no ta move te ora e otro téknico aseptá den su app.",
+    "returnHint": "Nada no ta move te ora e Depósito aseptá.",
+    "transferSent": "Kla: el a haña notifikashon i mester aseptá.",
+    "returnSent": "Kla: e Depósito mester aseptá e debolushon."
   }
 }

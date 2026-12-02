@@ -66,8 +66,24 @@ describe("stock — entregas del Deposito a un tecnico", () => {
 
     expect(await depositStock(cable.id)).toBe(70);
     expect(await depositStock(breaker.id)).toBe(8);
+    // Pendiente: no entra a su Ban hasta que el tecnico lo acepta.
+    expect(res.body.deliveries[0].status).toBe("PENDIENTE");
+    expect(await personalStock(worker.user.id, cable.id)).toBe(0);
+    const pending = await request(app).get("/api/stock/deliveries/mine").set(...authHeader(worker.accessToken));
+    expect(pending.body.deliveries).toHaveLength(2);
+    const accepted = await request(app)
+      .patch(`/api/stock/deliveries/batches/${res.body.deliveries[0].batchId}/resolve`)
+      .set(...authHeader(worker.accessToken))
+      .send({ approved: true });
+    expect(accepted.status).toBe(200);
     expect(await personalStock(worker.user.id, cable.id)).toBe(30);
     expect(await personalStock(worker.user.id, breaker.id)).toBe(2);
+    const again = await request(app)
+      .patch(`/api/stock/deliveries/batches/${res.body.deliveries[0].batchId}/resolve`)
+      .set(...authHeader(worker.accessToken))
+      .send({ approved: true });
+    expect(again.status).toBe(404);
+    expect(await personalStock(worker.user.id, cable.id)).toBe(30);
     const delivery = await prisma.materialDelivery.findFirstOrThrow({ where: { itemId: cable.id } });
     expect(Number(delivery.unitPrice)).toBe(2.5);
     expect(delivery.deliveredById).toBe(mercaderista.user.id);
@@ -122,7 +138,76 @@ describe("stock — entregas del Deposito a un tecnico", () => {
     const results = await Promise.all([send(), send()]);
     expect(results.map((r) => r.status).sort()).toEqual([201, 400]);
     expect(await depositStock(last.id)).toBe(0);
-    expect(await personalStock(worker.user.id, last.id)).toBe(5);
+    expect(await prisma.materialDelivery.count({ where: { itemId: last.id, status: "PENDIENTE" } })).toBe(1);
+  });
+
+  it("si el tecnico rechaza el envio, el material vuelve al Deposito; otro tecnico no puede aceptarlo por el", async () => {
+    const { mercaderista, worker, cable } = await setup();
+    const other = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    const res = await request(app)
+      .post("/api/stock/deliveries")
+      .set(...authHeader(mercaderista.accessToken))
+      .send({ toUserId: worker.user.id, items: [{ itemId: cable.id, quantity: 40 }] });
+    const batchId = res.body.deliveries[0].batchId;
+    expect(await depositStock(cable.id)).toBe(60);
+
+    const notYours = await request(app)
+      .patch(`/api/stock/deliveries/batches/${batchId}/resolve`)
+      .set(...authHeader(other.accessToken))
+      .send({ approved: true });
+    expect(notYours.status).toBe(404);
+
+    const rejected = await request(app)
+      .patch(`/api/stock/deliveries/batches/${batchId}/resolve`)
+      .set(...authHeader(worker.accessToken))
+      .send({ approved: false });
+    expect(rejected.status).toBe(200);
+    expect(await depositStock(cable.id)).toBe(100);
+    expect(await personalStock(worker.user.id, cable.id)).toBe(0);
+    // Las rechazadas no salen en el listado de entregas.
+    const list = await request(app).get("/api/stock/deliveries").set(...authHeader(mercaderista.accessToken));
+    expect(list.body.deliveries.filter((d: { batchId: string }) => d.batchId === batchId)).toHaveLength(0);
+  });
+});
+
+describe("devolucion de material de un tecnico al Deposito (la acepta Mary)", () => {
+  it("nada se mueve hasta que inventario la acepta; al aceptar baja del tecnico (nombre + Ban) y sube el Deposito", async () => {
+    const { mercaderista, worker, cable } = await setup();
+    await prisma.userMaterialStock.create({ data: { userId: worker.user.id, itemId: cable.id, quantity: 3 } });
+    const van = await createVehicle(worker.user.id);
+    await prisma.vehicleMaterialStock.create({ data: { vehicleId: van.id, itemId: cable.id, quantity: 4 } });
+
+    const sent = await request(app)
+      .post("/api/stock/transfers")
+      .set(...authHeader(worker.accessToken))
+      .send({ toDeposit: true, itemId: cable.id, quantity: 5, note: "sobro" });
+    expect(sent.status).toBe(201);
+    expect(sent.body.transfer.toUserId).toBeNull();
+    expect(await depositStock(cable.id)).toBe(100);
+
+    const queue = await request(app).get("/api/stock/transfers/deposit").set(...authHeader(mercaderista.accessToken));
+    expect(queue.body.transfers.map((t: { id: string }) => t.id)).toContain(sent.body.transfer.id);
+    const forbidden = await request(app).get("/api/stock/transfers/deposit").set(...authHeader(worker.accessToken));
+    expect(forbidden.status).toBe(403);
+
+    // El tecnico no puede aceptar su propia devolucion.
+    const selfAccept = await request(app)
+      .patch(`/api/stock/transfers/${sent.body.transfer.id}/resolve`)
+      .set(...authHeader(worker.accessToken))
+      .send({ approved: true });
+    expect(selfAccept.status).toBe(403);
+
+    const accepted = await request(app)
+      .patch(`/api/stock/transfers/${sent.body.transfer.id}/resolve`)
+      .set(...authHeader(mercaderista.accessToken))
+      .send({ approved: true });
+    expect(accepted.status).toBe(200);
+    expect(await depositStock(cable.id)).toBe(105);
+    expect(await personalStock(worker.user.id, cable.id)).toBe(0);
+    const vanRow = await prisma.vehicleMaterialStock.findUniqueOrThrow({
+      where: { vehicleId_itemId: { vehicleId: van.id, itemId: cable.id } },
+    });
+    expect(vanRow.quantity).toBe(2);
   });
 });
 

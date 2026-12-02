@@ -1296,8 +1296,9 @@ model UserMaterialTransfer {
   fromUserId String
   fromUser   User   @relation("UserMaterialTransferFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
 
-  toUserId String
-  toUser   User   @relation("UserMaterialTransferTo", fields: [toUserId], references: [id], onDelete: Cascade)
+  // null = devolucion al Deposito (la acepta quien maneja inventario).
+  toUserId String?
+  toUser   User?   @relation("UserMaterialTransferTo", fields: [toUserId], references: [id], onDelete: Cascade)
 
   note String?
 
@@ -1684,8 +1685,15 @@ model MaterialDelivery {
   note      String?
   createdAt DateTime @default(now())
 
+  // El tecnico la tiene que aceptar: mientras esta PENDIENTE el material ya
+  // salio del Deposito (reservado) pero todavia no esta en su Ban. Si la
+  // rechaza, vuelve al Deposito.
+  status     MaterialTransferStatus @default(APROBADA)
+  resolvedAt DateTime?
+
   @@index([toUserId])
   @@index([itemId])
+  @@index([status])
   @@index([batchId])
   @@index([projectId])
   @@index([createdAt])

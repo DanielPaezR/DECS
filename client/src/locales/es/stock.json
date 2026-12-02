@@ -53,7 +53,7 @@
   "noteLabel": "Nota (opcional)",
   "deliverSubmit": "Entregar",
   "delivering": "Entregando...",
-  "deliverSuccess": "Entrega registrada: quedó a nombre del técnico.",
+  "deliverSuccess": "Listo: le llegó la notificación al técnico y tiene que aceptarlo.",
   "addAtLeastOne": "Agrega al menos un material.",
   "addMaterial": "Agregar material",
   "removeMaterial": "Quitar",
@@ -177,5 +177,9 @@
   "technicianPhotoLater": "La foto se puede agregar después, desde su carpeta.",
   "addMaterialToVan": "Agregar material",
   "addMaterialToVanHint": "Registra material que ya tienes en la Ban (lo que te entrega el Depósito aparece solo).",
-  "addMaterialToVanSubmit": "Agregar"
+  "addMaterialToVanSubmit": "Agregar",
+  "deliveryStatus": {
+    "PENDIENTE": "Falta que lo acepte",
+    "RECHAZADA": "Rechazado (volvió al Depósito)"
+  }
 }
