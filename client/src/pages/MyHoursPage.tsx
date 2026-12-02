@@ -46,6 +46,22 @@ function PeriodHoursCard({ title, normalLabel, overtimeLabel, normalMinutes, ove
   );
 }
 
+/** Los totales del servidor (los mismos de la nomina) cuentan solo jornadas
+ * cerradas; para "Esta semana"/"Este mes" se suma lo que lleva la jornada de
+ * hoy, igual que "Hoy" -- si no, mientras alguien trabaja la semana y el mes
+ * se ven por debajo de lo que va del dia. */
+function withLiveMinutes(bucket: UserDaySummary | undefined): Pick<UserDaySummary, "normalMinutes" | "overtimeMinutes"> {
+  if (!bucket) {
+    return { normalMinutes: 0, overtimeMinutes: 0 };
+  }
+  const liveTotal = bucket.byDay.reduce((sum, day) => sum + (day.liveMinutes ?? 0), 0);
+  const liveOvertime = bucket.byDay.reduce((sum, day) => sum + (day.liveOvertimeMinutes ?? 0), 0);
+  return {
+    normalMinutes: bucket.normalMinutes + (liveTotal - liveOvertime),
+    overtimeMinutes: bucket.overtimeMinutes + liveOvertime,
+  };
+}
+
 export function MyHoursPage() {
   const { t } = useTranslation(["hours", "common"]);
   const punch = useShiftPunch();
@@ -72,8 +88,8 @@ export function MyHoursPage() {
       // NINGUNA marcacion en el periodo -- caso normal para alguien nuevo, no
       // un error. Sin este fallback a ceros, "Esta semana"/"Este mes"
       // desaparecerian del todo en vez de mostrar 0.0h como "Hoy" ya hace.
-      setWeekSummary(weekRes.data.summary[0] ?? { normalMinutes: 0, overtimeMinutes: 0 });
-      setMonthSummary(monthRes.data.summary[0] ?? { normalMinutes: 0, overtimeMinutes: 0 });
+      setWeekSummary(withLiveMinutes(weekRes.data.summary[0]));
+      setMonthSummary(withLiveMinutes(monthRes.data.summary[0]));
       setPeriodsError(null);
     } catch (error) {
       setPeriodsError(translateApiError(t, error));
@@ -81,9 +97,25 @@ export function MyHoursPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Se recalcula al marcar (entrada, descanso, salida) y, con la jornada
+  // abierta, cada minuto: asi Hoy / Esta semana / Este mes van al dia.
+  const lastPunchType = punch.status?.lastPunchType;
+  const isShiftOpen = Boolean(punch.status?.openEntradaAt);
   useEffect(() => {
     void loadPeriods();
-  }, [loadPeriods]);
+  }, [loadPeriods, lastPunchType]);
+
+  const { reload } = punch;
+  useEffect(() => {
+    if (!isShiftOpen) {
+      return undefined;
+    }
+    const interval = window.setInterval(() => {
+      void reload();
+      void loadPeriods();
+    }, 60_000);
+    return () => window.clearInterval(interval);
+  }, [isShiftOpen, reload, loadPeriods]);
 
   return (
     <div className="my-hours-page">
