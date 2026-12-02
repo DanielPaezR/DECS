@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Inbox, Package, Send, Wrench } from "lucide-react";
+import { Camera, Inbox, Package, Send, Wrench } from "lucide-react";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { useAuth } from "../context/AuthContext";
@@ -14,6 +14,7 @@ import type { Delivery, MyStock, StockRow, UserMaterialTransfer } from "../types
 import type { Vehicle } from "../types/vehicle";
 import { InventorySearchBar } from "./InventorySearchBar";
 import { KebabMenu } from "./KebabMenu";
+import { MediaFilePreview } from "./MediaFilePreview";
 import { MediaLightbox } from "./MediaLightbox";
 import type { LightboxMedia } from "./MediaLightbox";
 import { MediaThumb } from "./MediaThumb";
@@ -67,6 +68,7 @@ export function VanInventory() {
   const [quantity, setQuantity] = useState("1");
   const [note, setNote] = useState("");
   const [incidentType, setIncidentType] = useState<ToolIncidentType>("DANIO");
+  const [reportPhoto, setReportPhoto] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -189,6 +191,7 @@ export function VanInventory() {
     setQuantity("1");
     setNote("");
     setIncidentType("DANIO");
+    setReportPhoto(null);
     setActionError(null);
     setNotice(null);
   }
@@ -209,11 +212,18 @@ export function VanInventory() {
           note: note || undefined,
         });
       } else if (action.kind === "toolReport") {
-        await apiClient.post("/tool-incident-reports", {
-          toolAssignmentId: action.tool.id,
-          type: incidentType,
-          description: note,
-        });
+        if (incidentType === "DANIO" && !reportPhoto) {
+          setActionError(t("van.photoRequired", { ns: "myVehicle" }));
+          return;
+        }
+        const formData = new FormData();
+        formData.append("toolAssignmentId", action.tool.id);
+        formData.append("type", incidentType);
+        formData.append("description", note);
+        if (reportPhoto) {
+          formData.append("photo", reportPhoto);
+        }
+        await apiClient.post("/tool-incident-reports", formData);
       } else if ("tool" in action) {
         await apiClient.post(`/tool-assignments/${action.tool.id}/transfer-requests`, {
           ...(action.kind === "toolTransfer" ? { toUserId } : { toDeposit: true }),
@@ -600,6 +610,31 @@ export function VanInventory() {
                   ))}
                 </select>
               </label>
+            )}
+
+            {action.kind === "toolReport" && (
+              <div className="evidence-source">
+                <span className="evidence-source__label">
+                  {incidentType === "DANIO" ? t("van.photoLabelRequired", { ns: "myVehicle" }) : t("van.photoLabelOptional", { ns: "myVehicle" })}
+                </span>
+                <div className="evidence-source__buttons">
+                  <label className="button-like">
+                    <Camera size={18} aria-hidden="true" />
+                    {reportPhoto ? t("van.photoRetake", { ns: "myVehicle" }) : t("van.photoTake", { ns: "myVehicle" })}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      hidden
+                      onChange={(event) => {
+                        setReportPhoto(event.target.files?.[0] ?? null);
+                        event.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+                {reportPhoto && <MediaFilePreview file={reportPhoto} />}
+              </div>
             )}
 
             {action.kind !== "toolTransfer" && action.kind !== "toolReturn" && (

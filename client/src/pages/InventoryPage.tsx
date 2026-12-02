@@ -215,7 +215,10 @@ export function InventoryPage() {
     setDeleteFolderError(null);
     setIsDeletingFolder(true);
     try {
-      await apiClient.delete(`/inventory/folders/${folderToDelete.id}`);
+      // Con items: se vacia sin borrar nada (ver deleteFolder en el servidor).
+      await apiClient.delete(`/inventory/folders/${folderToDelete.id}`, {
+        params: folderToDelete.itemCount > 0 ? { emptyIt: true } : undefined,
+      });
       setFolderToDelete(null);
       if (selectedFolderId === folderToDelete.id) {
         openFolder(null);
@@ -576,7 +579,11 @@ export function InventoryPage() {
         {folderToDelete && (
           <ConfirmDialog
             title={t("deleteFolderTitle", { ns: "inventory" })}
-            message={t("deleteFolderMessage", { ns: "inventory", name: folderToDelete.name })}
+            message={
+              folderToDelete.itemCount > 0
+                ? t("deleteFolderWithItemsMessage", { ns: "inventory", name: folderToDelete.name, count: folderToDelete.itemCount })
+                : t("deleteFolderMessage", { ns: "inventory", name: folderToDelete.name })
+            }
             confirmLabel={t("actions.delete", { ns: "common" })}
             isConfirming={isDeletingFolder}
             error={deleteFolderError}

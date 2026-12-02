@@ -1,8 +1,17 @@
 import { Role } from "@prisma/client";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { app } from "../../app";
 import { authHeader, createAndLoginUser, createInventoryItem, createTestUser } from "../../../tests/factories";
+
+vi.mock("../../config/storage", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../config/storage")>();
+  return {
+    ...actual,
+    uploadImage: vi.fn().mockResolvedValue({ url: "https://res.cloudinary.com/test/tool-incident.jpg", publicId: "decs/tool-incidents/x" }),
+  };
+});
+
 
 async function assignTool(mercaderistaToken: string, itemId: string, userId: string) {
   const res = await request(app)
@@ -22,7 +31,7 @@ describe("tool-incident-reports — ownership del dueño, con override para mana
     const res = await request(app)
       .post("/api/tool-incident-reports")
       .set(...authHeader(worker.accessToken))
-      .send({ toolAssignmentId: assignmentId, type: "DANIO", description: "Se rompio el mango" });
+      .field("toolAssignmentId", assignmentId).field("type", "DANIO").field("description", "Se rompio el mango").attach("photo", Buffer.from("img"), { filename: "danio.jpg", contentType: "image/jpeg" });
     expect(res.status).toBe(201);
   });
 
@@ -51,7 +60,7 @@ describe("tool-incident-reports — ownership del dueño, con override para mana
     const res = await request(app)
       .post("/api/tool-incident-reports")
       .set(...authHeader(supervisor.accessToken))
-      .send({ toolAssignmentId: assignmentId, type: "DANIO", description: "x" });
+      .field("toolAssignmentId", assignmentId).field("type", "DANIO").field("description", "x").attach("photo", Buffer.from("img"), { filename: "danio.jpg", contentType: "image/jpeg" });
     expect(res.status).toBe(201);
   });
 
@@ -65,7 +74,7 @@ describe("tool-incident-reports — ownership del dueño, con override para mana
     const reportRes = await request(app)
       .post("/api/tool-incident-reports")
       .set(...authHeader(worker.accessToken))
-      .send({ toolAssignmentId: assignmentId, type: "DANIO", description: "x" });
+      .field("toolAssignmentId", assignmentId).field("type", "DANIO").field("description", "x").attach("photo", Buffer.from("img"), { filename: "danio.jpg", contentType: "image/jpeg" });
 
     const res = await request(app)
       .patch(`/api/tool-incident-reports/${reportRes.body.report.id}/resolve`)
@@ -83,7 +92,7 @@ describe("tool-incident-reports — ownership del dueño, con override para mana
     const reportRes = await request(app)
       .post("/api/tool-incident-reports")
       .set(...authHeader(worker.accessToken))
-      .send({ toolAssignmentId: assignmentId, type: "DANIO", description: "x" });
+      .field("toolAssignmentId", assignmentId).field("type", "DANIO").field("description", "x").attach("photo", Buffer.from("img"), { filename: "danio.jpg", contentType: "image/jpeg" });
 
     const resolveRes = await request(app)
       .patch(`/api/tool-incident-reports/${reportRes.body.report.id}/resolve`)
@@ -97,5 +106,42 @@ describe("tool-incident-reports — ownership del dueño, con override para mana
       .send({ resolutionNote: "otra vez" });
     expect(secondRes.status).toBe(403);
     expect(secondRes.body.errorCode).toBe("TOOL_INCIDENT_ALREADY_RESOLVED");
+  });
+});
+
+describe("tool-incident-reports — foto de la herramienta", () => {
+  it("reportar un DAÑO sin foto se rechaza; con foto queda guardada; una PERDIDA no la exige", async () => {
+    const mercaderista = await createAndLoginUser(app, { role: Role.MERCADERISTA });
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    const item = await createInventoryItem({ type: "HERRAMIENTA" as never });
+    const assigned = await request(app)
+      .post("/api/tool-assignments")
+      .set(...authHeader(mercaderista.accessToken))
+      .send({ itemId: item.id, userId: worker.user.id });
+    await request(app).patch(`/api/tool-assignments/${assigned.body.assignment.id}/accept`).set(...authHeader(worker.accessToken)).send({ approved: true });
+    const id = assigned.body.assignment.id;
+
+    const noPhoto = await request(app)
+      .post("/api/tool-incident-reports")
+      .set(...authHeader(worker.accessToken))
+      .send({ toolAssignmentId: id, type: "DANIO", description: "no prende" });
+    expect(noPhoto.status).toBe(400);
+    expect(noPhoto.body.errorCode).toBe("IMAGE_REQUIRED");
+
+    const withPhoto = await request(app)
+      .post("/api/tool-incident-reports")
+      .set(...authHeader(worker.accessToken))
+      .field("toolAssignmentId", id)
+      .field("type", "DANIO")
+      .field("description", "no prende")
+      .attach("photo", Buffer.from("img"), { filename: "danio.jpg", contentType: "image/jpeg" });
+    expect(withPhoto.status).toBe(201);
+    expect(withPhoto.body.report.photoUrl).toContain("tool-incident");
+
+    const lost = await request(app)
+      .post("/api/tool-incident-reports")
+      .set(...authHeader(worker.accessToken))
+      .send({ toolAssignmentId: id, type: "PERDIDA", description: "se quedo en la obra" });
+    expect(lost.status).toBe(201);
   });
 });

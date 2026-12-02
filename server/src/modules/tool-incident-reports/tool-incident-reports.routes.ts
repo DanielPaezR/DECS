@@ -2,6 +2,7 @@ import { Router } from "express";
 import { Feature } from "@prisma/client";
 import { authenticate, authorize, INVENTORY_ROLES } from "../../middleware/auth.middleware";
 import { requireFeature } from "../../middleware/requireFeature.middleware";
+import { imageUpload } from "../../config/storage";
 import * as toolIncidentReportsController from "./tool-incident-reports.controller";
 
 export const toolIncidentReportsRouter = Router();
@@ -18,7 +19,7 @@ toolIncidentReportsRouter.get("/", authorize(...INVENTORY_ROLES), toolIncidentRe
 // preveía que "el trabajador reporta que se dañó o perdió algo que tiene a
 // cargo" (ver schema.prisma). Sin authorize a nivel de ruta: el service
 // decide (dueño de la herramienta, o Administrador/Gerente/Supervisor/Mercaderista).
-toolIncidentReportsRouter.post("/", toolIncidentReportsController.create);
+toolIncidentReportsRouter.post("/", imageUpload.single("photo"), toolIncidentReportsController.create);
 
 toolIncidentReportsRouter.patch(
   "/:reportId/resolve",

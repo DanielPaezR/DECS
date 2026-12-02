@@ -143,6 +143,11 @@
     "returnHint": "Nothing moves until the warehouse accepts it.",
     "transferSent": "Done: they got a notification and must accept it.",
     "returnSent": "Done: the warehouse must accept the return.",
-    "toolFromDeposit": "The warehouse sent you this tool"
+    "toolFromDeposit": "The warehouse sent you this tool",
+    "photoRequired": "Take a photo of the damaged tool.",
+    "photoLabelRequired": "Photo of the tool (required)",
+    "photoLabelOptional": "Photo (optional)",
+    "photoTake": "Take photo",
+    "photoRetake": "Retake photo"
   }
 }

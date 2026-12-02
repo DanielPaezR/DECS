@@ -127,3 +127,36 @@ describe("inventario por carpetas", () => {
     expect(cleared.body.item.price).toBeNull();
   });
 });
+
+describe("inventario — eliminar una carpeta con herramientas en uso (ej. Herramientas asignadas)", () => {
+  it("con emptyIt: las herramientas que tiene un tecnico quedan sin carpeta, el resto al Deposito; al devolverse vuelven al Deposito", async () => {
+    const mercaderista = await createAndLoginUser(app, { role: Role.MERCADERISTA });
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    const folder = await prisma.inventoryFolder.create({ data: { name: "Herramientas asignadas" } });
+    const deposit = (await prisma.inventoryFolder.findFirst({ where: { isDeposit: true } })) ??
+      (await prisma.inventoryFolder.create({ data: { name: "Depósito", isDeposit: true } }));
+    const inUse = await prisma.inventoryItem.create({ data: { name: "Trakfil", type: "HERRAMIENTA", unit: "unidad", folderId: folder.id } });
+    const free = await prisma.inventoryItem.create({ data: { name: "Escalera", type: "HERRAMIENTA", unit: "unidad", folderId: folder.id } });
+    const assignment = await prisma.toolAssignment.create({ data: { itemId: inUse.id, userId: worker.user.id } });
+
+    const blocked = await request(app).delete(`/api/inventory/folders/${folder.id}`).set(...authHeader(mercaderista.accessToken));
+    expect(blocked.status).toBe(409);
+
+    const removed = await request(app)
+      .delete(`/api/inventory/folders/${folder.id}?emptyIt=true`)
+      .set(...authHeader(mercaderista.accessToken));
+    expect(removed.status).toBe(204);
+    expect(await prisma.inventoryFolder.findUnique({ where: { id: folder.id } })).toBeNull();
+    expect((await prisma.inventoryItem.findUniqueOrThrow({ where: { id: inUse.id } })).folderId).toBeNull();
+    expect((await prisma.inventoryItem.findUniqueOrThrow({ where: { id: free.id } })).folderId).toBe(deposit.id);
+    // La asignacion sigue intacta.
+    expect((await prisma.toolAssignment.findUniqueOrThrow({ where: { id: assignment.id } })).returnedAt).toBeNull();
+
+    // Al devolverla, vuelve al Deposito.
+    const returned = await request(app)
+      .patch(`/api/tool-assignments/${assignment.id}/return`)
+      .set(...authHeader(mercaderista.accessToken));
+    expect(returned.status).toBe(200);
+    expect((await prisma.inventoryItem.findUniqueOrThrow({ where: { id: inUse.id } })).folderId).toBe(deposit.id);
+  });
+});

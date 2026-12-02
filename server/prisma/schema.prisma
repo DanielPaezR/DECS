@@ -1152,6 +1152,11 @@ model ToolIncidentReport {
   type        ToolIncidentType
   description String
 
+  // Foto de la herramienta: obligatoria para DANIO (que se vea que paso y que
+  // maquina es), opcional para PERDIDA (no hay que fotografiar).
+  photoUrl      String?
+  photoPublicId String?
+
   reportedAt     DateTime  @default(now())
   resolvedAt     DateTime?
   resolutionNote String?

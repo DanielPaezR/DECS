@@ -4,6 +4,9 @@ import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router-dom";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
+import { MediaLightbox } from "../components/MediaLightbox";
+import type { LightboxMedia } from "../components/MediaLightbox";
+import { MediaThumb } from "../components/MediaThumb";
 import { PageHeader } from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
@@ -24,6 +27,7 @@ export function ToolIncidentsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("PENDIENTE");
+  const [lightboxMedia, setLightboxMedia] = useState<LightboxMedia | null>(null);
 
   const [resolvingId, setResolvingId] = useState<string | null>(null);
   const [resolutionNote, setResolutionNote] = useState("");
@@ -122,13 +126,21 @@ export function ToolIncidentsPage() {
                   </span>
                 </div>
                 <span className="card-meta">
-                  {t("workerLabel", { ns: "toolIncidents" })}: {report.toolAssignment.user.name}
+                  {t("workerLabel", { ns: "toolIncidents" })}: {report.toolAssignment.user?.name ?? report.reportedBy.name}
                 </span>
                 <span className="card-meta">
                   {t("reportedByLabel", { ns: "toolIncidents" })}: {report.reportedBy.name}
                 </span>
                 <span className="card-meta">{formatDateTime(report.reportedAt)}</span>
                 <p className="card-description">{report.description}</p>
+                {report.photoUrl && (
+                  <MediaThumb
+                    url={report.photoUrl}
+                    alt={report.toolAssignment.item.name}
+                    className="tool-incident-photo"
+                    onClick={() => setLightboxMedia({ url: report.photoUrl as string, alt: report.toolAssignment.item.name })}
+                  />
+                )}
 
                 {report.resolvedAt ? (
                   <p className="card-description">
@@ -171,6 +183,7 @@ export function ToolIncidentsPage() {
             ))}
           </ul>
         ))}
+      <MediaLightbox media={lightboxMedia} onClose={() => setLightboxMedia(null)} />
     </div>
   );
 }

@@ -37,6 +37,7 @@ export function FuelRequestsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<FuelRequestStatus | "">("PENDIENTE");
+  const [dateFilter, setDateFilter] = useState("");
 
   const [resolvingId, setResolvingId] = useState<string | null>(null);
   const [resolvingAction, setResolvingAction] = useState<ResolveAction | null>(null);
@@ -53,7 +54,7 @@ export function FuelRequestsPage() {
     setLoadError(null);
     try {
       const response = await apiClient.get<{ requests: FuelRequest[] }>("/fuel-requests", {
-        params: statusFilter ? { status: statusFilter } : undefined,
+        params: { ...(statusFilter ? { status: statusFilter } : {}), ...(dateFilter ? { date: dateFilter } : {}) },
       });
       setRequests(response.data.requests);
     } catch (error) {
@@ -66,7 +67,7 @@ export function FuelRequestsPage() {
   useEffect(() => {
     void loadRequests();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statusFilter]);
+  }, [statusFilter, dateFilter]);
 
   function openResolve(requestId: string, action: ResolveAction) {
     setResolvingId(requestId);
@@ -134,6 +135,27 @@ export function FuelRequestsPage() {
           ))}
         </select>
       </label>
+      <div className="fuel-date-filter">
+        <label className="status-filter">
+          {t("dateFilterLabel", { ns: "fuelRequests" })}
+          <input
+            type="date"
+            value={dateFilter}
+            onChange={(event) => {
+              setDateFilter(event.target.value);
+              // Buscando por dia, lo normal es querer verlas todas (ya tanqueadas incluidas).
+              if (event.target.value && statusFilter === "PENDIENTE") {
+                setStatusFilter("");
+              }
+            }}
+          />
+        </label>
+        {dateFilter && (
+          <button type="button" onClick={() => setDateFilter("")}>
+            {t("dateFilterClear", { ns: "fuelRequests" })}
+          </button>
+        )}
+      </div>
 
       {isLoading && <p className="page-loading">{t("loading", { ns: "common" })}</p>}
 

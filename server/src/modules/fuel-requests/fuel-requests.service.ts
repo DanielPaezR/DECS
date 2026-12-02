@@ -1,3 +1,4 @@
+import { arubaDayRangeUtc } from "../../utils/geo";
 import { FuelRequestStatus, Role } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { ApiError } from "../../utils/ApiError";
@@ -53,11 +54,29 @@ async function notifyInventoryRoles(payload: { title: string; body: string; url?
   );
 }
 
+/** Filtro por dia: el dia en que se tanqueo (FuelLog.date, guardado como
+ * fecha sin hora = medianoche UTC de ese dia) o, si todavia no se tanqueo, el
+ * dia (hora de Aruba) en que se pidio. */
+function dayWhere(date: string | undefined) {
+  if (!date) {
+    return {};
+  }
+  const fuelDayStart = new Date(`${date}T00:00:00.000Z`);
+  const fuelDayEnd = new Date(fuelDayStart.getTime() + 24 * 60 * 60 * 1000);
+  const { start, end } = arubaDayRangeUtc(date);
+  return {
+    OR: [
+      { fuelLog: { date: { gte: fuelDayStart, lt: fuelDayEnd } } },
+      { fuelLogId: null, requestedAt: { gte: start, lt: end } },
+    ],
+  };
+}
+
 export async function listFuelRequests(filters: ListFuelRequestsQuery) {
   return prisma.fuelRequest.findMany({
-    where: { ...(filters.status ? { status: filters.status } : {}) },
+    where: { ...(filters.status ? { status: filters.status } : {}), ...dayWhere(filters.date) },
     include: fuelRequestInclude,
-    orderBy: { requestedAt: "asc" },
+    orderBy: { requestedAt: filters.date ? "desc" : "asc" },
   });
 }
 
@@ -66,7 +85,7 @@ export async function listFuelRequests(filters: ListFuelRequestsQuery) {
  * ascendente, esto es "lo mio", mas nuevo primero). */
 export async function listMyFuelRequests(userId: string, filters: ListFuelRequestsQuery) {
   return prisma.fuelRequest.findMany({
-    where: { requestedById: userId, ...(filters.status ? { status: filters.status } : {}) },
+    where: { requestedById: userId, ...(filters.status ? { status: filters.status } : {}), ...dayWhere(filters.date) },
     include: fuelRequestInclude,
     orderBy: { requestedAt: "desc" },
   });

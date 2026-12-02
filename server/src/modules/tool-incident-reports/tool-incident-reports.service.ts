@@ -1,5 +1,6 @@
-import { Role } from "@prisma/client";
+import { Role, ToolIncidentType } from "@prisma/client";
 import { prisma } from "../../config/prisma";
+import { TOOL_INCIDENT_PHOTOS_FOLDER, uploadImage } from "../../config/storage";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
 import { notifyInventoryRoles, sendPushToUser } from "../../utils/push";
@@ -46,7 +47,14 @@ export async function listToolIncidentReports(filters: ListToolIncidentReportsQu
   });
 }
 
-export async function createToolIncidentReport(user: AuthUser, input: CreateToolIncidentReportInput) {
+export async function createToolIncidentReport(
+  user: AuthUser,
+  input: CreateToolIncidentReportInput,
+  photo?: Express.Multer.File,
+) {
+  if (input.type === ToolIncidentType.DANIO && !photo) {
+    throw ApiError.badRequest(ErrorCode.IMAGE_REQUIRED, "Toma una foto de la herramienta dañada");
+  }
   const assignment = await prisma.toolAssignment.findUnique({ where: { id: input.toolAssignmentId } });
   if (!assignment) {
     throw ApiError.notFound(ErrorCode.TOOL_ASSIGNMENT_NOT_FOUND, "Asignación de herramienta no encontrada");
@@ -61,12 +69,17 @@ export async function createToolIncidentReport(user: AuthUser, input: CreateTool
     throw ApiError.forbidden(ErrorCode.TOOL_NOT_ASSIGNED_TO_YOU, "Esta herramienta no está a tu cargo");
   }
 
+  // Se sube despues de validar todo: no se gasta una subida si el reporte no va.
+  const uploaded = photo ? await uploadImage(photo.buffer, { folder: TOOL_INCIDENT_PHOTOS_FOLDER }) : null;
+
   const created = await prisma.toolIncidentReport.create({
     data: {
       toolAssignmentId: input.toolAssignmentId,
       reportedById: user.id,
       type: input.type,
       description: input.description,
+      photoUrl: uploaded?.url,
+      photoPublicId: uploaded?.publicId,
     },
     include: toolIncidentReportInclude,
   });

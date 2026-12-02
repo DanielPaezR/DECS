@@ -6,6 +6,15 @@ import { prisma } from "../../config/prisma";
 import { authHeader, createAndLoginUser, createInventoryItem, createTestProject } from "../../../tests/factories";
 import { getProjectChatRecipientIds } from "../chat/chat.service";
 
+vi.mock("../../config/storage", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../config/storage")>();
+  return {
+    ...actual,
+    uploadImage: vi.fn().mockResolvedValue({ url: "https://res.cloudinary.com/test/tool-incident.jpg", publicId: "decs/tool-incidents/x" }),
+  };
+});
+
+
 // Nunca se manda un push real en tests: se espian los dos puntos de salida.
 const sendPushMock = vi.fn().mockResolvedValue(undefined);
 const notifyInventoryMock = vi.fn().mockResolvedValue(undefined);
@@ -143,7 +152,7 @@ describe("notificaciones de reportes de herramienta y de vehiculo", () => {
     const created = await request(app)
       .post("/api/tool-incident-reports")
       .set(...authHeader(worker.accessToken))
-      .send({ toolAssignmentId: assignment.id, type: "DANIO", description: "Se rompió el mandril" });
+      .field("toolAssignmentId", assignment.id).field("type", "DANIO").field("description", "Se rompió el mandril").attach("photo", Buffer.from("img"), { filename: "danio.jpg", contentType: "image/jpeg" });
     expect(created.status).toBe(201);
     expect(notifyInventoryMock).toHaveBeenCalledTimes(1);
     const payload = notifyInventoryMock.mock.calls[0][0] as { title: string; body: string; url: string };

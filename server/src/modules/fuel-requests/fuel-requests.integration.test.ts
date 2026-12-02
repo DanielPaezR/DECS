@@ -190,3 +190,29 @@ describe("fuel-requests — /mine (historial propio)", () => {
     expect(res.body.requests[0].vehicle.id).toBe(vehicleA.id);
   });
 });
+
+describe("fuel-requests — filtro por dia de la tanqueada", () => {
+  it("con ?date= trae las tanqueadas de ese dia (o, si no se tanqueo, las pedidas ese dia)", async () => {
+    const mercaderista = await createAndLoginUser(app, { role: Role.MERCADERISTA });
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    const vehicle = await prisma.vehicle.create({
+      data: { plate: `FUEL-${Date.now() % 100000}`, brand: "Toyota", model: "Hiace", year: 2021, assignedToId: worker.user.id },
+    });
+    const filled = await prisma.fuelLog.create({
+      data: { vehicleId: vehicle.id, date: new Date("2026-11-20T00:00:00.000Z"), cost: 50, recordedById: mercaderista.user.id },
+    });
+    const done = await prisma.fuelRequest.create({
+      data: { vehicleId: vehicle.id, requestedById: worker.user.id, status: "COMPLETADA", fuelLogId: filled.id, requestedAt: new Date("2026-11-19T15:00:00.000Z") },
+    });
+    const pending = await prisma.fuelRequest.create({
+      data: { vehicleId: vehicle.id, requestedById: worker.user.id, requestedAt: new Date("2026-11-20T15:00:00.000Z") },
+    });
+    await prisma.fuelRequest.create({
+      data: { vehicleId: vehicle.id, requestedById: worker.user.id, requestedAt: new Date("2026-11-21T15:00:00.000Z") },
+    });
+
+    const res = await request(app).get("/api/fuel-requests?date=2026-11-20").set(...authHeader(mercaderista.accessToken));
+    expect(res.status).toBe(200);
+    expect(res.body.requests.map((r: { id: string }) => r.id).sort()).toEqual([done.id, pending.id].sort());
+  });
+});

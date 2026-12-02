@@ -3,6 +3,8 @@ import { FuelRequestStatus } from "@prisma/client";
 
 export const listFuelRequestsQuerySchema = z.object({
   status: z.nativeEnum(FuelRequestStatus).optional(),
+  // Dia de la tanqueada (YYYY-MM-DD); si todavia no se tanqueo, el dia en que se pidio.
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Formato de fecha invalido, usa YYYY-MM-DD").optional(),
 });
 
 // El trabajador solo pide "necesito tanquear esta Ban" -- no conoce

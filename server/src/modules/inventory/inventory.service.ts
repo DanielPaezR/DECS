@@ -1,4 +1,4 @@
-import { MaterialRequestStatus } from "@prisma/client";
+import { InventoryItemType, MaterialRequestStatus } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { deleteImage, INVENTORY_PHOTOS_FOLDER, uploadImage } from "../../config/storage";
 import { ApiError } from "../../utils/ApiError";
@@ -116,16 +116,32 @@ export async function renameFolder(folderId: string, input: FolderBodyInput, pho
 
 /** Una carpeta con items no se borra (no se pierden ni quedan huerfanos):
  * primero hay que moverlos. */
-export async function deleteFolder(folderId: string) {
+/**
+ * Elimina una carpeta. Vacia, siempre. Con items, solo con `emptyIt`: nada se
+ * borra -- las herramientas que tiene un tecnico quedan sin carpeta (se ven en
+ * la carpeta de ese tecnico, y al devolverse vuelven solas al Deposito) y todo
+ * lo demas pasa al Deposito.
+ */
+export async function deleteFolder(folderId: string, options: { emptyIt?: boolean } = {}) {
   const folder = await getFolderOrThrow(folderId);
   if (folder.isDeposit) {
     throw ApiError.conflict(ErrorCode.INVENTORY_FOLDER_PROTECTED, "La carpeta Depósito no se puede eliminar");
   }
   const itemCount = await prisma.inventoryItem.count({ where: { folderId } });
-  if (itemCount > 0) {
+  if (itemCount > 0 && !options.emptyIt) {
     throw ApiError.conflict(ErrorCode.INVENTORY_FOLDER_NOT_EMPTY, "La carpeta tiene ítems: muévelos antes de eliminarla");
   }
-  await prisma.inventoryFolder.delete({ where: { id: folderId } });
+  const deposit = await getDepositFolder();
+  await prisma.$transaction(async (tx) => {
+    if (itemCount > 0) {
+      await tx.inventoryItem.updateMany({
+        where: { folderId, type: InventoryItemType.HERRAMIENTA, toolAssignments: { some: { returnedAt: null } } },
+        data: { folderId: null },
+      });
+      await tx.inventoryItem.updateMany({ where: { folderId }, data: { folderId: deposit.id } });
+    }
+    await tx.inventoryFolder.delete({ where: { id: folderId } });
+  });
   await deletePhotoBestEffort(folder.photoPublicId, `la carpeta eliminada ${folderId}`);
 }
 

@@ -108,6 +108,18 @@ export async function listVehicleToolAssignments(user: AuthUser, vehicleId: stri
   return isHolder ? assignments.filter((assignment) => !assignment.pendingAcceptance) : assignments;
 }
 
+/** Una herramienta que vuelve al Deposito y no tiene carpeta (ej. venia de una
+ * carpeta eliminada) se ubica en el Deposito, para que se vea y se reasigne. */
+async function backToDepositIfFolderless(db: Pick<typeof prisma, "inventoryItem" | "inventoryFolder">, itemId: string) {
+  const item = await db.inventoryItem.findUnique({ where: { id: itemId }, select: { folderId: true } });
+  if (item && item.folderId === null) {
+    const deposit = await db.inventoryFolder.findFirst({ where: { isDeposit: true }, select: { id: true } });
+    if (deposit) {
+      await db.inventoryItem.update({ where: { id: itemId }, data: { folderId: deposit.id } });
+    }
+  }
+}
+
 export async function createToolAssignment(input: CreateToolAssignmentInput) {
   const item = await prisma.inventoryItem.findUnique({ where: { id: input.itemId } });
   if (!item) {
@@ -202,6 +214,9 @@ export async function resolveToolAssignment(user: AuthUser, assignmentId: string
   if (claimed.count === 0) {
     throw ApiError.forbidden(ErrorCode.TOOL_ASSIGNMENT_ALREADY_RETURNED, "Esta herramienta ya fue aceptada o rechazada");
   }
+  if (!approved) {
+    await backToDepositIfFolderless(prisma, assignment.itemId);
+  }
   const updated = await prisma.toolAssignment.findUniqueOrThrow({ where: { id: assignmentId }, include: toolAssignmentInclude });
   notifyInventoryRoles({
     title: approved ? "Herramienta aceptada" : "Herramienta rechazada (volvió al Depósito)",
@@ -222,6 +237,7 @@ export async function returnToolAssignment(assignmentId: string) {
     data: { returnedAt: new Date() },
     include: toolAssignmentInclude,
   });
+  await backToDepositIfFolderless(prisma, existing.itemId);
   return serializeAssignment(updated);
 }
 
@@ -437,6 +453,7 @@ export async function resolveToolTransferRequest(
 
     // Devuelta al Deposito: queda libre, sin nueva asignacion.
     if (isDepositReturn) {
+      await backToDepositIfFolderless(tx, assignment.itemId);
       return tx.toolTransferRequest.update({
         where: { id: requestId },
         data: { status: ToolTransferStatus.APROBADA, resolvedAt: new Date(), resolutionNote: input.note },

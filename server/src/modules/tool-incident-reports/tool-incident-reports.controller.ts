@@ -15,7 +15,7 @@ export const list = asyncHandler(async (req: Request, res: Response) => {
 
 export const create = asyncHandler(async (req: Request, res: Response) => {
   const input = createToolIncidentReportSchema.parse(req.body);
-  const report = await toolIncidentReportsService.createToolIncidentReport(req.user!, input);
+  const report = await toolIncidentReportsService.createToolIncidentReport(req.user!, input, req.file);
   res.status(201).json({ report });
 });
 

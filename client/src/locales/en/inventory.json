@@ -58,5 +58,6 @@
   "bulkSubmit_one": "Save {{count}} item",
   "bulkSubmit_other": "Save {{count}} items",
   "bulkSaved_one": "Done: {{count}} item saved.",
-  "bulkSaved_other": "Done: {{count}} items saved."
+  "bulkSaved_other": "Done: {{count}} items saved.",
+  "deleteFolderWithItemsMessage": "Delete the folder \"{{name}}\"? It has {{count}} items and none are deleted: tools held by technicians stay visible in each technician's folder (and go back to the warehouse when returned), and the rest move to the warehouse."
 }

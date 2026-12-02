@@ -134,9 +134,11 @@ export interface ToolIncidentReport {
   toolAssignment: {
     id: string;
     item: { id: string; name: string };
-    user: { id: string; name: string };
+    user: { id: string; name: string } | null;
   };
   reportedById: string;
+  /** Foto de la herramienta (obligatoria en los reportes de daño nuevos). */
+  photoUrl?: string | null;
   reportedBy: { id: string; name: string };
   type: ToolIncidentType;
   description: string;

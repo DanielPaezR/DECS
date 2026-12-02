@@ -52,7 +52,7 @@ export const renameFolder = asyncHandler(async (req: Request, res: Response) => 
 });
 
 export const removeFolder = asyncHandler(async (req: Request, res: Response) => {
-  await inventoryService.deleteFolder(req.params.folderId);
+  await inventoryService.deleteFolder(req.params.folderId, { emptyIt: req.query.emptyIt === "true" });
   res.status(204).send();
 });
 

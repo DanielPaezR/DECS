@@ -17,5 +17,7 @@
   "resolutionNoteLabel": "Nota (opcional)",
   "resolveSubmit": "Guardar",
   "resolveSubmitting": "Guardando...",
-  "resolvedByLabel": "Resuelto por"
+  "resolvedByLabel": "Resuelto por",
+  "dateFilterLabel": "Día de la tanqueada",
+  "dateFilterClear": "Todas las fechas"
 }

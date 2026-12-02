@@ -58,5 +58,6 @@
   "bulkSubmit_one": "Warda {{count}} ítem",
   "bulkSubmit_other": "Warda {{count}} ítem",
   "bulkSaved_one": "Kla: a warda {{count}} ítem.",
-  "bulkSaved_other": "Kla: a warda {{count}} ítem."
+  "bulkSaved_other": "Kla: a warda {{count}} ítem.",
+  "deleteFolderWithItemsMessage": "Eliminá e karpeta \"{{name}}\"? E tin {{count}} ítem i niun no ta wordu eliminá: e hermenshinan ku e téknikonan tin ta keda bisibel den e karpeta di kada téknico, i e resto ta bai Depósito."
 }

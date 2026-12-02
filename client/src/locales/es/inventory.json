@@ -58,5 +58,6 @@
   "bulkSubmit_one": "Guardar {{count}} ítem",
   "bulkSubmit_other": "Guardar {{count}} ítems",
   "bulkSaved_one": "Listo: se guardó {{count}} ítem.",
-  "bulkSaved_other": "Listo: se guardaron {{count}} ítems."
+  "bulkSaved_other": "Listo: se guardaron {{count}} ítems.",
+  "deleteFolderWithItemsMessage": "¿Eliminar la carpeta \"{{name}}\"? Tiene {{count}} ítems y no se borra ninguno: las herramientas que tienen los técnicos se siguen viendo en la carpeta de cada técnico (y al devolverlas vuelven al Depósito), y el resto pasa al Depósito."
 }

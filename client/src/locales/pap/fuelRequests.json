@@ -17,5 +17,7 @@
   "resolutionNoteLabel": "Nota (opshonal)",
   "resolveSubmit": "Warda",
   "resolveSubmitting": "Ta warda...",
-  "resolvedByLabel": "Resolví pa"
+  "resolvedByLabel": "Resolví pa",
+  "dateFilterLabel": "Dia di tanki",
+  "dateFilterClear": "Tur fecha"
 }

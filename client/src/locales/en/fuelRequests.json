@@ -17,5 +17,7 @@
   "resolutionNoteLabel": "Note (optional)",
   "resolveSubmit": "Save",
   "resolveSubmitting": "Saving...",
-  "resolvedByLabel": "Resolved by"
+  "resolvedByLabel": "Resolved by",
+  "dateFilterLabel": "Fueling day",
+  "dateFilterClear": "All dates"
 }
