@@ -5133,3 +5133,53 @@ th {
   gap: 8px 12px;
   margin: 8px 0 16px;
 }
+
+/* Historiales: buscador + mes + dia */
+.history-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+  margin: 8px 0 16px;
+}
+
+.history-filters__search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 220px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.history-filters__search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 10px 0;
+  outline: none;
+  font: inherit;
+  color: var(--text-h);
+}
+
+.history-filters__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.history-filters__clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.history-section-title {
+  margin-top: 18px;
+}

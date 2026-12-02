@@ -5,6 +5,9 @@ import { Navigate } from "react-router-dom";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { PageHeader } from "../components/PageHeader";
+import { HistoryFilters } from "../components/HistoryFilters";
+import { EMPTY_HISTORY_FILTER, arubaDayKey, matchesHistory } from "../utils/historyFilter";
+import type { HistoryFilterValue } from "../utils/historyFilter";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
 import { isInventoryRole } from "../types/auth";
@@ -36,8 +39,9 @@ export function FuelRequestsPage() {
   const [requests, setRequests] = useState<FuelRequest[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState<FuelRequestStatus | "">("PENDIENTE");
-  const [dateFilter, setDateFilter] = useState("");
+  // Por defecto todo: arriba lo pendiente y abajo el historial.
+  const [statusFilter, setStatusFilter] = useState<FuelRequestStatus | "">("");
+  const [history, setHistory] = useState<HistoryFilterValue>(EMPTY_HISTORY_FILTER);
 
   const [resolvingId, setResolvingId] = useState<string | null>(null);
   const [resolvingAction, setResolvingAction] = useState<ResolveAction | null>(null);
@@ -54,7 +58,7 @@ export function FuelRequestsPage() {
     setLoadError(null);
     try {
       const response = await apiClient.get<{ requests: FuelRequest[] }>("/fuel-requests", {
-        params: { ...(statusFilter ? { status: statusFilter } : {}), ...(dateFilter ? { date: dateFilter } : {}) },
+        params: statusFilter ? { status: statusFilter } : undefined,
       });
       setRequests(response.data.requests);
     } catch (error) {
@@ -67,7 +71,7 @@ export function FuelRequestsPage() {
   useEffect(() => {
     void loadRequests();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statusFilter, dateFilter]);
+  }, [statusFilter]);
 
   function openResolve(requestId: string, action: ResolveAction) {
     setResolvingId(requestId);
@@ -120,6 +124,168 @@ export function FuelRequestsPage() {
     return <Navigate to="/" replace />;
   }
 
+  // Dia de la tanqueada (fecha cargada al completarla) o, si no se tanqueo, el dia en que se pidio.
+  const dayOf = (request: FuelRequest) =>
+    request.fuelLog ? arubaDayKey(request.fuelLog.date, true) : arubaDayKey(request.requestedAt);
+  const shown = (requests ?? []).filter((request) =>
+    matchesHistory(history, dayOf(request), [
+      request.vehicle.plate,
+      request.vehicle.brand,
+      request.vehicle.model,
+      request.requestedBy.name,
+      request.note,
+      request.resolvedBy?.name,
+      request.resolutionNote,
+    ]),
+  );
+  const pendingRequests = shown.filter((request) => request.status === "PENDIENTE");
+  const pastRequests = shown
+    .filter((request) => request.status !== "PENDIENTE")
+    .sort((x, y) => (y.resolvedAt ?? y.requestedAt).localeCompare(x.resolvedAt ?? x.requestedAt));
+
+  const renderList = (list: FuelRequest[]) => (
+        <ul className="card-list">
+          {list.map((request) => (
+            <li key={request.id} className="card">
+              <div className="card-header">
+                <span className="card-title">
+                  {request.vehicle.plate} — {request.vehicle.brand} {request.vehicle.model}
+                </span>
+                <span className="status-badge">
+                  {translateStatus(t, "common", "fuelRequestStatus", request.status)}
+                </span>
+              </div>
+              <span className="card-meta">
+                {t("requestedByLabel", { ns: "fuelRequests" })}: {request.requestedBy.name}
+              </span>
+              <span className="card-meta">
+                {t("requestedAtLabel", { ns: "fuelRequests" })}: {formatDateTime(request.requestedAt)}
+              </span>
+              {request.note && (
+                <p className="card-description">
+                  {t("noteLabel", { ns: "fuelRequests" })}: {request.note}
+                </p>
+              )}
+  
+              {request.resolvedBy && (
+                <p className="card-description">
+                  {t("resolvedByLabel", { ns: "fuelRequests" })}: {request.resolvedBy.name}
+                  {request.resolutionNote ? ` — ${request.resolutionNote}` : ""}
+                </p>
+              )}
+                {request.resolvedAt && (
+                  <span className="card-meta">
+                    {t(request.status === "RECHAZADA" ? "rejectedAtLabel" : "approvedAtLabel", { ns: "fuelRequests" })}:{" "}
+                    {formatDateTime(request.resolvedAt)}
+                  </span>
+                )}
+                {request.fuelLog && (
+                  <p className="card-description fuel-log-summary">
+                    ⛽ {t("filledOnLabel", { ns: "fuelRequests" })}{" "}
+                    {new Date(`${request.fuelLog.date.slice(0, 10)}T12:00:00Z`).toLocaleDateString(undefined, { timeZone: "UTC" })} ·{" "}
+                    Afl. {Number(request.fuelLog.cost).toFixed(2)}
+                    {request.fuelLog.liters ? ` · ${Number(request.fuelLog.liters)} L` : ""}
+                    {request.fuelLog.odometerReading !== null ? ` · ${request.fuelLog.odometerReading} km` : ""}
+                  </p>
+                )}
+  
+              {request.status === "PENDIENTE" && (
+                <div className="card-actions">
+                  <button type="button" onClick={() => openResolve(request.id, "COMPLETADA")}>
+                    {t("completeButton", { ns: "fuelRequests" })}
+                  </button>
+                  <button type="button" onClick={() => openResolve(request.id, "RECHAZADA")}>
+                    {t("rejectButton", { ns: "fuelRequests" })}
+                  </button>
+                </div>
+              )}
+  
+              {resolvingId === request.id && resolvingAction && (
+                <form className="inline-form" onSubmit={(event) => void handleResolve(event)}>
+                  <h2>
+                    {resolvingAction === "COMPLETADA"
+                      ? t("completeFormTitle", { ns: "fuelRequests" })
+                      : t("rejectFormTitle", { ns: "fuelRequests" })}
+                  </h2>
+  
+                  {resolvingAction === "COMPLETADA" && (
+                    <>
+                      <label>
+                        {t("dateLabel", { ns: "fuelRequests" })}
+                        <input
+                          type="date"
+                          value={completeDate}
+                          onChange={(event) => setCompleteDate(event.target.value)}
+                          required
+                        />
+                      </label>
+                      <label>
+                        {t("costLabel", { ns: "fuelRequests" })}
+                        <input
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          value={completeCost}
+                          onChange={(event) => setCompleteCost(event.target.value)}
+                          required
+                        />
+                      </label>
+                      <label>
+                        {t("litersLabel", { ns: "fuelRequests" })}
+                        <input
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          value={completeLiters}
+                          onChange={(event) => setCompleteLiters(event.target.value)}
+                        />
+                      </label>
+                      <label>
+                        {t("odometerLabel", { ns: "fuelRequests" })}
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={completeOdometer}
+                          onChange={(event) => setCompleteOdometer(event.target.value)}
+                        />
+                      </label>
+                    </>
+                  )}
+  
+                  <label>
+                    {t("resolutionNoteLabel", { ns: "fuelRequests" })}
+                    <textarea value={resolutionNote} onChange={(event) => setResolutionNote(event.target.value)} />
+                  </label>
+  
+                  {resolveError && (
+                    <p className="form-error" role="alert">
+                      {resolveError}
+                    </p>
+                  )}
+                  <div className="form-actions">
+                    <button type="submit" disabled={isResolving}>
+                      {isResolving
+                        ? t("resolveSubmitting", { ns: "fuelRequests" })
+                        : t("resolveSubmit", { ns: "fuelRequests" })}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResolvingId(null);
+                        setResolvingAction(null);
+                      }}
+                    >
+                      {t("actions.cancel", { ns: "common" })}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </li>
+          ))}
+        </ul>
+  );
+
   return (
     <div className="fuel-requests-page">
       <PageHeader title={t("title", { ns: "fuelRequests" })} />
@@ -135,27 +301,7 @@ export function FuelRequestsPage() {
           ))}
         </select>
       </label>
-      <div className="fuel-date-filter">
-        <label className="status-filter">
-          {t("dateFilterLabel", { ns: "fuelRequests" })}
-          <input
-            type="date"
-            value={dateFilter}
-            onChange={(event) => {
-              setDateFilter(event.target.value);
-              // Buscando por dia, lo normal es querer verlas todas (ya tanqueadas incluidas).
-              if (event.target.value && statusFilter === "PENDIENTE") {
-                setStatusFilter("");
-              }
-            }}
-          />
-        </label>
-        {dateFilter && (
-          <button type="button" onClick={() => setDateFilter("")}>
-            {t("dateFilterClear", { ns: "fuelRequests" })}
-          </button>
-        )}
-      </div>
+      <HistoryFilters value={history} onChange={setHistory} placeholder={t("searchPlaceholder", { ns: "fuelRequests" })} />
 
       {isLoading && <p className="page-loading">{t("loading", { ns: "common" })}</p>}
 
@@ -171,131 +317,25 @@ export function FuelRequestsPage() {
         (requests.length === 0 ? (
           <p>{t("empty", { ns: "fuelRequests" })}</p>
         ) : (
-          <ul className="card-list">
-            {requests.map((request) => (
-              <li key={request.id} className="card">
-                <div className="card-header">
-                  <span className="card-title">
-                    {request.vehicle.plate} — {request.vehicle.brand} {request.vehicle.model}
-                  </span>
-                  <span className="status-badge">
-                    {translateStatus(t, "common", "fuelRequestStatus", request.status)}
-                  </span>
-                </div>
-                <span className="card-meta">
-                  {t("requestedByLabel", { ns: "fuelRequests" })}: {request.requestedBy.name}
-                </span>
-                <span className="card-meta">
-                  {t("requestedAtLabel", { ns: "fuelRequests" })}: {formatDateTime(request.requestedAt)}
-                </span>
-                {request.note && (
-                  <p className="card-description">
-                    {t("noteLabel", { ns: "fuelRequests" })}: {request.note}
-                  </p>
-                )}
-
-                {request.resolvedBy && (
-                  <p className="card-description">
-                    {t("resolvedByLabel", { ns: "fuelRequests" })}: {request.resolvedBy.name}
-                    {request.resolutionNote ? ` — ${request.resolutionNote}` : ""}
-                  </p>
-                )}
-
-                {request.status === "PENDIENTE" && (
-                  <div className="card-actions">
-                    <button type="button" onClick={() => openResolve(request.id, "COMPLETADA")}>
-                      {t("completeButton", { ns: "fuelRequests" })}
-                    </button>
-                    <button type="button" onClick={() => openResolve(request.id, "RECHAZADA")}>
-                      {t("rejectButton", { ns: "fuelRequests" })}
-                    </button>
-                  </div>
-                )}
-
-                {resolvingId === request.id && resolvingAction && (
-                  <form className="inline-form" onSubmit={(event) => void handleResolve(event)}>
-                    <h2>
-                      {resolvingAction === "COMPLETADA"
-                        ? t("completeFormTitle", { ns: "fuelRequests" })
-                        : t("rejectFormTitle", { ns: "fuelRequests" })}
-                    </h2>
-
-                    {resolvingAction === "COMPLETADA" && (
-                      <>
-                        <label>
-                          {t("dateLabel", { ns: "fuelRequests" })}
-                          <input
-                            type="date"
-                            value={completeDate}
-                            onChange={(event) => setCompleteDate(event.target.value)}
-                            required
-                          />
-                        </label>
-                        <label>
-                          {t("costLabel", { ns: "fuelRequests" })}
-                          <input
-                            type="number"
-                            min="0.01"
-                            step="0.01"
-                            value={completeCost}
-                            onChange={(event) => setCompleteCost(event.target.value)}
-                            required
-                          />
-                        </label>
-                        <label>
-                          {t("litersLabel", { ns: "fuelRequests" })}
-                          <input
-                            type="number"
-                            min="0.01"
-                            step="0.01"
-                            value={completeLiters}
-                            onChange={(event) => setCompleteLiters(event.target.value)}
-                          />
-                        </label>
-                        <label>
-                          {t("odometerLabel", { ns: "fuelRequests" })}
-                          <input
-                            type="number"
-                            min="0"
-                            step="1"
-                            value={completeOdometer}
-                            onChange={(event) => setCompleteOdometer(event.target.value)}
-                          />
-                        </label>
-                      </>
-                    )}
-
-                    <label>
-                      {t("resolutionNoteLabel", { ns: "fuelRequests" })}
-                      <textarea value={resolutionNote} onChange={(event) => setResolutionNote(event.target.value)} />
-                    </label>
-
-                    {resolveError && (
-                      <p className="form-error" role="alert">
-                        {resolveError}
-                      </p>
-                    )}
-                    <div className="form-actions">
-                      <button type="submit" disabled={isResolving}>
-                        {isResolving
-                          ? t("resolveSubmitting", { ns: "fuelRequests" })
-                          : t("resolveSubmit", { ns: "fuelRequests" })}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setResolvingId(null);
-                          setResolvingAction(null);
-                        }}
-                      >
-                        {t("actions.cancel", { ns: "common" })}
-                      </button>
-                    </div>
-                  </form>
-                )}
-              </li>
-            ))}
-          </ul>
+          <>
+            {pendingRequests.length > 0 && (
+              <section>
+                <h2 className="section-label history-section-title">
+                  {t("history.pending", { ns: "common", count: pendingRequests.length })}
+                </h2>
+                {renderList(pendingRequests)}
+              </section>
+            )}
+            {pastRequests.length > 0 && (
+              <section>
+                <h2 className="section-label history-section-title">
+                  {t("history.past", { ns: "common", count: pastRequests.length })}
+                </h2>
+                {renderList(pastRequests)}
+              </section>
+            )}
+            {pendingRequests.length === 0 && pastRequests.length === 0 && <p>{t("history.noMatches", { ns: "common" })}</p>}
+          </>
         ))}
     </div>
   );

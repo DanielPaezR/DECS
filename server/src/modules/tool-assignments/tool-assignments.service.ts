@@ -108,15 +108,16 @@ export async function listVehicleToolAssignments(user: AuthUser, vehicleId: stri
   return isHolder ? assignments.filter((assignment) => !assignment.pendingAcceptance) : assignments;
 }
 
-/** Una herramienta que vuelve al Deposito y no tiene carpeta (ej. venia de una
- * carpeta eliminada) se ubica en el Deposito, para que se vea y se reasigne. */
-async function backToDepositIfFolderless(db: Pick<typeof prisma, "inventoryItem" | "inventoryFolder">, itemId: string) {
-  const item = await db.inventoryItem.findUnique({ where: { id: itemId }, select: { folderId: true } });
-  if (item && item.folderId === null) {
-    const deposit = await db.inventoryFolder.findFirst({ where: { isDeposit: true }, select: { id: true } });
-    if (deposit) {
-      await db.inventoryItem.update({ where: { id: itemId }, data: { folderId: deposit.id } });
-    }
+/** Una herramienta que vuelve al Deposito queda en la carpeta Depósito (antes
+ * se quedaba en la carpeta donde estaba, ej. "Herramientas asignadas", y no
+ * aparecia en el Deposito). */
+async function backToDeposit(db: Pick<typeof prisma, "inventoryItem" | "inventoryFolder">, itemId: string) {
+  const deposit = await db.inventoryFolder.findFirst({ where: { isDeposit: true }, select: { id: true } });
+  if (deposit) {
+    await db.inventoryItem.updateMany({
+      where: { id: itemId, OR: [{ folderId: null }, { folderId: { not: deposit.id } }] },
+      data: { folderId: deposit.id },
+    });
   }
 }
 
@@ -215,7 +216,7 @@ export async function resolveToolAssignment(user: AuthUser, assignmentId: string
     throw ApiError.forbidden(ErrorCode.TOOL_ASSIGNMENT_ALREADY_RETURNED, "Esta herramienta ya fue aceptada o rechazada");
   }
   if (!approved) {
-    await backToDepositIfFolderless(prisma, assignment.itemId);
+    await backToDeposit(prisma, assignment.itemId);
   }
   const updated = await prisma.toolAssignment.findUniqueOrThrow({ where: { id: assignmentId }, include: toolAssignmentInclude });
   notifyInventoryRoles({
@@ -237,7 +238,7 @@ export async function returnToolAssignment(assignmentId: string) {
     data: { returnedAt: new Date() },
     include: toolAssignmentInclude,
   });
-  await backToDepositIfFolderless(prisma, existing.itemId);
+  await backToDeposit(prisma, existing.itemId);
   return serializeAssignment(updated);
 }
 
@@ -453,7 +454,7 @@ export async function resolveToolTransferRequest(
 
     // Devuelta al Deposito: queda libre, sin nueva asignacion.
     if (isDepositReturn) {
-      await backToDepositIfFolderless(tx, assignment.itemId);
+      await backToDeposit(tx, assignment.itemId);
       return tx.toolTransferRequest.update({
         where: { id: requestId },
         data: { status: ToolTransferStatus.APROBADA, resolvedAt: new Date(), resolutionNote: input.note },

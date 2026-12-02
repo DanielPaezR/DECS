@@ -16,5 +16,6 @@
   "incidentType": {
     "DANIO": "Daño",
     "PERDIDA": "Perdida"
-  }
+  },
+  "searchPlaceholder": "Buska hermenshi, téknico òf deskripshon"
 }

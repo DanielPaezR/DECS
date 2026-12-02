@@ -8,6 +8,9 @@ import { MediaLightbox } from "../components/MediaLightbox";
 import type { LightboxMedia } from "../components/MediaLightbox";
 import { MediaThumb } from "../components/MediaThumb";
 import { PageHeader } from "../components/PageHeader";
+import { HistoryFilters } from "../components/HistoryFilters";
+import { EMPTY_HISTORY_FILTER, arubaDayKey, matchesHistory } from "../utils/historyFilter";
+import type { HistoryFilterValue } from "../utils/historyFilter";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
 import { isInventoryRole } from "../types/auth";
@@ -28,6 +31,7 @@ export function ToolIncidentsPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("PENDIENTE");
   const [lightboxMedia, setLightboxMedia] = useState<LightboxMedia | null>(null);
+  const [history, setHistory] = useState<HistoryFilterValue>(EMPTY_HISTORY_FILTER);
 
   const [resolvingId, setResolvingId] = useState<string | null>(null);
   const [resolutionNote, setResolutionNote] = useState("");
@@ -89,6 +93,15 @@ export function ToolIncidentsPage() {
     return <Navigate to="/" replace />;
   }
 
+  const shownReports = (reports ?? []).filter((report) =>
+    matchesHistory(history, arubaDayKey(report.reportedAt), [
+      report.toolAssignment.item.name,
+      report.toolAssignment.user?.name,
+      report.reportedBy.name,
+      report.description,
+    ]),
+  );
+
   return (
     <div className="tool-incidents-page">
       <PageHeader title={t("title", { ns: "toolIncidents" })} />
@@ -101,6 +114,7 @@ export function ToolIncidentsPage() {
           <option value="RESUELTO">{t("statusResolved", { ns: "toolIncidents" })}</option>
         </select>
       </label>
+      <HistoryFilters value={history} onChange={setHistory} placeholder={t("searchPlaceholder", { ns: "toolIncidents" })} />
 
       {isLoading && <p className="page-loading">{t("loading", { ns: "common" })}</p>}
 
@@ -113,11 +127,11 @@ export function ToolIncidentsPage() {
       {!isLoading &&
         !loadError &&
         reports &&
-        (reports.length === 0 ? (
+        (shownReports.length === 0 ? (
           <p>{t("empty", { ns: "toolIncidents" })}</p>
         ) : (
           <ul className="card-list">
-            {reports.map((report) => (
+            {shownReports.map((report) => (
               <li key={report.id} className="card">
                 <div className="card-header">
                   <span className="card-title">{report.toolAssignment.item.name}</span>

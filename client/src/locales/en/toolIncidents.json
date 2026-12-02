@@ -16,5 +16,6 @@
   "incidentType": {
     "DANIO": "Damage",
     "PERDIDA": "Loss"
-  }
+  },
+  "searchPlaceholder": "Search tool, technician or description"
 }

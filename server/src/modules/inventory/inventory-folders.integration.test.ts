@@ -160,3 +160,19 @@ describe("inventario — eliminar una carpeta con herramientas en uso (ej. Herra
     expect((await prisma.inventoryItem.findUniqueOrThrow({ where: { id: inUse.id } })).folderId).toBe(deposit.id);
   });
 });
+
+describe("inventario — devolver una herramienta la deja en el Deposito", () => {
+  it("aunque estuviera en otra carpeta (ej. Herramientas asignadas)", async () => {
+    const mercaderista = await createAndLoginUser(app, { role: Role.MERCADERISTA });
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    const folder = await prisma.inventoryFolder.create({ data: { name: "Otra carpeta" } });
+    const deposit = (await prisma.inventoryFolder.findFirst({ where: { isDeposit: true } })) ??
+      (await prisma.inventoryFolder.create({ data: { name: "Depósito", isDeposit: true } }));
+    const tool = await prisma.inventoryItem.create({ data: { name: "Vibradora", type: "HERRAMIENTA", unit: "unidad", folderId: folder.id } });
+    const assignment = await prisma.toolAssignment.create({ data: { itemId: tool.id, userId: worker.user.id } });
+
+    const res = await request(app).patch(`/api/tool-assignments/${assignment.id}/return`).set(...authHeader(mercaderista.accessToken));
+    expect(res.status).toBe(200);
+    expect((await prisma.inventoryItem.findUniqueOrThrow({ where: { id: tool.id } })).folderId).toBe(deposit.id);
+  });
+});

@@ -18,6 +18,8 @@
   "resolveSubmit": "Guardar",
   "resolveSubmitting": "Guardando...",
   "resolvedByLabel": "Resuelto por",
-  "dateFilterLabel": "Día de la tanqueada",
-  "dateFilterClear": "Todas las fechas"
+  "searchPlaceholder": "Buscar placa, técnico o nota",
+  "approvedAtLabel": "Completada el",
+  "rejectedAtLabel": "Rechazada el",
+  "filledOnLabel": "Tanqueada el"
 }

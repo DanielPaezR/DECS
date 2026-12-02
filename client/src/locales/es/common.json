@@ -284,5 +284,13 @@
       "materialRequest_other": "Solicitud de {{count}} materiales",
       "activityStatus": "Cambio de estado: {{title}}"
     }
+  },
+  "history": {
+    "month": "Mes",
+    "day": "Día",
+    "clear": "Quitar filtros",
+    "pending": "Pendientes ({{count}})",
+    "past": "Historial ({{count}})",
+    "noMatches": "No hay registros con esos filtros"
   }
 }

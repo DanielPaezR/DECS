@@ -284,5 +284,13 @@
       "materialRequest_other": "Solisitud di {{count}} material",
       "activityStatus": "Kambio di estado: {{title}}"
     }
+  },
+  "history": {
+    "month": "Luna",
+    "day": "Dia",
+    "clear": "Kita filter",
+    "pending": "Pendiente ({{count}})",
+    "past": "Historia ({{count}})",
+    "noMatches": "No tin registro ku e filternan ei"
   }
 }

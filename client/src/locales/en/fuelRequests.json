@@ -18,6 +18,8 @@
   "resolveSubmit": "Save",
   "resolveSubmitting": "Saving...",
   "resolvedByLabel": "Resolved by",
-  "dateFilterLabel": "Fueling day",
-  "dateFilterClear": "All dates"
+  "searchPlaceholder": "Search plate, technician or note",
+  "approvedAtLabel": "Completed on",
+  "rejectedAtLabel": "Rejected on",
+  "filledOnLabel": "Fueled on"
 }

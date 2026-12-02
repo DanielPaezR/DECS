@@ -25,5 +25,12 @@
     "sentAt": "Enviado el",
     "toolsTitle": "Herramientas devueltas al depósito",
     "toolFrom": "De: {{name}}"
+  },
+  "searchPlaceholder": "Buscar material, técnico o proyecto",
+  "requestedAtLabel": "Pedido el",
+  "resolvedAtLabel": {
+    "APROBADA": "Aprobada el",
+    "RECHAZADA": "Rechazada el",
+    "ENTREGADA": "Entregada el"
   }
 }

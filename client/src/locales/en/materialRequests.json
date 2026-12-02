@@ -25,5 +25,12 @@
     "sentAt": "Sent on",
     "toolsTitle": "Tools returned to the warehouse",
     "toolFrom": "From: {{name}}"
+  },
+  "searchPlaceholder": "Search material, technician or project",
+  "requestedAtLabel": "Requested on",
+  "resolvedAtLabel": {
+    "APROBADA": "Approved on",
+    "RECHAZADA": "Rejected on",
+    "ENTREGADA": "Delivered on"
   }
 }

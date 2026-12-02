@@ -16,5 +16,6 @@
   "incidentType": {
     "DANIO": "Daño",
     "PERDIDA": "Pérdida"
-  }
+  },
+  "searchPlaceholder": "Buscar herramienta, técnico o descripción"
 }

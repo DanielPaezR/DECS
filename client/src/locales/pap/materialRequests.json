@@ -25,5 +25,12 @@
     "sentAt": "Mandá dia",
     "toolsTitle": "Heramentanan debolbí na depósito",
     "toolFrom": "Di: {{name}}"
+  },
+  "searchPlaceholder": "Buska material, téknico òf proyekto",
+  "requestedAtLabel": "Pidí dia",
+  "resolvedAtLabel": {
+    "APROBADA": "Aprobá dia",
+    "RECHAZADA": "Rechasá dia",
+    "ENTREGADA": "Entregá dia"
   }
 }
