@@ -84,7 +84,7 @@ export interface TechnicianSummary {
 
 export interface TechnicianDetail {
   user: { id: string; name: string; photoUrl: string | null; inventoryEmoji: string | null; role: string; isActive: boolean };
-  tools: { id: string; assignedAt: string; condition: string | null; item: StockItem }[];
+  tools: { id: string; assignedAt: string; condition: string | null; pendingAcceptance?: boolean; item: StockItem }[];
   materials: StockRow[];
   vehicles: {
     id: string;

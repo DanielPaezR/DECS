@@ -98,6 +98,8 @@ export interface ToolAssignment {
   assignedAt: string;
   returnedAt: string | null;
   condition: string | null;
+  /** Enviada desde el Deposito y todavia sin aceptar por el tecnico. */
+  pendingAcceptance?: boolean;
   pendingTransferRequest: PendingToolTransferRequest | null;
 }
 

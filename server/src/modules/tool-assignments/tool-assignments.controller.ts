@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { Request, Response } from "express";
 import { ApiError } from "../../utils/ApiError";
 import { asyncHandler } from "../../utils/asyncHandler";
@@ -18,7 +19,8 @@ export const list = asyncHandler(async (req: Request, res: Response) => {
 
 export const listMine = asyncHandler(async (req: Request, res: Response) => {
   const assignments = await toolAssignmentsService.listToolAssignments({ userId: req.user!.id, active: true });
-  res.json({ assignments });
+  // Lo que falta aceptar sale aparte (GET /pending-mine).
+  res.json({ assignments: assignments.filter((assignment) => !assignment.pendingAcceptance) });
 });
 
 /** "Que hay cargado en mi Ban" -- vehicleId llega por query (un trabajador
@@ -70,4 +72,13 @@ export const resolveTransfer = asyncHandler(async (req: Request, res: Response) 
   const input = resolveToolTransferRequestSchema.parse(req.body);
   const request = await toolAssignmentsService.resolveToolTransferRequest(req.user!, req.params.id, input);
   res.json({ request });
+});
+
+export const listPendingMine = asyncHandler(async (req: Request, res: Response) => {
+  res.json({ assignments: await toolAssignmentsService.listMyPendingToolAssignments(req.user!.id) });
+});
+
+export const resolveAssignment = asyncHandler(async (req: Request, res: Response) => {
+  const approved = z.object({ approved: z.boolean() }).parse(req.body).approved;
+  res.json({ assignment: await toolAssignmentsService.resolveToolAssignment(req.user!, req.params.id, approved) });
 });

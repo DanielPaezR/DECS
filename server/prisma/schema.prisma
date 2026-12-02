@@ -1071,6 +1071,10 @@ model ToolAssignment {
 
   // Nota de estado al momento de asignar (ej. "usada, con rayones") — una
   // foto del momento de la entrega, no el estado actual.
+  // Asignada desde el Deposito y todavia sin aceptar por el tecnico. Si la
+  // rechaza se marca devuelta (vuelve a quedar libre en el Deposito).
+  pendingAcceptance Boolean @default(false)
+
   condition String?
 
   incidentReports  ToolIncidentReport[]

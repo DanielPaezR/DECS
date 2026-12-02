@@ -30,9 +30,12 @@ function ItemTile({
   onZoom,
   menuLabel,
   menuItems,
+  badge,
 }: {
   item: StockItem;
   quantity?: number;
+  /** Ej. "Falta que la acepte" (herramienta enviada y todavia sin aceptar). */
+  badge?: string;
   onZoom: (media: LightboxMedia) => void;
   menuLabel?: string;
   menuItems?: KebabMenuItem[];
@@ -47,6 +50,7 @@ function ItemTile({
         </div>
       )}
       <span className="inventory-tile__name">{item.name}</span>
+      {badge && <span className="status-badge status-badge--warning">{badge}</span>}
       {quantity !== undefined && (
         <div className="inventory-tile__facts">
           <span>
@@ -437,6 +441,7 @@ export function InventoryTechniciansPage() {
                           <ItemTile
                             key={tool.id}
                             item={tool.item}
+                            badge={tool.pendingAcceptance ? t("deliveryStatus.PENDIENTE", { ns: "stock" }) : undefined}
                             onZoom={setLightbox}
                             menuLabel={t("itemMenuLabel", { ns: "stock", name: tool.item.name })}
                             menuItems={[

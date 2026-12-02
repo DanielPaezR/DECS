@@ -53,6 +53,7 @@ export function VanInventory() {
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [materialTransfers, setMaterialTransfers] = useState<UserMaterialTransfer[]>([]);
   const [toolRequests, setToolRequests] = useState<ToolTransferRequest[]>([]);
+  const [pendingTools, setPendingTools] = useState<ToolAssignment[]>([]);
   const [coworkers, setCoworkers] = useState<Pick<User, "id" | "name" | "role">[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [lightboxMedia, setLightboxMedia] = useState<LightboxMedia | null>(null);
@@ -105,6 +106,10 @@ export function VanInventory() {
           seenRequests.has(request.id) ? false : (seenRequests.add(request.id), true),
         ),
       );
+      apiClient
+        .get<{ assignments: ToolAssignment[] }>("/tool-assignments/pending-mine")
+        .then((response) => setPendingTools(response.data.assignments))
+        .catch(() => setPendingTools([]));
       setStock(stockRes.data);
       setVehicles(vehiclesRes.data.vehicles);
       setDeliveries(deliveriesRes.data.deliveries);
@@ -141,7 +146,7 @@ export function VanInventory() {
   const incomingTools = toolRequests.filter(
     (request) => request.status === "PENDIENTE" && isMine(request.toUserId, request.toVehicleId),
   );
-  const toAcceptCount = deliveryBatches.length + incomingMaterials.length + incomingTools.length;
+  const toAcceptCount = deliveryBatches.length + pendingTools.length + incomingMaterials.length + incomingTools.length;
 
   // ---- Enviados, esperando respuesta ----
   const outgoingMaterials = materialTransfers.filter(
@@ -293,6 +298,32 @@ export function VanInventory() {
                         apiClient.patch(`/stock/deliveries/batches/${batch[0].batchId}/resolve`, { approved: false }),
                       )
                     }
+                  >
+                    {t("van.reject", { ns: "myVehicle" })}
+                  </button>
+                </div>
+              </li>
+            ))}
+            {pendingTools.map((tool) => (
+              <li key={tool.id} className="card van-inbox__card">
+                <span className="card-title">
+                  <Wrench size={16} aria-hidden="true" /> {tool.item.name}
+                </span>
+                <span className="card-meta">{t("van.toolFromDeposit", { ns: "myVehicle" })}</span>
+                {tool.condition && <p className="card-description">{tool.condition}</p>}
+                <div className="card-actions">
+                  <button
+                    type="button"
+                    className="van-inbox__accept"
+                    disabled={resolvingKey === tool.id}
+                    onClick={() => void resolve(tool.id, () => apiClient.patch(`/tool-assignments/${tool.id}/accept`, { approved: true }))}
+                  >
+                    {t("van.accept", { ns: "myVehicle" })}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={resolvingKey === tool.id}
+                    onClick={() => void resolve(tool.id, () => apiClient.patch(`/tool-assignments/${tool.id}/accept`, { approved: false }))}
                   >
                     {t("van.reject", { ns: "myVehicle" })}
                   </button>

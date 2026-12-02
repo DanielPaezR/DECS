@@ -15,6 +15,9 @@ toolAssignmentsRouter.use(authenticate, requireFeature(Feature.INVENTARIO));
 // lo hubiera bloqueado tambien a esto. Sin authorize a nivel de ruta: el
 // service ya filtra por userId, no hay gestion ajena posible aca.
 toolAssignmentsRouter.get("/mine", toolAssignmentsController.listMine);
+// Herramientas que el Deposito le envio y todavia no acepto; aceptar/rechazar.
+toolAssignmentsRouter.get("/pending-mine", toolAssignmentsController.listPendingMine);
+toolAssignmentsRouter.patch("/:id/accept", toolAssignmentsController.resolveAssignment);
 
 // "Que hay en mi Ban" -- mismo criterio que /mine, el service valida que el
 // vehiculo (?vehicleId=) sea del trabajador o que sea gestion de inventario.

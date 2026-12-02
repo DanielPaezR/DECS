@@ -17,6 +17,7 @@ describe("tool-assignments — flujo de transferencia entre trabajadores", () =>
       .set(...authHeader(mercaderista.accessToken))
       .send({ itemId: item.id, userId: workerA.user.id });
     const assignmentId = assignRes.body.assignment.id;
+    await prisma.toolAssignment.updateMany({ where: { id: assignmentId }, data: { pendingAcceptance: false } }); // ya aceptada por el tecnico
 
     const transferRes = await request(app)
       .post(`/api/tool-assignments/${assignmentId}/transfer-requests`)
@@ -52,6 +53,7 @@ describe("tool-assignments — flujo de transferencia entre trabajadores", () =>
       .set(...authHeader(mercaderista.accessToken))
       .send({ itemId: item.id, userId: workerA.user.id });
     const assignmentId = assignRes.body.assignment.id;
+    await prisma.toolAssignment.updateMany({ where: { id: assignmentId }, data: { pendingAcceptance: false } }); // ya aceptada por el tecnico
 
     const transferRes = await request(app)
       .post(`/api/tool-assignments/${assignmentId}/transfer-requests`)
@@ -79,6 +81,7 @@ describe("tool-assignments — flujo de transferencia entre trabajadores", () =>
       .set(...authHeader(mercaderista.accessToken))
       .send({ itemId: item.id, userId: workerA.id });
     const assignmentId = assignRes.body.assignment.id;
+    await prisma.toolAssignment.updateMany({ where: { id: assignmentId }, data: { pendingAcceptance: false } }); // ya aceptada por el tecnico
 
     const res = await request(app)
       .post(`/api/tool-assignments/${assignmentId}/transfer-requests`)
@@ -100,6 +103,7 @@ describe("tool-assignments — flujo de transferencia entre trabajadores", () =>
       .set(...authHeader(mercaderista.accessToken))
       .send({ itemId: item.id, userId: workerA.user.id });
     const assignmentId = assignRes.body.assignment.id;
+    await prisma.toolAssignment.updateMany({ where: { id: assignmentId }, data: { pendingAcceptance: false } }); // ya aceptada por el tecnico
 
     await request(app)
       .post(`/api/tool-assignments/${assignmentId}/transfer-requests`)
@@ -125,6 +129,7 @@ describe("tool-assignments — flujo de transferencia entre trabajadores", () =>
       .set(...authHeader(mercaderista.accessToken))
       .send({ itemId: item.id, userId: workerA.user.id });
     const assignmentId = assignRes.body.assignment.id;
+    await prisma.toolAssignment.updateMany({ where: { id: assignmentId }, data: { pendingAcceptance: false } }); // ya aceptada por el tecnico
 
     const transferRes = await request(app)
       .post(`/api/tool-assignments/${assignmentId}/transfer-requests`)
@@ -154,6 +159,7 @@ describe("tool-assignments — filtro ?active=", () => {
       .set(...authHeader(mercaderista.accessToken))
       .send({ itemId: item.id, userId: worker.id });
     const assignmentId = assignRes.body.assignment.id;
+    await prisma.toolAssignment.updateMany({ where: { id: assignmentId }, data: { pendingAcceptance: false } }); // ya aceptada por el tecnico
 
     await request(app)
       .patch(`/api/tool-assignments/${assignmentId}/return`)
@@ -168,5 +174,65 @@ describe("tool-assignments — filtro ?active=", () => {
       .get(`/api/tool-assignments?active=false&userId=${worker.id}`)
       .set(...authHeader(mercaderista.accessToken));
     expect(returnedRes.body.assignments).toHaveLength(1);
+  });
+});
+
+describe("tool-assignments — herramienta enviada desde el Deposito: el tecnico la acepta", () => {
+  it("queda pendiente (no sale en su Ban ni se puede transferir) hasta que acepta; otro no puede aceptarla", async () => {
+    const mercaderista = await createAndLoginUser(app, { role: Role.MERCADERISTA });
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    const other = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    const item = await createInventoryItem({ type: "HERRAMIENTA" as never, name: "Taladro Depósito" });
+
+    const assigned = await request(app)
+      .post("/api/tool-assignments")
+      .set(...authHeader(mercaderista.accessToken))
+      .send({ itemId: item.id, userId: worker.user.id });
+    expect(assigned.status).toBe(201);
+    expect(assigned.body.assignment.pendingAcceptance).toBe(true);
+    const id = assigned.body.assignment.id;
+
+    const mine = await request(app).get("/api/tool-assignments/mine").set(...authHeader(worker.accessToken));
+    expect(mine.body.assignments).toHaveLength(0);
+    const pending = await request(app).get("/api/tool-assignments/pending-mine").set(...authHeader(worker.accessToken));
+    expect(pending.body.assignments.map((a: { id: string }) => a.id)).toEqual([id]);
+
+    const transfer = await request(app)
+      .post(`/api/tool-assignments/${id}/transfer-requests`)
+      .set(...authHeader(worker.accessToken))
+      .send({ toUserId: other.user.id });
+    expect(transfer.status).toBe(403);
+
+    const byOther = await request(app).patch(`/api/tool-assignments/${id}/accept`).set(...authHeader(other.accessToken)).send({ approved: true });
+    expect(byOther.status).toBe(403);
+
+    const accepted = await request(app).patch(`/api/tool-assignments/${id}/accept`).set(...authHeader(worker.accessToken)).send({ approved: true });
+    expect(accepted.status).toBe(200);
+    const after = await request(app).get("/api/tool-assignments/mine").set(...authHeader(worker.accessToken));
+    expect(after.body.assignments.map((a: { id: string }) => a.id)).toEqual([id]);
+  });
+
+  it("si la rechaza queda libre en el Deposito y se puede volver a asignar", async () => {
+    const mercaderista = await createAndLoginUser(app, { role: Role.MERCADERISTA });
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    const { user: other } = await createTestUser({ role: Role.TRABAJADOR_CAMPO });
+    const item = await createInventoryItem({ type: "HERRAMIENTA" as never, name: "Escalera Depósito" });
+
+    const assigned = await request(app)
+      .post("/api/tool-assignments")
+      .set(...authHeader(mercaderista.accessToken))
+      .send({ itemId: item.id, userId: worker.user.id });
+    const rejected = await request(app)
+      .patch(`/api/tool-assignments/${assigned.body.assignment.id}/accept`)
+      .set(...authHeader(worker.accessToken))
+      .send({ approved: false });
+    expect(rejected.status).toBe(200);
+    expect(rejected.body.assignment.returnedAt).not.toBeNull();
+
+    const reassigned = await request(app)
+      .post("/api/tool-assignments")
+      .set(...authHeader(mercaderista.accessToken))
+      .send({ itemId: item.id, userId: other.id });
+    expect(reassigned.status).toBe(201);
   });
 });

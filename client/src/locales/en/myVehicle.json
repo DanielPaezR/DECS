@@ -142,6 +142,7 @@
     "transferHint": "Nothing moves until the other technician accepts it in the app.",
     "returnHint": "Nothing moves until the warehouse accepts it.",
     "transferSent": "Done: they got a notification and must accept it.",
-    "returnSent": "Done: the warehouse must accept the return."
+    "returnSent": "Done: the warehouse must accept the return.",
+    "toolFromDeposit": "The warehouse sent you this tool"
   }
 }

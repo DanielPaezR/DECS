@@ -30,7 +30,7 @@
   "addAtLeastOneTool": "Agrega al menos una herramienta.",
   "deliverToolHint": "Solo salen las herramientas que no están asignadas a nadie. Puedes agregar varias.",
   "toolConditionLabel": "Estado en que se entrega (opcional)",
-  "deliverToolSuccess": "Listo: las herramientas quedaron a nombre del técnico.",
+  "deliverToolSuccess": "Listo: le llegó la notificación al técnico y tiene que aceptarlas.",
   "profileInventoryTitle": "Inventario a su nombre",
   "profileInventoryFolderLink": "Ver carpeta completa",
   "materialTransferButton": "Pasar",

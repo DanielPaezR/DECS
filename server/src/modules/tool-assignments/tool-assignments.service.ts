@@ -103,7 +103,9 @@ export async function listVehicleToolAssignments(user: AuthUser, vehicleId: stri
   if (!isHolder && !INVENTORY_ROLES.includes(user.role)) {
     throw ApiError.forbidden(ErrorCode.VEHICLE_NOT_ASSIGNED_TO_YOU, "Este vehículo no está a tu cargo");
   }
-  return listToolAssignments({ ...filters, vehicleId, active: filters.active ?? true });
+  const assignments = await listToolAssignments({ ...filters, vehicleId, active: filters.active ?? true });
+  // El tecnico ve en su Ban solo lo que ya acepto (lo pendiente sale en "Por aceptar").
+  return isHolder ? assignments.filter((assignment) => !assignment.pendingAcceptance) : assignments;
 }
 
 export async function createToolAssignment(input: CreateToolAssignmentInput) {
@@ -141,11 +143,72 @@ export async function createToolAssignment(input: CreateToolAssignmentInput) {
     );
   }
 
+  // Quien la recibe la tiene que aceptar: el tecnico, o el tecnico a cargo de
+  // la Ban (una Ban sin tecnico asignado no tiene quien acepte: queda directa).
+  const recipientId = input.userId
+    ? input.userId
+    : ((await prisma.vehicle.findUnique({ where: { id: input.vehicleId! }, select: { assignedToId: true } }))?.assignedToId ?? null);
+
   const created = await prisma.toolAssignment.create({
-    data: { itemId: input.itemId, userId: input.userId, vehicleId: input.vehicleId, condition: input.condition },
+    data: {
+      itemId: input.itemId,
+      userId: input.userId,
+      vehicleId: input.vehicleId,
+      condition: input.condition,
+      pendingAcceptance: recipientId !== null,
+    },
     include: toolAssignmentInclude,
   });
+
+  if (recipientId) {
+    sendPushToUser(recipientId, {
+      title: "Te enviaron una herramienta del Depósito: acéptala",
+      body: item.name,
+      url: "/my-vehicle/materials",
+    }).catch(() => undefined);
+  }
   return serializeAssignment(created);
+}
+
+/** Herramientas del Deposito que el tecnico (o su Ban) todavia no acepto. */
+export async function listMyPendingToolAssignments(userId: string) {
+  const assignments = await prisma.toolAssignment.findMany({
+    where: {
+      pendingAcceptance: true,
+      returnedAt: null,
+      OR: [{ userId }, { vehicle: { assignedToId: userId } }],
+    },
+    include: toolAssignmentInclude,
+    orderBy: { assignedAt: "asc" },
+  });
+  return assignments.map(serializeAssignment);
+}
+
+/** Aceptar: queda a su cargo. Rechazar: se marca devuelta y vuelve a estar
+ * libre en el Deposito. */
+export async function resolveToolAssignment(user: AuthUser, assignmentId: string, approved: boolean) {
+  const assignment = await getAssignmentOrThrow(assignmentId);
+  const vehicle = assignment.vehicleId
+    ? await prisma.vehicle.findUnique({ where: { id: assignment.vehicleId }, select: { assignedToId: true } })
+    : null;
+  const isRecipient = assignment.userId === user.id || vehicle?.assignedToId === user.id;
+  if (!isRecipient) {
+    throw ApiError.forbidden(ErrorCode.TOOL_NOT_ASSIGNED_TO_YOU, "Esta herramienta no te la enviaron a ti");
+  }
+  const claimed = await prisma.toolAssignment.updateMany({
+    where: { id: assignmentId, pendingAcceptance: true, returnedAt: null },
+    data: approved ? { pendingAcceptance: false } : { pendingAcceptance: false, returnedAt: new Date() },
+  });
+  if (claimed.count === 0) {
+    throw ApiError.forbidden(ErrorCode.TOOL_ASSIGNMENT_ALREADY_RETURNED, "Esta herramienta ya fue aceptada o rechazada");
+  }
+  const updated = await prisma.toolAssignment.findUniqueOrThrow({ where: { id: assignmentId }, include: toolAssignmentInclude });
+  notifyInventoryRoles({
+    title: approved ? "Herramienta aceptada" : "Herramienta rechazada (volvió al Depósito)",
+    body: `${updated.user?.name ?? updated.vehicle?.plate ?? ""}: ${updated.item.name}`,
+    url: "/inventory/technicians",
+  }).catch(() => undefined);
+  return serializeAssignment(updated);
 }
 
 export async function returnToolAssignment(assignmentId: string) {
@@ -166,6 +229,9 @@ export async function requestToolTransfer(user: AuthUser, assignmentId: string, 
   const assignment = await getAssignmentOrThrow(assignmentId);
   if (assignment.returnedAt) {
     throw ApiError.forbidden(ErrorCode.TOOL_ASSIGNMENT_ALREADY_RETURNED, "Esta herramienta ya fue devuelta");
+  }
+  if (assignment.pendingAcceptance) {
+    throw ApiError.forbidden(ErrorCode.TOOL_NOT_ASSIGNED_TO_YOU, "Primero hay que aceptar esta herramienta");
   }
 
   // Quien puede INICIAR la transferencia ("quien entrega") depende del

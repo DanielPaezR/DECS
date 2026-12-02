@@ -64,6 +64,7 @@ describe("tool-assignments — transferencia DESDE una Ban (quien puede pedirla)
       .set(...authHeader(mercaderista.accessToken))
       .send({ itemId: item.id, vehicleId: vehicle.id });
     const assignmentId = assignRes.body.assignment.id;
+    await prisma.toolAssignment.updateMany({ where: { id: assignmentId }, data: { pendingAcceptance: false } }); // ya aceptada por el tecnico
 
     const res = await request(app)
       .post(`/api/tool-assignments/${assignmentId}/transfer-requests`)
@@ -87,6 +88,7 @@ describe("tool-assignments — transferencia DESDE una Ban (quien puede pedirla)
       .set(...authHeader(mercaderista.accessToken))
       .send({ itemId: item.id, vehicleId: vehicle.id });
     const assignmentId = assignRes.body.assignment.id;
+    await prisma.toolAssignment.updateMany({ where: { id: assignmentId }, data: { pendingAcceptance: false } }); // ya aceptada por el tecnico
 
     const res = await request(app)
       .post(`/api/tool-assignments/${assignmentId}/transfer-requests`)
@@ -108,6 +110,7 @@ describe("tool-assignments — transferencia DESDE una Ban (quien puede pedirla)
       .set(...authHeader(mercaderista.accessToken))
       .send({ itemId: item.id, vehicleId: vehicle.id });
     const assignmentId = assignRes.body.assignment.id;
+    await prisma.toolAssignment.updateMany({ where: { id: assignmentId }, data: { pendingAcceptance: false } }); // ya aceptada por el tecnico
 
     const res = await request(app)
       .post(`/api/tool-assignments/${assignmentId}/transfer-requests`)
@@ -130,6 +133,7 @@ describe("tool-assignments — transferencia HACIA una Ban (quien la aprueba)", 
       .set(...authHeader(mercaderista.accessToken))
       .send({ itemId: item.id, userId: worker.user.id });
     const assignmentId = assignRes.body.assignment.id;
+    await prisma.toolAssignment.updateMany({ where: { id: assignmentId }, data: { pendingAcceptance: false } }); // ya aceptada por el tecnico
 
     const transferRes = await request(app)
       .post(`/api/tool-assignments/${assignmentId}/transfer-requests`)
@@ -166,6 +170,7 @@ describe("tool-assignments — transferencia HACIA una Ban (quien la aprueba)", 
       .set(...authHeader(mercaderista.accessToken))
       .send({ itemId: item.id, userId: worker.user.id });
     const assignmentId = assignRes.body.assignment.id;
+    await prisma.toolAssignment.updateMany({ where: { id: assignmentId }, data: { pendingAcceptance: false } }); // ya aceptada por el tecnico
 
     const transferRes = await request(app)
       .post(`/api/tool-assignments/${assignmentId}/transfer-requests`)
@@ -191,6 +196,7 @@ describe("tool-assignments — transferencia HACIA una Ban (quien la aprueba)", 
       .set(...authHeader(mercaderista.accessToken))
       .send({ itemId: item.id, userId: worker.user.id });
     const assignmentId = assignRes.body.assignment.id;
+    await prisma.toolAssignment.updateMany({ where: { id: assignmentId }, data: { pendingAcceptance: false } }); // ya aceptada por el tecnico
 
     const transferRes = await request(app)
       .post(`/api/tool-assignments/${assignmentId}/transfer-requests`)
@@ -215,6 +221,7 @@ describe("tool-assignments — transferencia HACIA una Ban (quien la aprueba)", 
       .set(...authHeader(mercaderista.accessToken))
       .send({ itemId: item.id, vehicleId: vehicle.id });
     const assignmentId = assignRes.body.assignment.id;
+    await prisma.toolAssignment.updateMany({ where: { id: assignmentId }, data: { pendingAcceptance: false } }); // ya aceptada por el tecnico
 
     const res = await request(app)
       .post(`/api/tool-assignments/${assignmentId}/transfer-requests`)
@@ -232,10 +239,20 @@ describe("tool-assignments — GET /vehicle-mine (que hay cargado en mi Ban)", (
     const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
     const vehicle = await createVehicle(worker.user.id);
 
-    await request(app)
+    const assigned = await request(app)
       .post("/api/tool-assignments")
       .set(...authHeader(mercaderista.accessToken))
       .send({ itemId: item.id, vehicleId: vehicle.id });
+
+    // Pendiente de aceptar: todavia no sale en su Ban.
+    const before = await request(app)
+      .get(`/api/tool-assignments/vehicle-mine?vehicleId=${vehicle.id}`)
+      .set(...authHeader(worker.accessToken));
+    expect(before.body.assignments).toHaveLength(0);
+    await request(app)
+      .patch(`/api/tool-assignments/${assigned.body.assignment.id}/accept`)
+      .set(...authHeader(worker.accessToken))
+      .send({ approved: true });
 
     const res = await request(app)
       .get(`/api/tool-assignments/vehicle-mine?vehicleId=${vehicle.id}`)
@@ -268,6 +285,7 @@ describe("tool-assignments — GET ?itemId= (historial completo de UN producto, 
       .post("/api/tool-assignments")
       .set(...authHeader(mercaderista.accessToken))
       .send({ itemId: item.id, userId: worker.user.id });
+    await prisma.toolAssignment.updateMany({ where: { id: firstAssign.body.assignment.id }, data: { pendingAcceptance: false } });
 
     const transferRes = await request(app)
       .post(`/api/tool-assignments/${firstAssign.body.assignment.id}/transfer-requests`)
@@ -302,6 +320,7 @@ describe("tool-assignments — enviar herramientas desde la Ban (a otra Ban o al
       .post("/api/tool-assignments")
       .set(...authHeader(mercaderista.accessToken))
       .send({ itemId: item.id, vehicleId: vehicle.id });
+    await prisma.toolAssignment.updateMany({ where: { id: assigned.body.assignment.id }, data: { pendingAcceptance: false } });
     return { item, mercaderista, worker, vehicle, assignmentId: assigned.body.assignment.id as string };
   }
 
