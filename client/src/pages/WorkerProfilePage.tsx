@@ -11,7 +11,7 @@ import { WorkerDocumentCard } from "../components/WorkerDocumentCard";
 import { WorkerInventorySection } from "../components/WorkerInventorySection";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
-import { isInventoryRole, isManagerRole, isTopManagerRole } from "../types/auth";
+import { isInventoryRole, isManagerRole, isTopManagerRole, isInventoryHolderRole } from "../types/auth";
 import type { SalaryAdjustment, SalaryAdjustmentType } from "../types/salaryAdjustment";
 import type { SalaryRaise } from "../types/salaryRaise";
 import type { WorkerDocument } from "../types/workerDocument";
@@ -675,7 +675,7 @@ export function WorkerProfilePage() {
                 {t("profile.deductionsIncludeOvertimeLabel", { ns: "users" })}
               </label>
               <p className="form-hint">{t("profile.deductionsHint", { ns: "users" })}</p>
-              {(profile.user.role === "TRABAJADOR_CAMPO" || profile.user.role === "SUPERVISOR") && (
+              {isInventoryHolderRole(profile.user.role) && (
                 <>
                   <label className="feature-toggle">
                     <input

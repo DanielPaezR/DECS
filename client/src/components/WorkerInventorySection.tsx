@@ -5,6 +5,8 @@ import { apiClient } from "../api/client";
 import type { TechnicianDetail } from "../types/stock";
 import { DeliverMaterialPanel } from "./DeliverMaterialPanel";
 import { DeliverToolPanel } from "./DeliverToolPanel";
+import { isInventoryHolderRole } from "../types/auth";
+import type { UserRole } from "../types/auth";
 
 interface WorkerInventorySectionProps {
   userId: string;
@@ -35,7 +37,7 @@ export function WorkerInventorySection({ userId, role, isActive }: WorkerInvento
   }, [load]);
 
   // Las herramientas se asignan solo a trabajadores de campo (regla del servidor).
-  const canReceiveTools = role === "TRABAJADOR_CAMPO";
+  const canReceiveTools = isInventoryHolderRole(role as UserRole);
 
   // Herramientas repetidas (p. ej. dos "Trakfil") se muestran en una linea con su cantidad.
   const toolLines = useMemo(() => {

@@ -53,7 +53,7 @@ export function DeliverToolPanel({ presetUserId, onDone, onCancel }: DeliverTool
       .get<{ technicians: TechnicianSummary[] }>("/stock/views/technicians")
       .then((response) =>
         // Las herramientas se asignan solo a trabajadores de campo activos.
-        setTechnicians(response.data.technicians.filter((tech) => tech.isActive && tech.role === "TRABAJADOR_CAMPO")),
+        setTechnicians(response.data.technicians.filter((tech) => tech.isActive)),
       )
       .catch(() => undefined);
     loadTools().catch(() => undefined);

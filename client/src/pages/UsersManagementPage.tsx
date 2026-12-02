@@ -6,12 +6,12 @@ import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { PageHeader } from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
-import { ROLES, isTopManagerRole } from "../types/auth";
+import { ROLES, isTopManagerRole, isInventoryHolderRole } from "../types/auth";
 import type { User, UserRole } from "../types/auth";
 
 /** Quienes pueden manejar herramientas y material (tener carpeta en Inventario > Tecnicos). */
 function canHaveInventoryFolder(role: UserRole): boolean {
-  return role === "TRABAJADOR_CAMPO" || role === "SUPERVISOR";
+  return isInventoryHolderRole(role);
 }
 
 export function UsersManagementPage() {

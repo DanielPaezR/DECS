@@ -10,6 +10,7 @@ import type {
   ListTransfersQuery,
   ResolveTransferInput,
 } from "./vehicle-materials.validators";
+import { INVENTORY_HOLDER_ROLES } from "../stock/holders";
 
 type AuthUser = { id: string; role: Role };
 
@@ -181,7 +182,7 @@ export async function listDestinations(userId: string) {
   return prisma.vehicle.findMany({
     where: {
       assignedToId: { not: null, notIn: [userId] },
-      assignedTo: { is: { isActive: true, role: Role.TRABAJADOR_CAMPO } },
+      assignedTo: { is: { isActive: true, role: { in: INVENTORY_HOLDER_ROLES } } },
     },
     select: vehicleSummarySelect,
     orderBy: { plate: "asc" },

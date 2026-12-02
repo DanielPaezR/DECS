@@ -245,7 +245,6 @@ export function VanInventory() {
     }
   }
 
-  const fieldWorkers = coworkers.filter((worker) => worker.role === "TRABAJADOR_CAMPO");
   const actionName = action ? ("row" in action ? action.row.item.name : action.tool.item.name) : "";
   const actionMax = action && "row" in action ? action.row.quantity : undefined;
 
@@ -572,7 +571,7 @@ export function VanInventory() {
                 {t("stock:materialTransferToLabel")}
                 <select value={toUserId} onChange={(event) => setToUserId(event.target.value)} required>
                   <option value="">{t("myTools:transferToPlaceholder")}</option>
-                  {(action.kind === "toolTransfer" ? fieldWorkers : coworkers).map((worker) => (
+                  {coworkers.map((worker) => (
                     <option key={worker.id} value={worker.id}>
                       {worker.name}
                     </option>

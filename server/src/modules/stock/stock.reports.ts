@@ -12,6 +12,7 @@ import {
 import { getProjectUsageDetail, getTechnicianDetail } from "./stock.views";
 import { listDeliveries } from "./stock.service";
 import type { ExportQuery } from "./stock.validators";
+import { INVENTORY_HOLDER_ROLES } from "./holders";
 
 const SOURCE_LABEL = { PERSONAL: "Personal", VEHICLE: "Ban", DEPOSIT: "Depósito" } as const;
 
@@ -70,7 +71,7 @@ async function generalReport(): Promise<ReportDocument> {
   const [items, technicians] = await Promise.all([
     prisma.inventoryItem.findMany({ include: { folder: true }, orderBy: [{ folder: { name: "asc" } }, { name: "asc" }] }),
     prisma.user.findMany({
-      where: { isActive: true, role: { in: ["TRABAJADOR_CAMPO", "SUPERVISOR"] } },
+      where: { isActive: true, role: { in: INVENTORY_HOLDER_ROLES } },
       select: {
         name: true,
         materialStocks: { where: { quantity: { gt: 0 } }, select: { quantity: true } },

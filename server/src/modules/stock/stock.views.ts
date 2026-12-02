@@ -3,9 +3,10 @@ import { prisma } from "../../config/prisma";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
 import { itemSummarySelect } from "./stock.service";
+import { INVENTORY_HOLDER_ROLES } from "./holders";
 
 // Quienes aparecen en la carpeta "Tecnicos".
-const TECHNICIAN_ROLES: Role[] = [Role.TRABAJADOR_CAMPO, Role.SUPERVISOR];
+const TECHNICIAN_ROLES: Role[] = INVENTORY_HOLDER_ROLES;
 
 const vehicleSummarySelect = { id: true, plate: true, brand: true, model: true } as const;
 

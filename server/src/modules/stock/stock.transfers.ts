@@ -6,11 +6,12 @@ import { INVENTORY_ROLES } from "../../middleware/auth.middleware";
 import { notifyInventoryRoles, sendPushToUser } from "../../utils/push";
 import { itemSummarySelect } from "./stock.service";
 import type { CreateUserMaterialTransferInput, ResolveUserMaterialTransferInput } from "./stock.validators";
+import { INVENTORY_HOLDER_ROLES } from "./holders";
 
 type AuthUser = { id: string; role: Role };
 
 // Quienes tienen material a su nombre (mismo criterio que las entregas).
-const MATERIAL_HOLDER_ROLES: Role[] = [Role.TRABAJADOR_CAMPO, Role.SUPERVISOR];
+const MATERIAL_HOLDER_ROLES: Role[] = INVENTORY_HOLDER_ROLES;
 
 const transferInclude = {
   item: { select: { ...itemSummarySelect, price: false } },

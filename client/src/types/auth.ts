@@ -69,3 +69,9 @@ export interface User {
   specialties: string[];
   createdAt: string;
 }
+
+/** Puede tener inventario a su cargo (carpeta, Mi vehiculo, recibir y pasar
+ * material/herramientas): todos menos el Mercaderista (maneja el Deposito). */
+export function isInventoryHolderRole(role: UserRole): boolean {
+  return role === "TRABAJADOR_CAMPO" || role === "SUPERVISOR" || role === "ADMINISTRADOR" || role === "GERENTE";
+}

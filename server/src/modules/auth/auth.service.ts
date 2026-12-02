@@ -30,6 +30,7 @@ import type {
   UpdateUserInput,
   UploadWorkerDocumentInput,
 } from "./auth.validators";
+import { INVENTORY_HOLDER_ROLES } from "../stock/holders";
 
 type AuthUser = { id: string; role: Role };
 
@@ -301,7 +302,7 @@ export async function createUser(input: CreateUserInput) {
       role: input.role,
       phone: input.phone,
       hourlyRate: input.hourlyRate,
-      hasInventoryFolder: input.hasInventoryFolder ?? input.role === Role.TRABAJADOR_CAMPO,
+      hasInventoryFolder: input.hasInventoryFolder ?? INVENTORY_HOLDER_ROLES.includes(input.role),
       inventoryEmoji: input.inventoryEmoji || null,
     },
     select: PUBLIC_USER_FIELDS,

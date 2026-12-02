@@ -10,6 +10,7 @@ import type {
   ListToolAssignmentsQuery,
   ResolveToolTransferRequestInput,
 } from "./tool-assignments.validators";
+import { INVENTORY_HOLDER_ROLES } from "../stock/holders";
 
 type AuthUser = { id: string; role: Role };
 
@@ -135,8 +136,8 @@ export async function createToolAssignment(input: CreateToolAssignmentInput) {
     if (!user) {
       throw ApiError.badRequest(ErrorCode.USER_NOT_FOUND, "El usuario a asignar no existe");
     }
-    if (user.role !== Role.TRABAJADOR_CAMPO) {
-      throw ApiError.badRequest(ErrorCode.USER_NOT_FIELD_WORKER, `El usuario ${user.name} no es un Trabajador de Campo`);
+    if (!INVENTORY_HOLDER_ROLES.includes(user.role) || !user.isActive) {
+      throw ApiError.badRequest(ErrorCode.USER_NOT_FIELD_WORKER, `El usuario ${user.name} no puede tener herramientas a su cargo`);
     }
   } else {
     await getVehicleOrThrow(input.vehicleId!);
@@ -281,7 +282,7 @@ export async function requestToolTransfer(user: AuthUser, assignmentId: string, 
     if (!targetUser) {
       throw ApiError.badRequest(ErrorCode.USER_NOT_FOUND, "El usuario destino no existe");
     }
-    if (targetUser.role !== Role.TRABAJADOR_CAMPO) {
+    if (!INVENTORY_HOLDER_ROLES.includes(targetUser.role) || !targetUser.isActive) {
       throw ApiError.badRequest(
         ErrorCode.USER_NOT_FIELD_WORKER,
         `El usuario ${targetUser.name} no es un Trabajador de Campo`,

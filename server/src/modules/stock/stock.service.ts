@@ -15,11 +15,12 @@ import type {
   UpdateUsageInput,
   AdjustTechnicianMaterialInput,
 } from "./stock.validators";
+import { INVENTORY_HOLDER_ROLES } from "./holders";
 
 type AuthUser = { id: string; role: Role };
 
 // Quienes pueden recibir material del Deposito / marcar material usado.
-const MATERIAL_HOLDER_ROLES: Role[] = [Role.TRABAJADOR_CAMPO, Role.SUPERVISOR];
+const MATERIAL_HOLDER_ROLES: Role[] = INVENTORY_HOLDER_ROLES;
 
 export const itemSummarySelect = {
   id: true,

@@ -110,10 +110,11 @@ describe("stock — entregas del Deposito a un tecnico", () => {
     expect(await prisma.materialDelivery.count()).toBe(0);
   });
 
-  it("rechaza herramientas, destinatarios que no son tecnicos y a quien no es de inventario", async () => {
+  it("rechaza herramientas, destinatarios que no pueden tener inventario y a quien no es de inventario", async () => {
     const { mercaderista, worker, cable } = await setup();
     const tool = await createInventoryItem({ type: InventoryItemType.HERRAMIENTA, stockQuantity: 5 });
-    const admin = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
+    // El Mercaderista maneja el Deposito: no recibe entregas (el jefe y los supervisores si).
+    const admin = await createAndLoginUser(app, { role: Role.MERCADERISTA });
     const post = (token: string, body: object) =>
       request(app).post("/api/stock/deliveries").set(...authHeader(token)).send(body);
 
@@ -723,5 +724,27 @@ describe("pase de material entre tecnicos", () => {
     expect(accept.status).toBe(400);
     expect(accept.body.errorCode).toBe("USER_MATERIAL_INSUFFICIENT_STOCK");
     expect(await personalStock(other.user.id, cable.id)).toBe(0);
+  });
+});
+
+describe("inventario para todos (jefe y supervisores tambien)", () => {
+  it("el Deposito le puede entregar al Administrador y un tecnico le puede pasar material", async () => {
+    const { mercaderista, worker, cable } = await setup();
+    const boss = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
+    const delivered = await request(app)
+      .post("/api/stock/deliveries")
+      .set(...authHeader(mercaderista.accessToken))
+      .send({ toUserId: boss.user.id, items: [{ itemId: cable.id, quantity: 5 }] });
+    expect(delivered.status).toBe(201);
+
+    await prisma.userMaterialStock.create({ data: { userId: worker.user.id, itemId: cable.id, quantity: 4 } });
+    const passed = await request(app)
+      .post("/api/stock/transfers")
+      .set(...authHeader(worker.accessToken))
+      .send({ toUserId: boss.user.id, itemId: cable.id, quantity: 2 });
+    expect(passed.status).toBe(201);
+
+    const recipients = await request(app).get("/api/stock/transfers/recipients").set(...authHeader(worker.accessToken));
+    expect(recipients.body.users.map((u: { id: string }) => u.id)).toContain(boss.user.id);
   });
 });

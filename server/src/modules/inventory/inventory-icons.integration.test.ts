@@ -103,7 +103,7 @@ describe("carpetas con emoji o foto", () => {
 });
 
 describe("usuarios: carpeta de herramientas y material", () => {
-  it("al crear: por defecto SI para un Trabajador de campo y NO para otros roles; se puede indicar y llevar emoji", async () => {
+  it("al crear: por defecto SI para quien puede tener inventario (tecnico, supervisor, jefe) y NO para el Mercaderista; se puede indicar y llevar emoji", async () => {
     const admin = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
     const create = (body: Record<string, unknown>) =>
       request(app).post("/api/auth/users").set(...authHeader(admin.accessToken)).send({ password: "ClaveSegura123", ...body });
@@ -113,7 +113,9 @@ describe("usuarios: carpeta de herramientas y material", () => {
     expect(worker.body.user.hasInventoryFolder).toBe(true);
 
     const supervisor = await create({ name: "Super Visor", email: "super@x.com", role: "SUPERVISOR" });
-    expect(supervisor.body.user.hasInventoryFolder).toBe(false);
+    expect(supervisor.body.user.hasInventoryFolder).toBe(true);
+    const merch = await create({ name: "Merca Derista", email: "merca@x.com", role: "MERCADERISTA" });
+    expect(merch.body.user.hasInventoryFolder).toBe(false);
 
     const noFolder = await create({ name: "Sin Carpeta", email: "sincarpeta@x.com", role: "TRABAJADOR_CAMPO", hasInventoryFolder: false });
     expect(noFolder.body.user.hasInventoryFolder).toBe(false);

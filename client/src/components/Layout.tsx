@@ -9,7 +9,7 @@ import { useMyUnresolvedEmergencies } from "../hooks/useMyUnresolvedEmergencies"
 import { useNavAlerts } from "../hooks/useNavAlerts";
 import { flushEvidenceQueue } from "../offline/evidenceQueue";
 import { getHoursTabs, isHoursPath } from "../utils/hoursTabs";
-import { isInventoryRole, isManagerRole, isTimeTrackingRole, isTopManagerRole } from "../types/auth";
+import { isInventoryRole, isManagerRole, isTimeTrackingRole, isTopManagerRole, isInventoryHolderRole } from "../types/auth";
 import type { Feature } from "../types/permissions";
 import { FloatingChatBubble } from "./FloatingChatBubble";
 import { LanguageIconSwitcher } from "./LanguageIconSwitcher";
@@ -206,7 +206,7 @@ export function Layout() {
                   )}
                 </NavLink>
               )}
-              {user.role === "TRABAJADOR_CAMPO" && (
+              {isInventoryHolderRole(user.role) && (
                 <NavLink to="/my-vehicle" className={navLinkClassName}>
                   {t("nav.myVehicle", { ns: "common" })}
                 </NavLink>
