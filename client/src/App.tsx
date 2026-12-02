@@ -47,7 +47,6 @@ import { ToolIncidentsPage } from "./pages/ToolIncidentsPage";
 import { UsersManagementPage } from "./pages/UsersManagementPage";
 import { VehicleDetailPage } from "./pages/VehicleDetailPage";
 import { VehicleFuelPage } from "./pages/VehicleFuelPage";
-import { VehicleMaterialsPage } from "./pages/VehicleMaterialsPage";
 import { VehicleSendPage } from "./pages/VehicleSendPage";
 import { VehicleIncidentsPage } from "./pages/VehicleIncidentsPage";
 import { VehiclesPage } from "./pages/VehiclesPage";
@@ -104,9 +103,9 @@ function App() {
                 <Route path="/fuel-requests" element={<FuelRequestsPage />} />
                 <Route path="/tool-assignments" element={<ToolAssignmentsPage />} />
                 <Route path="/tool-incidents" element={<ToolIncidentsPage />} />
-                <Route path="/my-tools" element={<MyToolsPage />} />
+                <Route path="/my-tools" element={<Navigate to="/my-vehicle/materials" replace />} />
                 <Route path="/my-vehicle" element={<VehicleLayout />}>
-                  <Route path="materials" element={<VehicleMaterialsPage />} />
+                  <Route path="materials" element={<MyToolsPage embedded />} />
                   <Route path="fuel" element={<VehicleFuelPage />} />
                   <Route path="send" element={<VehicleSendPage />} />
                 </Route>

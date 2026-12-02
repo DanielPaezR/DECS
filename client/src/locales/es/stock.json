@@ -45,7 +45,11 @@
   "materialTransferAccept": "Aceptar",
   "materialTransferReject": "Rechazar",
   "materialTransferCancel": "Cancelar pase",
-  "materialTransferStatus": {"PENDIENTE": "Pendiente", "APROBADA": "Aceptado", "RECHAZADA": "Rechazado"},
+  "materialTransferStatus": {
+    "PENDIENTE": "Pendiente",
+    "APROBADA": "Aceptado",
+    "RECHAZADA": "Rechazado"
+  },
   "noteLabel": "Nota (opcional)",
   "deliverSubmit": "Entregar",
   "delivering": "Entregando...",
@@ -129,8 +133,8 @@
   "usageSaved": "Registrado: se descontó de tu stock y quedó en el proyecto.",
   "usageNone": "Todavía no registraste material en esta actividad",
   "usageNoStock": "No tienes material a tu nombre ni en tu Ban. Pídelo en «Solicitar materiales».",
-  "myStockTitle": "Material a mi nombre",
-  "myStockEmpty": "Todavía no tienes material a tu nombre",
+  "myStockTitle": "Materiales",
+  "myStockEmpty": "Todavía no tienes materiales en tu Ban",
   "myStockVan": "En tu Ban ({{plate}})",
   "stockQuantity": "{{count}} {{unit}}",
   "newTechnician": "Nuevo técnico",
@@ -170,5 +174,8 @@
   "changeIconTitle": "Foto o emoji de la carpeta del técnico",
   "saveIcon": "Guardar",
   "technicianPhotoHint": "La foto es la foto de perfil del técnico (también la verá en su cuenta).",
-  "technicianPhotoLater": "La foto se puede agregar después, desde su carpeta."
+  "technicianPhotoLater": "La foto se puede agregar después, desde su carpeta.",
+  "addMaterialToVan": "Agregar material",
+  "addMaterialToVanHint": "Registra material que ya tienes en la Ban (lo que te entrega el Depósito aparece solo).",
+  "addMaterialToVanSubmit": "Agregar"
 }

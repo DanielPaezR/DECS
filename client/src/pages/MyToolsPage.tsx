@@ -8,11 +8,14 @@ import type { LightboxMedia } from "../components/MediaLightbox";
 import { MediaThumb } from "../components/MediaThumb";
 import type { MyStock, StockRow, UserMaterialTransfer } from "../types/stock";
 import { MaterialTransfersSection } from "../components/MaterialTransfersSection";
+import { MaterialPicker } from "../components/MaterialPicker";
+import type { MaterialChoice } from "../components/MaterialPicker";
 import { PageHeader } from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
 import { TOOL_INCIDENT_TYPES } from "../types/inventory";
 import type {
+  InventoryItem,
   ToolAssignment,
   ToolAssignmentVehicle,
   ToolIncidentType,
@@ -39,7 +42,23 @@ function holderName(user: { name: string } | null, vehicle: ToolAssignmentVehicl
   return user?.name ?? (vehicle ? vehicleLabel(vehicle) : fallback);
 }
 
-export function MyToolsPage() {
+interface MyToolsPageProps {
+  /** Dentro de "Mi vehículo" (sin su propio titulo). */
+  embedded?: boolean;
+}
+
+/** Suma por material lo que el tecnico tiene a su nombre y en sus Bans: para
+ * el es un solo inventario ("su Ban"). */
+function mergeStock(stock: MyStock): StockRow[] {
+  const byItem = new Map<string, StockRow>();
+  for (const row of [...stock.personal, ...stock.vehicles.flatMap((vehicle) => vehicle.stock)]) {
+    const existing = byItem.get(row.itemId);
+    byItem.set(row.itemId, existing ? { ...existing, quantity: existing.quantity + row.quantity } : { ...row, id: row.itemId });
+  }
+  return [...byItem.values()].filter((row) => row.quantity > 0).sort((a, b) => a.item.name.localeCompare(b.item.name));
+}
+
+export function MyToolsPage({ embedded = false }: MyToolsPageProps) {
   const { t } = useTranslation(["myTools", "common"]);
   const { user } = useAuth();
 
@@ -80,6 +99,16 @@ export function MyToolsPage() {
   const [materialResolveError, setMaterialResolveError] = useState<string | null>(null);
 
   const [transferRequests, setTransferRequests] = useState<ToolTransferRequest[] | null>(null);
+  // Herramientas cargadas en la Ban (ademas de las que tiene a su nombre).
+  const [vanAssignments, setVanAssignments] = useState<ToolAssignment[]>([]);
+
+  // Registrar material que ya esta fisicamente en la Ban.
+  const [catalog, setCatalog] = useState<InventoryItem[]>([]);
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [addChoice, setAddChoice] = useState<MaterialChoice | null>(null);
+  const [addQuantity, setAddQuantity] = useState("1");
+  const [isAdding, setIsAdding] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
   const [resolvingRequestId, setResolvingRequestId] = useState<string | null>(null);
   const [resolveError, setResolveError] = useState<string | null>(null);
 
@@ -163,8 +192,18 @@ export function MyToolsPage() {
 
   async function loadTransferRequests() {
     try {
-      const response = await apiClient.get<{ requests: ToolTransferRequest[] }>("/tool-assignments/transfer-requests/mine");
-      setTransferRequests(response.data.requests);
+      const [mine, vans] = await Promise.all([
+        apiClient.get<{ requests: ToolTransferRequest[] }>("/tool-assignments/transfer-requests/mine"),
+        apiClient
+          .get<{ requests: ToolTransferRequest[] }>("/tool-assignments/transfer-requests/vehicle-mine")
+          .catch(() => ({ data: { requests: [] as ToolTransferRequest[] } })),
+      ]);
+      const seen = new Set<string>();
+      setTransferRequests(
+        [...mine.data.requests, ...vans.data.requests]
+          .filter((request) => (seen.has(request.id) ? false : (seen.add(request.id), true)))
+          .sort((a, b) => new Date(b.requestedAt).getTime() - new Date(a.requestedAt).getTime()),
+      );
     } catch {
       // Sin bloque de error dedicado: si falla, la seccion simplemente no
       // muestra nada, el error real (si lo hay) ya se ve via loadError.
@@ -184,10 +223,48 @@ export function MyToolsPage() {
     }
   }
 
+  async function loadVanTools(vehicles: Vehicle[] = myVehicles) {
+    try {
+      const lists = await Promise.all(
+        vehicles.map((vehicle) =>
+          apiClient.get<{ assignments: ToolAssignment[] }>("/tool-assignments/vehicle-mine", { params: { vehicleId: vehicle.id } }),
+        ),
+      );
+      setVanAssignments(lists.flatMap((list) => list.data.assignments));
+    } catch {
+      // Sin herramientas de la Ban si falla; lo demas sigue igual.
+    }
+  }
+
+  async function handleAddSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!addChoice?.itemId || myVehicles.length === 0) {
+      return;
+    }
+    setAddError(null);
+    setIsAdding(true);
+    try {
+      await apiClient.post("/vehicle-materials", {
+        vehicleId: myVehicles[0].id,
+        itemId: addChoice.itemId,
+        quantity: Number(addQuantity),
+      });
+      setIsAddOpen(false);
+      setAddChoice(null);
+      setAddQuantity("1");
+      await loadMyStock();
+    } catch (error) {
+      setAddError(translateApiError(t, error));
+    } finally {
+      setIsAdding(false);
+    }
+  }
+
   async function loadMyVehicles() {
     try {
       const response = await apiClient.get<{ vehicles: Vehicle[] }>("/vehicles/mine");
       setMyVehicles(response.data.vehicles);
+      await loadVanTools(response.data.vehicles);
     } catch {
       // Sin vehiculo a cargo, o fallo de red: la opcion "mi vehiculo" queda
       // vacia, no bloquea el resto de la pagina.
@@ -200,6 +277,10 @@ export function MyToolsPage() {
     void loadTransferRequests();
     void loadMaterialTransfers();
     void loadMyVehicles();
+    apiClient
+      .get<{ items: InventoryItem[] }>("/inventory", { params: { type: "MATERIAL" } })
+      .then((response) => setCatalog(response.data.items))
+      .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -237,7 +318,7 @@ export function MyToolsPage() {
         toDeposit: transferTargetType === "deposit" ? true : undefined,
       });
       setTransferringId(null);
-      await Promise.all([loadAssignments(), loadTransferRequests()]);
+      await Promise.all([loadAssignments(), loadTransferRequests(), loadVanTools()]);
     } catch (error) {
       setTransferSubmitError(translateApiError(t, error));
     } finally {
@@ -250,7 +331,7 @@ export function MyToolsPage() {
     setResolvingRequestId(requestId);
     try {
       await apiClient.patch(`/tool-assignments/transfer-requests/${requestId}/resolve`, { approved });
-      await Promise.all([loadAssignments(), loadTransferRequests()]);
+      await Promise.all([loadAssignments(), loadTransferRequests(), loadVanTools()]);
     } catch (error) {
       setResolveError(translateApiError(t, error));
     } finally {
@@ -280,9 +361,13 @@ export function MyToolsPage() {
     }
   }
 
+  const allTools = [...(assignments ?? []), ...vanAssignments.filter((van) => !(assignments ?? []).some((a) => a.id === van.id))];
+  const mergedStock = myStock ? mergeStock(myStock) : [];
+  const myVehicleIds = new Set(myVehicles.map((vehicle) => vehicle.id));
+
   return (
     <div className="my-tools-page">
-      <PageHeader title={t("title", { ns: "myTools" })} />
+      {!embedded && <PageHeader title={t("title", { ns: "myTools" })} />}
 
       {isLoading && <p className="page-loading">{t("loading", { ns: "common" })}</p>}
 
@@ -292,14 +377,204 @@ export function MyToolsPage() {
         </p>
       )}
 
+      {user && (
+        <MaterialTransfersSection
+          transfers={materialTransfers}
+          currentUserId={user.id}
+          resolvingId={resolvingMaterialId}
+          error={materialResolveError}
+          onResolve={(transferId, approved) => void handleResolveMaterialTransfer(transferId, approved)}
+        />
+      )}
+
+      {transferRequests && transferRequests.length > 0 && (
+        <section className="my-tools-transfer-requests">
+          <h2>{t("transferRequestsTitle", { ns: "myTools" })}</h2>
+
+          {resolveError && (
+            <p className="form-error" role="alert">
+              {resolveError}
+            </p>
+          )}
+
+          <ul className="card-list">
+            {transferRequests.map((request) => {
+              const isReceived =
+                request.toUserId === user?.id || (request.toVehicleId !== null && myVehicleIds.has(request.toVehicleId));
+              return (
+                <li key={request.id} className="card">
+                  <div className="card-header">
+                    <span className="card-title">{request.toolAssignment.item.name}</span>
+                    <span className="status-badge">
+                      {translateStatus(t, "myTools", "transferStatus", request.status)}
+                    </span>
+                  </div>
+                  <span className="card-meta">
+                    {isReceived
+                      ? t("transferFromLabel", { ns: "myTools", name: holderName(request.fromUser, request.fromVehicle) })
+                      : t("transferToSummaryLabel", {
+                          ns: "myTools",
+                          name: holderName(request.toUser, request.toVehicle, t("depositName", { ns: "myTools" })),
+                        })}
+                  </span>
+                  <span className="card-meta">
+                    {t("transferRequestedAtLabel", { ns: "myTools" })}: {formatDateTime(request.requestedAt)}
+                  </span>
+
+                  {isReceived && request.status === "PENDIENTE" && (
+                    <div className="card-actions">
+                      <button
+                        type="button"
+                        onClick={() => void handleResolveTransfer(request.id, true)}
+                        disabled={resolvingRequestId === request.id}
+                      >
+                        {t("transferApprove", { ns: "myTools" })}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleResolveTransfer(request.id, false)}
+                        disabled={resolvingRequestId === request.id}
+                      >
+                        {t("transferReject", { ns: "myTools" })}
+                      </button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {!isLoading && !loadError && myStock && (
+        <section>
+          <h2>{t("myStockTitle", { ns: "stock" })}</h2>
+          {myVehicles.length > 0 && (
+            <div className="card-actions">
+              <button type="button" onClick={() => setIsAddOpen((open) => !open)}>
+                {t("addMaterialToVan", { ns: "stock" })}
+              </button>
+            </div>
+          )}
+          {isAddOpen && (
+            <form className="inline-form" onSubmit={(event) => void handleAddSubmit(event)}>
+              <p className="form-hint">{t("addMaterialToVanHint", { ns: "stock" })}</p>
+              <MaterialPicker
+                items={catalog}
+                choice={addChoice}
+                onChoose={setAddChoice}
+                placeholder={t("usageItemSearch", { ns: "stock" })}
+                allowFreeText={false}
+              />
+              <label>
+                {t("quantityLabel", { ns: "stock" })}
+                <input type="number" min={1} step={1} value={addQuantity} onChange={(event) => setAddQuantity(event.target.value)} required />
+              </label>
+              {addError && (
+                <p className="form-error" role="alert">
+                  {addError}
+                </p>
+              )}
+              <div className="form-actions">
+                <button type="submit" disabled={isAdding || !addChoice}>
+                  {t("addMaterialToVanSubmit", { ns: "stock" })}
+                </button>
+                <button type="button" onClick={() => setIsAddOpen(false)}>
+                  {t("actions.cancel", { ns: "common" })}
+                </button>
+              </div>
+            </form>
+          )}
+          {mergedStock.length === 0 ? (
+            <p>{t("myStockEmpty", { ns: "stock" })}</p>
+          ) : (
+            <ul className="inventory-grid">
+              {mergedStock.map((row) => (
+                <li key={row.id} className="inventory-tile">
+                  {row.item.photoUrl ? (
+                    <MediaThumb
+                      url={row.item.photoUrl}
+                      alt={row.item.name}
+                      onClick={() => setLightboxMedia({ url: row.item.photoUrl as string, alt: row.item.name })}
+                    />
+                  ) : (
+                    <div className="inventory-tile__placeholder" aria-hidden="true">
+                      📦
+                    </div>
+                  )}
+                  <span className="inventory-tile__name">{row.item.name}</span>
+                  <div className="inventory-tile__facts">
+                    <span>
+                      {row.quantity} {row.item.unit}
+                    </span>
+                  </div>
+                  <button type="button" onClick={() => openPassForm(row)}>
+                    {t("materialTransferButton", { ns: "stock" })}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {passSent && <p className="form-hint">{t("materialTransferSent", { ns: "stock" })}</p>}
+          {passingRow && (
+            <form className="inline-form" onSubmit={(event) => void handlePassSubmit(event)}>
+              <h2>{t("materialTransferFormTitle", { ns: "stock", name: passingRow.item.name })}</h2>
+              <label>
+                {t("materialTransferToLabel", { ns: "stock" })}
+                <select value={passToUserId} onChange={(event) => setPassToUserId(event.target.value)} required>
+                  <option value="">{t("transferToPlaceholder", { ns: "myTools" })}</option>
+                  {materialRecipients.map((worker) => (
+                    <option key={worker.id} value={worker.id}>
+                      {worker.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                {t("quantityLabel", { ns: "stock" })}
+                <input
+                  type="number"
+                  min={1}
+                  max={passingRow.quantity}
+                  step={1}
+                  value={passQuantity}
+                  onChange={(event) => setPassQuantity(event.target.value)}
+                  required
+                />
+              </label>
+              <p className="form-hint">
+                {t("materialTransferQuantityHint", { ns: "stock", count: passingRow.quantity })}
+              </p>
+              <label>
+                {t("noteLabel", { ns: "stock" })}
+                <input value={passNote} onChange={(event) => setPassNote(event.target.value)} maxLength={300} />
+              </label>
+              {passError && (
+                <p className="form-error" role="alert">
+                  {passError}
+                </p>
+              )}
+              <div className="form-actions">
+                <button type="submit" disabled={isPassing}>
+                  {t("materialTransferSubmit", { ns: "stock" })}
+                </button>
+                <button type="button" onClick={() => setPassingRow(null)}>
+                  {t("actions.cancel", { ns: "common" })}
+                </button>
+              </div>
+            </form>
+          )}
+        </section>
+      )}
+
       {!isLoading && !loadError && assignments && (
         <section>
           <h2>{t("toolsSectionTitle", { ns: "myTools" })}</h2>
-          {assignments.length === 0 ? (
+          {allTools.length === 0 ? (
             <p>{t("empty", { ns: "myTools" })}</p>
           ) : (
             <ul className="card-list">
-              {assignments.map((assignment) => (
+              {allTools.map((assignment) => (
                 <li key={assignment.id} className="card">
                   {assignment.item.photoUrl && (
                     <MediaThumb
@@ -457,172 +732,6 @@ export function MyToolsPage() {
         </section>
       )}
 
-      {!isLoading && !loadError && myStock && (
-        <section>
-          <h2>{t("myStockTitle", { ns: "stock" })}</h2>
-          {myStock.personal.length === 0 ? (
-            <p>{t("myStockEmpty", { ns: "stock" })}</p>
-          ) : (
-            <ul className="inventory-grid">
-              {myStock.personal.map((row) => (
-                <li key={row.id} className="inventory-tile">
-                  {row.item.photoUrl ? (
-                    <MediaThumb
-                      url={row.item.photoUrl}
-                      alt={row.item.name}
-                      onClick={() => setLightboxMedia({ url: row.item.photoUrl as string, alt: row.item.name })}
-                    />
-                  ) : (
-                    <div className="inventory-tile__placeholder" aria-hidden="true">
-                      📦
-                    </div>
-                  )}
-                  <span className="inventory-tile__name">{row.item.name}</span>
-                  <div className="inventory-tile__facts">
-                    <span>
-                      {row.quantity} {row.item.unit}
-                    </span>
-                  </div>
-                  <button type="button" onClick={() => openPassForm(row)}>
-                    {t("materialTransferButton", { ns: "stock" })}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {passSent && <p className="form-hint">{t("materialTransferSent", { ns: "stock" })}</p>}
-          {passingRow && (
-            <form className="inline-form" onSubmit={(event) => void handlePassSubmit(event)}>
-              <h2>{t("materialTransferFormTitle", { ns: "stock", name: passingRow.item.name })}</h2>
-              <label>
-                {t("materialTransferToLabel", { ns: "stock" })}
-                <select value={passToUserId} onChange={(event) => setPassToUserId(event.target.value)} required>
-                  <option value="">{t("transferToPlaceholder", { ns: "myTools" })}</option>
-                  {materialRecipients.map((worker) => (
-                    <option key={worker.id} value={worker.id}>
-                      {worker.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                {t("quantityLabel", { ns: "stock" })}
-                <input
-                  type="number"
-                  min={1}
-                  max={passingRow.quantity}
-                  step={1}
-                  value={passQuantity}
-                  onChange={(event) => setPassQuantity(event.target.value)}
-                  required
-                />
-              </label>
-              <p className="form-hint">
-                {t("materialTransferQuantityHint", { ns: "stock", count: passingRow.quantity })}
-              </p>
-              <label>
-                {t("noteLabel", { ns: "stock" })}
-                <input value={passNote} onChange={(event) => setPassNote(event.target.value)} maxLength={300} />
-              </label>
-              {passError && (
-                <p className="form-error" role="alert">
-                  {passError}
-                </p>
-              )}
-              <div className="form-actions">
-                <button type="submit" disabled={isPassing}>
-                  {t("materialTransferSubmit", { ns: "stock" })}
-                </button>
-                <button type="button" onClick={() => setPassingRow(null)}>
-                  {t("actions.cancel", { ns: "common" })}
-                </button>
-              </div>
-            </form>
-          )}
-          {myStock.vehicles
-            .filter((vehicle) => vehicle.stock.length > 0)
-            .map((vehicle) => (
-              <div key={vehicle.id} className="stock-van">
-                <h3>{t("myStockVan", { ns: "stock", plate: vehicle.plate })}</h3>
-                <ul className="request-lines">
-                  {vehicle.stock.map((row) => (
-                    <li key={row.id}>
-                      {row.quantity} {row.item.unit} — {row.item.name}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-        </section>
-      )}
-
-      {user && (
-        <MaterialTransfersSection
-          transfers={materialTransfers}
-          currentUserId={user.id}
-          resolvingId={resolvingMaterialId}
-          error={materialResolveError}
-          onResolve={(transferId, approved) => void handleResolveMaterialTransfer(transferId, approved)}
-        />
-      )}
-
-      {transferRequests && transferRequests.length > 0 && (
-        <section className="my-tools-transfer-requests">
-          <h2>{t("transferRequestsTitle", { ns: "myTools" })}</h2>
-
-          {resolveError && (
-            <p className="form-error" role="alert">
-              {resolveError}
-            </p>
-          )}
-
-          <ul className="card-list">
-            {transferRequests.map((request) => {
-              const isReceived = request.toUserId === user?.id;
-              return (
-                <li key={request.id} className="card">
-                  <div className="card-header">
-                    <span className="card-title">{request.toolAssignment.item.name}</span>
-                    <span className="status-badge">
-                      {translateStatus(t, "myTools", "transferStatus", request.status)}
-                    </span>
-                  </div>
-                  <span className="card-meta">
-                    {isReceived
-                      ? t("transferFromLabel", { ns: "myTools", name: holderName(request.fromUser, request.fromVehicle) })
-                      : t("transferToSummaryLabel", {
-                          ns: "myTools",
-                          name: holderName(request.toUser, request.toVehicle, t("depositName", { ns: "myTools" })),
-                        })}
-                  </span>
-                  <span className="card-meta">
-                    {t("transferRequestedAtLabel", { ns: "myTools" })}: {formatDateTime(request.requestedAt)}
-                  </span>
-
-                  {isReceived && request.status === "PENDIENTE" && (
-                    <div className="card-actions">
-                      <button
-                        type="button"
-                        onClick={() => void handleResolveTransfer(request.id, true)}
-                        disabled={resolvingRequestId === request.id}
-                      >
-                        {t("transferApprove", { ns: "myTools" })}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleResolveTransfer(request.id, false)}
-                        disabled={resolvingRequestId === request.id}
-                      >
-                        {t("transferReject", { ns: "myTools" })}
-                      </button>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
 
       <MediaLightbox media={lightboxMedia} onClose={() => setLightboxMedia(null)} />
     </div>

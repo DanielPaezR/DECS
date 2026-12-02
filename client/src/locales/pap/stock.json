@@ -45,7 +45,11 @@
   "materialTransferAccept": "Aseptá",
   "materialTransferReject": "Rechasá",
   "materialTransferCancel": "Kanselá",
-  "materialTransferStatus": {"PENDIENTE": "Pendiente", "APROBADA": "Aseptá", "RECHAZADA": "Rechasá"},
+  "materialTransferStatus": {
+    "PENDIENTE": "Pendiente",
+    "APROBADA": "Aseptá",
+    "RECHAZADA": "Rechasá"
+  },
   "noteLabel": "Nota (opshonal)",
   "deliverSubmit": "Entregá",
   "delivering": "Ta entregá...",
@@ -129,8 +133,8 @@
   "usageSaved": "Registrá: a kita for di bo stock i a keda den e proyekto.",
   "usageNone": "Ainda bo no a registrá material den e aktividat aki",
   "usageNoStock": "Bo no tin material riba bo nòmber ni den bo ban. Pidié den «Solisitá material».",
-  "myStockTitle": "Material riba mi nòmber",
-  "myStockEmpty": "Ainda bo no tin material riba bo nòmber",
+  "myStockTitle": "Material",
+  "myStockEmpty": "Ainda bo no tin material den bo Ban",
   "myStockVan": "Den bo ban ({{plate}})",
   "stockQuantity": "{{count}} {{unit}}",
   "newTechnician": "Técniko nobo",
@@ -170,5 +174,8 @@
   "changeIconTitle": "Foto of emoji di e karpeta di e técniko",
   "saveIcon": "Warda",
   "technicianPhotoHint": "E foto ta e foto di perfil di e técniko (e ta mira esaki tambe den su kuenta).",
-  "technicianPhotoLater": "Bo por agregá e foto despues, for di su karpeta."
+  "technicianPhotoLater": "Bo por agregá e foto despues, for di su karpeta.",
+  "addMaterialToVan": "Agregá material",
+  "addMaterialToVanHint": "Registrá material ku bo tin kaba den e Ban (loke e Depósito ta entregá ta aparesé su so).",
+  "addMaterialToVanSubmit": "Agregá"
 }

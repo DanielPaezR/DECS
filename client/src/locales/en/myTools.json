@@ -1,7 +1,7 @@
 {
   "title": "My tools and materials",
-  "toolsSectionTitle": "Assigned tools",
-  "empty": "You have no tools assigned",
+  "toolsSectionTitle": "Tools",
+  "empty": "You have no tools in your van",
   "assignedAtLabel": "Assigned on",
   "materialsSectionTitle": "Materials received",
   "materialsEmpty": "You haven't received any materials yet",

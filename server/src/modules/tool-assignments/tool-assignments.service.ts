@@ -276,7 +276,7 @@ async function notifyTransferRecipient(
   await sendPushToUser(recipientId, {
     title: "Transferencia de herramienta",
     body: request.toolAssignment.item.name,
-    url: request.toVehicleId ? "/my-vehicle" : "/my-tools",
+    url: "/my-vehicle/materials",
   });
 }
 

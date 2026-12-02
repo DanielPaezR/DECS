@@ -150,7 +150,7 @@ export async function createDelivery(user: AuthUser, input: CreateDeliveryInput)
 
   if (recipient) {
     const summary = deliveries.map((delivery) => `${delivery.quantity} ${delivery.item.name}`).join(", ");
-    sendPushToUser(recipient.id, { title: "Te entregaron material", body: summary, url: "/my-tools" }).catch((error) => {
+    sendPushToUser(recipient.id, { title: "Te entregaron material", body: summary, url: "/my-vehicle/materials" }).catch((error) => {
       console.error(`No se pudo notificar la entrega a ${recipient.id}:`, error);
     });
   }

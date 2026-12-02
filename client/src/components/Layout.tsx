@@ -207,11 +207,6 @@ export function Layout() {
                 </NavLink>
               )}
               {user.role === "TRABAJADOR_CAMPO" && (
-                <NavLink to="/my-tools" className={navLinkClassName}>
-                  {t("nav.myTools", { ns: "common" })}
-                </NavLink>
-              )}
-              {user.role === "TRABAJADOR_CAMPO" && (
                 <NavLink to="/my-vehicle" className={navLinkClassName}>
                   {t("nav.myVehicle", { ns: "common" })}
                 </NavLink>

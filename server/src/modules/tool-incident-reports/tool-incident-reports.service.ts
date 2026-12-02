@@ -52,7 +52,11 @@ export async function createToolIncidentReport(user: AuthUser, input: CreateTool
     throw ApiError.notFound(ErrorCode.TOOL_ASSIGNMENT_NOT_FOUND, "Asignación de herramienta no encontrada");
   }
 
-  const isHolder = assignment.userId === user.id;
+  // La tiene a su nombre, o esta en una Ban a su cargo (todo es "su Ban").
+  const vehicle = assignment.vehicleId
+    ? await prisma.vehicle.findUnique({ where: { id: assignment.vehicleId }, select: { assignedToId: true } })
+    : null;
+  const isHolder = assignment.userId === user.id || (vehicle !== null && vehicle.assignedToId === user.id);
   if (!isHolder && !OVERRIDE_ROLES.includes(user.role)) {
     throw ApiError.forbidden(ErrorCode.TOOL_NOT_ASSIGNED_TO_YOU, "Esta herramienta no está a tu cargo");
   }
@@ -93,7 +97,7 @@ export async function resolveToolIncidentReport(reportId: string, input: Resolve
   sendPushToUser(resolved.reportedById, {
     title: "Reporte de herramienta atendido",
     body: resolved.toolAssignment.item.name,
-    url: "/my-tools",
+    url: "/my-vehicle/materials",
   }).catch((error) => {
     console.error(`No se pudo notificar al usuario ${resolved.reportedById} de la resolucion:`, error);
   });

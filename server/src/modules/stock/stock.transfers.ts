@@ -1,4 +1,4 @@
-import { InventoryItemType, MaterialTransferStatus, Role } from "@prisma/client";
+import { InventoryItemType, MaterialTransferStatus, Prisma, Role } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
@@ -17,6 +17,58 @@ const transferInclude = {
   toUser: { select: { id: true, name: true } },
   resolvedBy: { select: { id: true, name: true } },
 } as const;
+
+// El inventario del tecnico es uno solo ("su Ban"): lo que tiene a su nombre
+// (lo que le entrega el Deposito) mas lo cargado en los vehiculos a su cargo.
+type Db = Prisma.TransactionClient | typeof prisma;
+
+async function availableForTechnician(db: Db, userId: string, itemId: string): Promise<number> {
+  const [personal, vans] = await Promise.all([
+    db.userMaterialStock.findUnique({ where: { userId_itemId: { userId, itemId } } }),
+    db.vehicleMaterialStock.findMany({ where: { itemId, vehicle: { assignedToId: userId } } }),
+  ]);
+  return (personal?.quantity ?? 0) + vans.reduce((sum, row) => sum + row.quantity, 0);
+}
+
+/** Descuenta primero de lo que tiene a su nombre y el resto de sus Bans (con
+ * UPDATE condicional, sin negativos). false si no alcanza: la transaccion se
+ * revierte entera. */
+async function takeFromTechnician(tx: Prisma.TransactionClient, userId: string, itemId: string, quantity: number) {
+  let remaining = quantity;
+  const personal = await tx.userMaterialStock.findUnique({ where: { userId_itemId: { userId, itemId } } });
+  const fromPersonal = Math.min(remaining, personal?.quantity ?? 0);
+  if (fromPersonal > 0) {
+    const updated = await tx.userMaterialStock.updateMany({
+      where: { userId, itemId, quantity: { gte: fromPersonal } },
+      data: { quantity: { decrement: fromPersonal } },
+    });
+    if (updated.count === 0) {
+      return false;
+    }
+    remaining -= fromPersonal;
+  }
+  if (remaining > 0) {
+    const vans = await tx.vehicleMaterialStock.findMany({
+      where: { itemId, quantity: { gt: 0 }, vehicle: { assignedToId: userId } },
+      orderBy: { quantity: "desc" },
+    });
+    for (const van of vans) {
+      if (remaining === 0) {
+        break;
+      }
+      const take = Math.min(remaining, van.quantity);
+      const updated = await tx.vehicleMaterialStock.updateMany({
+        where: { id: van.id, quantity: { gte: take } },
+        data: { quantity: { decrement: take } },
+      });
+      if (updated.count === 0) {
+        return false;
+      }
+      remaining -= take;
+    }
+  }
+  return remaining === 0;
+}
 
 // ---------------------------------------------------------------------------
 // Pase de material entre tecnicos (de lo que tiene a su nombre). Igual que el
@@ -40,13 +92,11 @@ export async function requestUserMaterialTransfer(user: AuthUser, input: CreateU
     throw ApiError.badRequest(ErrorCode.ITEM_NOT_A_MATERIAL, "Solo se pasan materiales; las herramientas se transfieren aparte");
   }
 
-  const stock = await prisma.userMaterialStock.findUnique({
-    where: { userId_itemId: { userId: user.id, itemId: input.itemId } },
-  });
-  if (!stock || stock.quantity < input.quantity) {
+  const available = await availableForTechnician(prisma, user.id, input.itemId);
+  if (available < input.quantity) {
     throw ApiError.badRequest(
       ErrorCode.USER_MATERIAL_INSUFFICIENT_STOCK,
-      `No tienes suficiente de este material: tienes ${stock?.quantity ?? 0}, quieres pasar ${input.quantity}`,
+      `No tienes suficiente de este material: tienes ${available}, quieres pasar ${input.quantity}`,
     );
   }
 
@@ -64,7 +114,7 @@ export async function requestUserMaterialTransfer(user: AuthUser, input: CreateU
   sendPushToUser(recipient.id, {
     title: "Te quieren pasar material",
     body: `${created.fromUser.name}: ${created.quantity} ${created.item.name}`,
-    url: "/my-tools",
+    url: "/my-vehicle/materials",
   }).catch((error) => {
     console.error(`No se pudo notificar el pase de material ${created.id}:`, error);
   });
@@ -116,18 +166,15 @@ export async function resolveUserMaterialTransfer(
       sendPushToUser(existing.fromUserId, {
         title: "Pase de material rechazado",
         body: `${rejected.toUser.name} rechazó ${rejected.quantity} ${rejected.item.name}`,
-        url: "/my-tools",
+        url: "/my-vehicle/materials",
       }).catch(() => undefined);
     }
     return rejected;
   }
 
   const approved = await prisma.$transaction(async (tx) => {
-    const decremented = await tx.userMaterialStock.updateMany({
-      where: { userId: existing.fromUserId, itemId: existing.itemId, quantity: { gte: existing.quantity } },
-      data: { quantity: { decrement: existing.quantity } },
-    });
-    if (decremented.count === 0) {
+    const taken = await takeFromTechnician(tx, existing.fromUserId, existing.itemId, existing.quantity);
+    if (!taken) {
       throw ApiError.badRequest(
         ErrorCode.USER_MATERIAL_INSUFFICIENT_STOCK,
         "Quien te lo pasa ya no tiene suficiente de este material para completar el pase",
@@ -148,7 +195,7 @@ export async function resolveUserMaterialTransfer(
   sendPushToUser(existing.fromUserId, {
     title: "Pase de material aceptado",
     body: `${approved.toUser.name} aceptó ${approved.quantity} ${approved.item.name}`,
-    url: "/my-tools",
+    url: "/my-vehicle/materials",
   }).catch(() => undefined);
 
   return approved;

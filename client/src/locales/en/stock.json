@@ -45,7 +45,11 @@
   "materialTransferAccept": "Accept",
   "materialTransferReject": "Reject",
   "materialTransferCancel": "Cancel",
-  "materialTransferStatus": {"PENDIENTE": "Pending", "APROBADA": "Accepted", "RECHAZADA": "Rejected"},
+  "materialTransferStatus": {
+    "PENDIENTE": "Pending",
+    "APROBADA": "Accepted",
+    "RECHAZADA": "Rejected"
+  },
   "noteLabel": "Note (optional)",
   "deliverSubmit": "Deliver",
   "delivering": "Delivering...",
@@ -129,8 +133,8 @@
   "usageSaved": "Recorded: it was taken from your stock and added to the project.",
   "usageNone": "You haven't recorded any material on this activity yet",
   "usageNoStock": "You have no material under your name or in your van. Ask for it in \"Request materials\".",
-  "myStockTitle": "Material under my name",
-  "myStockEmpty": "You don't have material under your name yet",
+  "myStockTitle": "Materials",
+  "myStockEmpty": "You don't have materials in your van yet",
   "myStockVan": "In your van ({{plate}})",
   "stockQuantity": "{{count}} {{unit}}",
   "newTechnician": "New technician",
@@ -170,5 +174,8 @@
   "changeIconTitle": "Technician folder photo or emoji",
   "saveIcon": "Save",
   "technicianPhotoHint": "The photo is the technician's profile photo (they will see it on their account too).",
-  "technicianPhotoLater": "You can add the photo later from their folder."
+  "technicianPhotoLater": "You can add the photo later from their folder.",
+  "addMaterialToVan": "Add material",
+  "addMaterialToVanHint": "Register material you already have in the van (what the warehouse delivers shows up on its own).",
+  "addMaterialToVanSubmit": "Add"
 }

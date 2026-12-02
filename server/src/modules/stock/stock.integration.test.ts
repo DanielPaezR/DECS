@@ -519,6 +519,36 @@ describe("pase de material entre tecnicos", () => {
     return { ...base, other };
   }
 
+  it("cuenta lo de la Ban del tecnico como parte de su inventario: pasa material repartido entre su nombre y su Ban, a un compañero sin Ban", async () => {
+    const { worker, other, cable } = await withStock(); // 10 a su nombre
+    const van = await createVehicle(worker.user.id);
+    await prisma.vehicleMaterialStock.create({ data: { vehicleId: van.id, itemId: cable.id, quantity: 5 } });
+
+    const sent = await request(app)
+      .post("/api/stock/transfers")
+      .set(...authHeader(worker.accessToken))
+      .send({ toUserId: other.user.id, itemId: cable.id, quantity: 13 });
+    expect(sent.status).toBe(201);
+
+    const accepted = await request(app)
+      .patch(`/api/stock/transfers/${sent.body.transfer.id}/resolve`)
+      .set(...authHeader(other.accessToken))
+      .send({ approved: true });
+    expect(accepted.status).toBe(200);
+    expect(await personalStock(worker.user.id, cable.id)).toBe(0);
+    const vanRow = await prisma.vehicleMaterialStock.findUniqueOrThrow({
+      where: { vehicleId_itemId: { vehicleId: van.id, itemId: cable.id } },
+    });
+    expect(vanRow.quantity).toBe(2);
+    expect(await personalStock(other.user.id, cable.id)).toBe(13);
+
+    const tooMuch = await request(app)
+      .post("/api/stock/transfers")
+      .set(...authHeader(worker.accessToken))
+      .send({ toUserId: other.user.id, itemId: cable.id, quantity: 3 });
+    expect(tooMuch.status).toBe(400);
+  });
+
   it("nada se mueve hasta que quien recibe acepta; al aceptar pasa de uno a otro", async () => {
     const { worker, other, cable } = await withStock();
 
