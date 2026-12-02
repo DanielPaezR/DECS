@@ -4971,3 +4971,74 @@ th {
   gap: 6px;
   margin-top: 16px;
 }
+
+/* Perfil: Mis horas del mes */
+.my-month-hours {
+  margin: 24px 0;
+}
+
+.my-month-hours__nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.my-month-hours__nav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+}
+
+.my-month-hours__month {
+  min-width: 150px;
+  text-align: center;
+  text-transform: capitalize;
+  color: var(--text-h);
+}
+
+.my-month-hours__stats {
+  margin-bottom: 12px;
+}
+
+.my-month-hours__warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 14px;
+}
+
+.my-month-hours__table td,
+.my-month-hours__table th {
+  white-space: nowrap;
+}
+
+.my-month-hours__today td {
+  background: var(--accent-bg);
+}
+
+.my-month-hours__stats {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.my-month-hours__stats .stat-card {
+  padding: 12px;
+}
+
+.my-month-hours__stats .stat-card__value {
+  font-size: 22px;
+}
+
+@media (max-width: 640px) {
+  .my-month-hours__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -297,3 +297,31 @@ describe("time-entries — GET /summary cuenta en vivo la jornada abierta de hoy
     expect(res.body.summary[0].byDay[0].liveMinutes).toBe(0);
   });
 });
+
+describe("time-entries — GET /summary/mine es solo de uno mismo (perfil: Mis horas)", () => {
+  it("aunque mande el userId de otra persona, recibe solo sus propias horas", async () => {
+    const me = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    const { user: other } = await createTestUser({ role: Role.TRABAJADOR_CAMPO, name: "Otro" });
+    await punch(me.user.id, "2026-11-10", PunchType.ENTRADA, "07:00");
+    await punch(me.user.id, "2026-11-10", PunchType.SALIDA, "15:00");
+    await punch(other.id, "2026-11-10", PunchType.ENTRADA, "07:00");
+    await punch(other.id, "2026-11-10", PunchType.SALIDA, "18:00");
+
+    const res = await request(app)
+      .get(`/api/time-entries/summary/mine?userId=${other.id}&from=2026-11-01T04:00:00.000Z&to=2026-12-01T04:00:00.000Z`)
+      .set(...authHeader(me.accessToken));
+
+    expect(res.status).toBe(200);
+    expect(res.body.summary).toHaveLength(1);
+    expect(res.body.summary[0].user.id).toBe(me.user.id);
+    expect(res.body.summary[0].totalMinutes).toBe(480);
+  });
+
+  it("cualquier rol puede ver sus propias horas (tambien Mercaderista y Administrador)", async () => {
+    for (const role of [Role.MERCADERISTA, Role.ADMINISTRADOR, Role.SUPERVISOR]) {
+      const person = await createAndLoginUser(app, { role });
+      const res = await request(app).get("/api/time-entries/summary/mine?period=month").set(...authHeader(person.accessToken));
+      expect(res.status).toBe(200);
+    }
+  });
+});

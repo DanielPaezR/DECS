@@ -5,6 +5,7 @@ import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { PageHeader } from "../components/PageHeader";
+import { MyMonthHours } from "../components/MyMonthHours";
 import { WorkerDocumentCard } from "../components/WorkerDocumentCard";
 import { useAuth } from "../context/AuthContext";
 import type { WorkerDocument } from "../types/workerDocument";
@@ -221,6 +222,8 @@ export function ProfilePage() {
           </button>
         </div>
       </form>
+
+      <MyMonthHours />
 
       <section>
         <h2 className="section-label">{t("documentsSection", { ns: "profile" })}</h2>

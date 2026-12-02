@@ -28,5 +28,26 @@
   "passwordMismatch": "Las contraseñas nuevas no coinciden",
   "changePasswordButton": "Cambiar contraseña",
   "changingPassword": "Cambiando...",
-  "passwordChanged": "Contraseña actualizada"
+  "passwordChanged": "Contraseña actualizada",
+  "hours": {
+    "title": "Mis horas",
+    "prevMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "total": "Total trabajadas",
+    "normal": "Horas normales",
+    "extra": "Horas extra",
+    "breaks": "Descansos",
+    "days": "Días trabajados",
+    "average": "Promedio por día",
+    "forgotten_one": "{{count}} día sin marcar la salida ({{days}}): esas horas no cuentan hasta que se corrija. Avísale al administrador.",
+    "forgotten_other": "{{count}} días sin marcar la salida ({{days}}): esas horas no cuentan hasta que se corrijan. Avísale al administrador.",
+    "empty": "No tienes marcaciones en este mes",
+    "colDay": "Día",
+    "colIn": "Entrada",
+    "colOut": "Salida",
+    "colBreak": "Descanso",
+    "colWorked": "Trabajado",
+    "noOut": "Sin salida",
+    "hint": "El descanso no cuenta como trabajado. Las extra son lo trabajado fuera de tu horario (o lo que pase de las horas del día si no tienes horario). Solo tú ves esta información."
+  }
 }

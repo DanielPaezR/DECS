@@ -28,5 +28,26 @@
   "passwordMismatch": "E passwordnan nobo no ta koinsidí",
   "changePasswordButton": "Kambia password",
   "changingPassword": "Ta kambia...",
-  "passwordChanged": "Password actualisá"
+  "passwordChanged": "Password actualisá",
+  "hours": {
+    "title": "Mi oranan",
+    "prevMonth": "Luna anterior",
+    "nextMonth": "Luna siguiente",
+    "total": "Total trahá",
+    "normal": "Ora normal",
+    "extra": "Ora ekstra",
+    "breaks": "Sosiego",
+    "days": "Dianan trahá",
+    "average": "Promedio pa dia",
+    "forgotten_one": "{{count}} dia sin marka salida ({{days}}): e oranan ei no ta konta te ora ku koregí. Avisá e atministradó.",
+    "forgotten_other": "{{count}} dia sin marka salida ({{days}}): e oranan ei no ta konta te ora ku koregí. Avisá e atministradó.",
+    "empty": "Bo no tin markashon den e luna aki",
+    "colDay": "Dia",
+    "colIn": "Entrada",
+    "colOut": "Salida",
+    "colBreak": "Sosiego",
+    "colWorked": "Trahá",
+    "noOut": "Sin salida",
+    "hint": "Sosiego no ta konta komo trahá. Ekstra ta loke bo a traha pafó di bo horario. Solamente abo por mira e informashon aki."
+  }
 }

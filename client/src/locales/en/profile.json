@@ -28,5 +28,26 @@
   "passwordMismatch": "The new passwords don't match",
   "changePasswordButton": "Change password",
   "changingPassword": "Changing...",
-  "passwordChanged": "Password updated"
+  "passwordChanged": "Password updated",
+  "hours": {
+    "title": "My hours",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "total": "Total worked",
+    "normal": "Regular hours",
+    "extra": "Overtime",
+    "breaks": "Breaks",
+    "days": "Days worked",
+    "average": "Average per day",
+    "forgotten_one": "{{count}} day without clock-out ({{days}}): those hours don't count until it's fixed. Tell the administrator.",
+    "forgotten_other": "{{count}} days without clock-out ({{days}}): those hours don't count until fixed. Tell the administrator.",
+    "empty": "You have no punches this month",
+    "colDay": "Day",
+    "colIn": "In",
+    "colOut": "Out",
+    "colBreak": "Break",
+    "colWorked": "Worked",
+    "noOut": "No clock-out",
+    "hint": "Breaks don't count as worked. Overtime is what you worked outside your schedule (or beyond the daily hours if you have no schedule). Only you can see this."
+  }
 }
