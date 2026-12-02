@@ -7,6 +7,8 @@ import { translateStatus } from "../i18n/statusLabel";
 import { MediaLightbox } from "./MediaLightbox";
 import type { LightboxMedia } from "./MediaLightbox";
 import { MediaThumb } from "./MediaThumb";
+import { Download } from "lucide-react";
+import { downloadUrl } from "../utils/mediaDownload";
 import type { EvidenceWithActivity } from "../types/evidence";
 
 interface EvidenceReviewItemProps {
@@ -63,14 +65,18 @@ export function EvidenceReviewItem({ evidence, onReviewed }: EvidenceReviewItemP
 
   return (
     <div className="evidence-review-item">
-      <MediaThumb
-        url={evidence.imageUrl}
-        mediaType={evidence.mediaType}
-        alt={evidence.description ?? ""}
-        onClick={() =>
-          setLightboxMedia({ url: evidence.imageUrl, mediaType: evidence.mediaType, alt: evidence.description ?? "" })
-        }
-      />
+      {evidence.mediaDeletedAt ? (
+        <div className="evidence-media-deleted">{t("mediaDeleted", { ns: "evidences" })}</div>
+      ) : (
+        <MediaThumb
+          url={evidence.imageUrl}
+          mediaType={evidence.mediaType}
+          alt={evidence.description ?? ""}
+          onClick={() =>
+            setLightboxMedia({ url: evidence.imageUrl, mediaType: evidence.mediaType, alt: evidence.description ?? "" })
+          }
+        />
+      )}
       <MediaLightbox media={lightboxMedia} onClose={() => setLightboxMedia(null)} />
 
       <div className="evidence-review-item-content">
@@ -123,10 +129,19 @@ export function EvidenceReviewItem({ evidence, onReviewed }: EvidenceReviewItemP
             )}
           </>
         ) : (
-          <span className="card-meta">
-            {t("reviewedBy", { ns: "evidences" })}: {evidence.reviewedBy?.name ?? "—"}
-            {evidence.reviewComment ? ` · ${evidence.reviewComment}` : ""}
-          </span>
+          <>
+            <span className="card-meta">
+              {t("reviewedBy", { ns: "evidences" })}: {evidence.reviewedBy?.name ?? "—"}
+              {evidence.reviewComment ? ` · ${evidence.reviewComment}` : ""}
+            </span>
+            {evidence.status === "APROBADA" && !evidence.mediaDeletedAt && evidence.imageUrl && (
+              <div className="card-actions">
+                <a href={downloadUrl(evidence.imageUrl)} download rel="noopener">
+                  <Download size={14} aria-hidden="true" /> {t("download", { ns: "evidences" })}
+                </a>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

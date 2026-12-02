@@ -91,6 +91,10 @@
       "streakValue_one": "{{count}} día seguido",
       "streakValue_other": "{{count}} días seguidos",
       "streakEmpty": "Sin racha activa"
-    }
+    },
+    "recordVideo": "Grabar video",
+    "multipleHint": "Puedes agregar varias fotos y videos (hasta 50 MB por video).",
+    "removeSelected": "Quitar",
+    "uploadingProgress": "Subiendo {{current}} de {{total}}..."
   }
 }

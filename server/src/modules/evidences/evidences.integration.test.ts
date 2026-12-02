@@ -139,3 +139,33 @@ describe("evidences — borrado (autorizacion delegada al service, sin authorize
     expect(res.status).toBe(204);
   });
 });
+
+describe("evidencias — liberar espacio (borrar el archivo de las aprobadas, queda el registro)", () => {
+  it("solo las aprobadas; el registro queda con mediaDeletedAt; un tecnico no puede", async () => {
+    const supervisor = await createAndLoginUser(app, { role: Role.SUPERVISOR });
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    const project = await createTestProject({ createdById: supervisor.user.id });
+    const activity = await createTestActivity({ projectId: project.id });
+    const approved = await createEvidence(activity.id, worker.user.id, EvidenceStatus.APROBADA);
+    const pending = await createEvidence(activity.id, worker.user.id, EvidenceStatus.PENDIENTE);
+
+    const byWorker = await request(app)
+      .post("/api/evidences/purge-media")
+      .set(...authHeader(worker.accessToken))
+      .send({ evidenceIds: [approved.id] });
+    expect(byWorker.status).toBe(403);
+
+    const res = await request(app)
+      .post("/api/evidences/purge-media")
+      .set(...authHeader(supervisor.accessToken))
+      .send({ evidenceIds: [approved.id, pending.id] });
+    expect(res.status).toBe(200);
+    expect(res.body.purged).toBe(1);
+
+    const after = await prisma.evidence.findUniqueOrThrow({ where: { id: approved.id } });
+    expect(after.mediaDeletedAt).not.toBeNull();
+    expect(after.imageUrl).toBe("");
+    expect(after.status).toBe("APROBADA");
+    expect((await prisma.evidence.findUniqueOrThrow({ where: { id: pending.id } })).mediaDeletedAt).toBeNull();
+  });
+});

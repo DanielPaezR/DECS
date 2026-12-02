@@ -25,5 +25,7 @@ export const evidencesRouter = Router();
 evidencesRouter.use(authenticate, requireFeature(Feature.EVIDENCIAS));
 evidencesRouter.get("/", authorize(...MANAGERS), evidencesController.list);
 evidencesRouter.patch("/:evidenceId/review", authorize(...MANAGERS), evidencesController.review);
+// Liberar espacio: borra el archivo de evidencias aprobadas (ya descargadas), queda el registro.
+evidencesRouter.post("/purge-media", authorize(...MANAGERS), evidencesController.purgeMedia);
 // Sin authorize a nivel de ruta: el service decide (dueño con evidencia PENDIENTE, o Administrador/Gerente).
 evidencesRouter.delete("/:evidenceId", evidencesController.remove);

@@ -17,6 +17,8 @@ export interface Evidence {
   reviewedBy: { id: string; name: string } | null;
   reviewedAt: string | null;
   reviewComment: string | null;
+  /** El archivo se descargo y se borro para liberar espacio (queda el registro). */
+  mediaDeletedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }

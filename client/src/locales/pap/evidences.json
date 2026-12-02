@@ -11,5 +11,13 @@
   "confirmReject": "Konfirmá rechaso",
   "reviewedBy": "Revisá pa",
   "pendingCount_one": "{{count}} pendiente",
-  "pendingCount_other": "{{count}} pendiente"
+  "pendingCount_other": "{{count}} pendiente",
+  "mediaDeleted": "Archivo deskargá i eliminá (e registro ta keda)",
+  "download": "Deskargá",
+  "downloadAll_one": "Deskargá {{count}} archivo",
+  "downloadAll_other": "Deskargá e {{count}} archivonan",
+  "purge": "Libra espasio",
+  "purgeTitle": "Libra espasio",
+  "purgeMessage_one": "Bo a deskargá e archivo? E lo wordu eliminá for di e app i solamente e registro di e entrega ta keda. No por bolbe atras.",
+  "purgeMessage_other": "Bo a deskargá e {{count}} archivonan? Nan lo wordu eliminá for di e app i solamente e registro di e entrega ta keda. No por bolbe atras."
 }

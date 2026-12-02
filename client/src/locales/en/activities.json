@@ -91,6 +91,10 @@
       "streakValue_one": "{{count}} day in a row",
       "streakValue_other": "{{count}} days in a row",
       "streakEmpty": "No active streak"
-    }
+    },
+    "recordVideo": "Record video",
+    "multipleHint": "You can add several photos and videos (up to 50 MB per video).",
+    "removeSelected": "Remove",
+    "uploadingProgress": "Uploading {{current}} of {{total}}..."
   }
 }

@@ -91,6 +91,10 @@
       "streakValue_one": "{{count}} dia seguido",
       "streakValue_other": "{{count}} dianan seguido",
       "streakEmpty": "Sin racha aktivo"
-    }
+    },
+    "recordVideo": "Graba video",
+    "multipleHint": "Bo por agregá vários foto i video (te 50 MB pa video).",
+    "removeSelected": "Kita",
+    "uploadingProgress": "Ta subi {{current}} di {{total}}..."
   }
 }

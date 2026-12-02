@@ -5183,3 +5183,59 @@ th {
 .history-section-title {
   margin-top: 18px;
 }
+
+/* Evidencias: varios archivos elegidos antes de subir */
+.evidence-selected {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.evidence-selected__item {
+  position: relative;
+  width: 110px;
+}
+
+.evidence-selected__item img,
+.evidence-selected__item video {
+  width: 110px;
+  height: 110px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.evidence-selected__remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0, 0, 0, 0.65);
+  color: #ffffff;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.evidence-media-deleted {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 120px;
+  min-height: 90px;
+  padding: 8px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 12px;
+  text-align: center;
+}
+
+.evidence-group-actions {
+  flex-wrap: wrap;
+}

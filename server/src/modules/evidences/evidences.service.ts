@@ -199,3 +199,34 @@ export async function deleteEvidence(user: AuthUser, evidenceId: string) {
     }
   }
 }
+
+/** Liberar espacio: borra de la app el archivo (foto o video) de evidencias
+ * YA APROBADAS -- se espera que antes se hayan descargado. Queda el registro
+ * de la entrega (quien, cuando, descripcion, quien la aprobo). Supervisor,
+ * Administrador y Gerente (los que aprueban). Devuelve cuantas se liberaron. */
+export async function purgeEvidenceMedia(user: AuthUser, evidenceIds: string[]): Promise<{ purged: number }> {
+  if (!MANAGERS.includes(user.role)) {
+    throw ApiError.forbidden(ErrorCode.EVIDENCE_DELETE_FORBIDDEN, "No puedes eliminar archivos de evidencias");
+  }
+  const evidences = await prisma.evidence.findMany({
+    where: { id: { in: evidenceIds }, status: EvidenceStatus.APROBADA, mediaDeletedAt: null },
+  });
+  let purged = 0;
+  for (const evidence of evidences) {
+    if (evidence.imagePublicId) {
+      try {
+        await deleteImage(evidence.imagePublicId, evidence.mediaType === MediaType.VIDEO ? "video" : "image");
+      } catch (error) {
+        // Si Cloudinary falla no se marca: se puede reintentar despues.
+        console.error(`No se pudo borrar el archivo de la evidencia ${evidence.id}:`, error);
+        continue;
+      }
+    }
+    await prisma.evidence.update({
+      where: { id: evidence.id },
+      data: { imageUrl: "", imagePublicId: null, mediaDeletedAt: new Date() },
+    });
+    purged += 1;
+  }
+  return { purged };
+}

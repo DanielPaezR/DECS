@@ -774,6 +774,10 @@ model Evidence {
   description   String?
   status        EvidenceStatus @default(PENDIENTE)
 
+  // Archivo descargado y borrado para liberar espacio (solo aprobadas): queda
+  // el registro, imageUrl pasa a "" e imagePublicId a null.
+  mediaDeletedAt DateTime?
+
   reviewedById  String?
   reviewedBy    User?     @relation("EvidenceReviewedBy", fields: [reviewedById], references: [id])
   reviewedAt    DateTime?

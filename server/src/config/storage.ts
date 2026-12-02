@@ -50,7 +50,8 @@ export const imageUpload = multer({
   },
 });
 
-const VIDEO_MIME_TYPES = new Set(["video/mp4", "video/quicktime"]);
+// Lo que graban los celulares: mp4 (Android/iPhone), mov (iPhone), webm y 3gp (algunos Android).
+const VIDEO_MIME_TYPES = new Set(["video/mp4", "video/quicktime", "video/webm", "video/3gpp"]);
 const ALLOWED_MEDIA_MIME_TYPES = new Set([...ALLOWED_MIME_TYPES, ...VIDEO_MIME_TYPES]);
 
 const MAX_IMAGE_SIZE_BYTES = 8 * 1024 * 1024;

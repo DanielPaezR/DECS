@@ -17,6 +17,7 @@ import {
   RotateCw,
   SkipForward,
   Trash2,
+  Video,
   Wrench,
   Zap,
 } from "lucide-react";
@@ -109,9 +110,12 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
 
   const [isUploadFormOpen, setIsUploadFormOpen] = useState(false);
   const [isUsageOpen, setIsUsageOpen] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  // Varias fotos y/o videos en una sola subida (cada uno queda como una evidencia).
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [uploadProgress, setUploadProgress] = useState<string | null>(null);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const [uploadDescription, setUploadDescription] = useState("");
   const [isUploading, setIsUploading] = useState(false);
@@ -179,9 +183,9 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
   }
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (file) {
-      setSelectedFile(file);
+    const files = Array.from(event.target.files ?? []);
+    if (files.length > 0) {
+      setSelectedFiles((current) => [...current, ...files]);
     }
     // Permite volver a elegir el mismo archivo / tomar otra foto.
     event.target.value = "";
@@ -224,7 +228,7 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
     event.preventDefault();
     setUploadError(null);
 
-    if (!selectedFile) {
+    if (selectedFiles.length === 0) {
       setUploadError(t("errors.api.IMAGE_REQUIRED", { ns: "common" }));
       return;
     }
@@ -235,46 +239,61 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
 
     setIsUploading(true);
     reportLocation(user?.id, "EVIDENCIA", activity.title);
+    const remaining = [...selectedFiles];
+    let uploaded = 0;
+    let queuedOffline = false;
     try {
-      const formData = new FormData();
-      formData.append("image", selectedFile);
-      formData.append("description", uploadDescription);
-      await apiClient.post(`/activities/${activity.id}/evidences`, formData);
+      // Uno por uno (cada archivo es una evidencia con la misma descripcion).
+      while (remaining.length > 0) {
+        const file = remaining[0];
+        setUploadProgress(t("mine.uploadingProgress", { ns: "activities", current: uploaded + 1, total: selectedFiles.length }));
+        try {
+          const formData = new FormData();
+          formData.append("image", file);
+          formData.append("description", uploadDescription);
+          await apiClient.post(`/activities/${activity.id}/evidences`, formData);
+          uploaded += 1;
+        } catch (error) {
+          // Sin respuesta del servidor (offline, DNS, timeout): no es un rechazo
+          // real, se guarda en el telefono y se sube sola cuando vuelva la señal
+          // (ver evidenceQueue.ts / Layout.tsx). Un 4xx/5xx real se muestra.
+          if (axios.isAxiosError(error) && !error.response) {
+            for (const pending of remaining) {
+              await enqueueOfflineEvidence(pending, uploadDescription);
+            }
+            remaining.length = 0;
+            queuedOffline = true;
+            break;
+          }
+          throw error;
+        }
+        remaining.shift();
+      }
 
-      setSelectedFile(null);
+      setSelectedFiles([]);
       setUploadDescription("");
       setIsUploadFormOpen(false);
-
-      if (isEvidencesOpen) {
-        await loadEvidences();
-      }
-
-      // El padre (AgendaPage) solo carga activity._count una vez —
-      // sin esto, el contador de "Ver evidencias" quedaba desactualizado
-      // hasta recargar la pagina, lo que podia llevar a subidas dobles por
-      // falta de confirmacion visual. No hace falta un roundtrip extra: es
-      // un conteo simple, se suma 1 en el propio cliente.
-      onActivityUpdated({
-        ...activity,
-        _count: { evidences: (activity._count?.evidences ?? 0) + 1 },
-      });
-    } catch (error) {
-      // Sin respuesta del servidor (offline, DNS, timeout) — no es un
-      // rechazo real, es falta de conexion: se guarda en IndexedDB en vez
-      // de mostrar un error, y se sube sola cuando vuelva la señal (ver
-      // evidenceQueue.ts / Layout.tsx). Un 4xx/5xx real (validacion,
-      // permisos, etc.) SI tiene response y sigue mostrandose como error.
-      if (axios.isAxiosError(error) && !error.response) {
-        await enqueueOfflineEvidence(selectedFile, uploadDescription);
-        setSelectedFile(null);
-        setUploadDescription("");
-        setIsUploadFormOpen(false);
+      if (queuedOffline) {
         setIsEvidencesOpen(true);
-      } else {
-        setUploadError(translateApiError(t, error));
       }
+    } catch (error) {
+      // Lo que ya subio se quita de la lista; queda lo que falta para reintentar.
+      setSelectedFiles(remaining);
+      setUploadError(translateApiError(t, error));
     } finally {
       setIsUploading(false);
+      setUploadProgress(null);
+      if (uploaded > 0) {
+        if (isEvidencesOpen) {
+          await loadEvidences();
+        }
+        // El padre solo carga activity._count una vez: se suma en el cliente
+        // para que "Ver evidencias" quede al dia sin otra consulta.
+        onActivityUpdated({
+          ...activity,
+          _count: { evidences: (activity._count?.evidences ?? 0) + uploaded },
+        });
+      }
     }
   }
 
@@ -490,15 +509,37 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
                 <Camera size={18} aria-hidden="true" />
                 {t("mine.takePhoto", { ns: "activities" })}
               </button>
+              <button type="button" onClick={() => videoInputRef.current?.click()}>
+                <Video size={18} aria-hidden="true" />
+                {t("mine.recordVideo", { ns: "activities" })}
+              </button>
               <button type="button" onClick={() => galleryInputRef.current?.click()}>
                 <Images size={18} aria-hidden="true" />
                 {t("mine.chooseFile", { ns: "activities" })}
               </button>
             </div>
             <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" hidden onChange={handleFileChange} />
-            <input ref={galleryInputRef} type="file" accept="image/*,video/*" hidden onChange={handleFileChange} />
+            <input ref={videoInputRef} type="file" accept="video/*" capture="environment" hidden onChange={handleFileChange} />
+            <input ref={galleryInputRef} type="file" accept="image/*,video/*" multiple hidden onChange={handleFileChange} />
+            <span className="form-hint">{t("mine.multipleHint", { ns: "activities" })}</span>
           </div>
-          {selectedFile && <MediaFilePreview file={selectedFile} />}
+          {selectedFiles.length > 0 && (
+            <ul className="evidence-selected">
+              {selectedFiles.map((file, index) => (
+                <li key={`${file.name}-${file.size}-${index}`} className="evidence-selected__item">
+                  <MediaFilePreview file={file} />
+                  <button
+                    type="button"
+                    className="evidence-selected__remove"
+                    aria-label={t("mine.removeSelected", { ns: "activities" })}
+                    onClick={() => setSelectedFiles((current) => current.filter((_, i) => i !== index))}
+                  >
+                    ✕
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           <label>
             {t("mine.descriptionLabel", { ns: "activities" })}
             <textarea
@@ -517,7 +558,7 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
           <div className="form-actions">
             <button type="submit" disabled={isUploading}>
               {isUploading
-                ? t("mine.uploadSubmitting", { ns: "activities" })
+                ? (uploadProgress ?? t("mine.uploadSubmitting", { ns: "activities" }))
                 : t("mine.uploadSubmit", { ns: "activities" })}
             </button>
             <button type="button" onClick={() => setIsUploadFormOpen(false)}>
@@ -533,7 +574,7 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
           facingMode="environment"
           filePrefix="evidencia"
           onCapture={(file) => {
-            setSelectedFile(file);
+            setSelectedFiles((current) => [...current, file]);
             setIsCameraOpen(false);
           }}
           onCancel={() => setIsCameraOpen(false)}
@@ -593,6 +634,9 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
             ) : (
               evidences.map((evidence) => (
                 <div key={evidence.id} className="evidence-row">
+                  {evidence.mediaDeletedAt ? (
+                    <div className="evidence-media-deleted">{t("evidences:mediaDeleted")}</div>
+                  ) : (
                   <MediaThumb
                     url={evidence.imageUrl}
                     mediaType={evidence.mediaType}
@@ -605,6 +649,7 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
                       })
                     }
                   />
+                  )}
                   <span className="status-badge">{translateStatus(t, "common", "evidenceStatus", evidence.status)}</span>
                   {evidence.uploadedById === user?.id && evidence.status === "PENDIENTE" && (
                     <button type="button" className="evidence-remove-button" onClick={() => setEvidenceToRemove(evidence)}>

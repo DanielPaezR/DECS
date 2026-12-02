@@ -11,5 +11,13 @@
   "confirmReject": "Confirmar rechazo",
   "reviewedBy": "Revisado por",
   "pendingCount_one": "{{count}} pendiente",
-  "pendingCount_other": "{{count}} pendientes"
+  "pendingCount_other": "{{count}} pendientes",
+  "mediaDeleted": "Archivo descargado y eliminado (queda el registro)",
+  "download": "Descargar",
+  "downloadAll_one": "Descargar {{count}} archivo",
+  "downloadAll_other": "Descargar los {{count}} archivos",
+  "purge": "Liberar espacio",
+  "purgeTitle": "Liberar espacio",
+  "purgeMessage_one": "¿Ya descargaste el archivo? Se borrará de la app y quedará solo el registro de la entrega (quién, cuándo, descripción y quién la aprobó). No se puede deshacer.",
+  "purgeMessage_other": "¿Ya descargaste los {{count}} archivos? Se borrarán de la app y quedará solo el registro de la entrega (quién, cuándo, descripción y quién la aprobó). No se puede deshacer."
 }

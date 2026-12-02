@@ -108,12 +108,16 @@ export function ActivityReportRow({ activity }: ActivityReportRowProps) {
                 <div className="evidence-review-list">
                   {activity.evidences.map((evidence) => (
                     <div key={evidence.id} className="evidence-review-item">
-                      <MediaThumb
-                        url={evidence.imageUrl}
-                        mediaType={evidence.mediaType}
-                        alt={evidence.description ?? ""}
-                        onClick={() => openLightbox(evidence)}
-                      />
+                      {evidence.mediaDeletedAt ? (
+                        <div className="evidence-media-deleted">{t("evidences:mediaDeleted")}</div>
+                      ) : (
+                        <MediaThumb
+                          url={evidence.imageUrl}
+                          mediaType={evidence.mediaType}
+                          alt={evidence.description ?? ""}
+                          onClick={() => openLightbox(evidence)}
+                        />
+                      )}
                       <div className="evidence-review-item-content">
                         <div className="card-header">
                           <span className={evidenceStatusBadgeClassName(evidence.status)}>

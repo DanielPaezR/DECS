@@ -11,5 +11,13 @@
   "confirmReject": "Confirm rejection",
   "reviewedBy": "Reviewed by",
   "pendingCount_one": "{{count}} pending",
-  "pendingCount_other": "{{count}} pending"
+  "pendingCount_other": "{{count}} pending",
+  "mediaDeleted": "File downloaded and deleted (the record remains)",
+  "download": "Download",
+  "downloadAll_one": "Download {{count}} file",
+  "downloadAll_other": "Download all {{count}} files",
+  "purge": "Free up space",
+  "purgeTitle": "Free up space",
+  "purgeMessage_one": "Did you download the file? It will be deleted from the app and only the delivery record will remain. This can't be undone.",
+  "purgeMessage_other": "Did you download the {{count}} files? They will be deleted from the app and only the delivery record will remain. This can't be undone."
 }

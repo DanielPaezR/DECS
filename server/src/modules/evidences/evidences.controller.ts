@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { Request, Response } from "express";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
@@ -35,4 +36,9 @@ export const review = asyncHandler(async (req: Request, res: Response) => {
 export const remove = asyncHandler(async (req: Request, res: Response) => {
   await evidencesService.deleteEvidence(req.user!, req.params.evidenceId);
   res.status(204).send();
+});
+
+export const purgeMedia = asyncHandler(async (req: Request, res: Response) => {
+  const { evidenceIds } = z.object({ evidenceIds: z.array(z.string().min(1)).min(1).max(500) }).parse(req.body);
+  res.json(await evidencesService.purgeEvidenceMedia(req.user!, evidenceIds));
 });
