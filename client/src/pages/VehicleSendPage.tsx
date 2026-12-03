@@ -4,12 +4,16 @@ import { useTranslation } from "react-i18next";
 import { useOutletContext } from "react-router-dom";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
+import { MaterialLinesEditor } from "../components/MaterialLinesEditor";
+import { stockRowsAsItems, useMaterialLines } from "../components/materialLines";
 import { MediaThumb } from "../components/MediaThumb";
 import { MediaLightbox } from "../components/MediaLightbox";
-import { SendVehicleToolsSection } from "../components/SendVehicleToolsSection";
 import type { LightboxMedia } from "../components/MediaLightbox";
 import type { VehicleOutletContext } from "../components/VehicleLayout";
-import type { MaterialTransfer, VehicleMaterialStock, VehicleSummary } from "../types/vehicleMaterial";
+import { useAuth } from "../context/AuthContext";
+import type { ToolAssignment, ToolTransferRequest } from "../types/inventory";
+import type { MyStock, StockRow, UserMaterialTransfer } from "../types/stock";
+import type { MaterialTransfer } from "../types/vehicleMaterial";
 
 const DEPOSIT = "__deposit__";
 
@@ -23,152 +27,222 @@ function formatDateTime(iso: string): string {
   });
 }
 
-function destinationLabel(vehicle: VehicleSummary): string {
-  return `${vehicle.assignedTo?.name ?? "—"} — ${vehicle.plate}`;
+/** Todo lo que tiene el tecnico (a su nombre + en sus Bans), sumado por material:
+ * es el mismo recuento que ve en la pestaña Materiales. */
+function mergeStock(stock: MyStock): StockRow[] {
+  const byItem = new Map<string, StockRow>();
+  for (const row of [...stock.personal, ...stock.vehicles.flatMap((vehicle) => vehicle.stock)]) {
+    const existing = byItem.get(row.itemId);
+    byItem.set(row.itemId, existing ? { ...existing, quantity: existing.quantity + row.quantity } : { ...row, id: row.itemId });
+  }
+  return [...byItem.values()].filter((row) => row.quantity > 0);
 }
 
-/** Pestaña "Enviar": pasar materiales de la Ban a otro tecnico o devolver el
- * sobrante al deposito de la empresa. Nada se mueve hasta que quien recibe lo
- * acepta, y todo queda registrado (quien, cuanto, cuando). */
-export function VehicleSendPage() {
-  const { t } = useTranslation(["myVehicle", "common"]);
-  const { vehicle } = useOutletContext<VehicleOutletContext>();
+interface Recipient {
+  id: string;
+  name: string;
+}
 
-  const [stocks, setStocks] = useState<VehicleMaterialStock[] | null>(null);
-  const [destinations, setDestinations] = useState<VehicleSummary[]>([]);
-  const [transfers, setTransfers] = useState<MaterialTransfer[] | null>(null);
+type HistoryEntry = {
+  key: string;
+  at: string;
+  label: string;
+  photoUrl: string | null;
+  to: string;
+  status: "PENDIENTE" | "APROBADA" | "RECHAZADA" | string;
+};
+
+/** Pestaña "Enviar": pasar varios materiales (y herramientas) de una vez a otro
+ * compañero o devolverlos al Deposito. Usa el mismo inventario y el mismo
+ * formulario de lista que el resto de la app; nada se mueve hasta que quien
+ * recibe lo acepta. */
+export function VehicleSendPage() {
+  const { t } = useTranslation(["myVehicle", "stock", "common"]);
+  const { vehicle } = useOutletContext<VehicleOutletContext>();
+  const { user } = useAuth();
+
+  const [stock, setStock] = useState<MyStock | null>(null);
+  const [tools, setTools] = useState<ToolAssignment[]>([]);
+  const [recipients, setRecipients] = useState<Recipient[]>([]);
+  const [materialTransfers, setMaterialTransfers] = useState<UserMaterialTransfer[]>([]);
+  const [toolRequests, setToolRequests] = useState<ToolTransferRequest[]>([]);
+  const [legacyTransfers, setLegacyTransfers] = useState<MaterialTransfer[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [lightboxMedia, setLightboxMedia] = useState<LightboxMedia | null>(null);
 
-  const [itemId, setItemId] = useState("");
-  const [quantity, setQuantity] = useState("1");
+  const materialLines = useMaterialLines();
+  const [selectedTools, setSelectedTools] = useState<Set<string>>(new Set());
   const [destination, setDestination] = useState("");
   const [note, setNote] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [sentMessage, setSentMessage] = useState<string | null>(null);
-
   const [resolvingId, setResolvingId] = useState<string | null>(null);
-  const [resolveError, setResolveError] = useState<string | null>(null);
 
   async function load() {
-    setLoadError(null);
     try {
-      const [stockRes, destinationsRes, transfersRes] = await Promise.all([
-        apiClient.get<{ stocks: VehicleMaterialStock[] }>("/vehicle-materials", { params: { vehicleId: vehicle.id } }),
-        apiClient.get<{ vehicles: VehicleSummary[] }>("/vehicle-materials/transfers/destinations"),
-        apiClient.get<{ transfers: MaterialTransfer[] }>("/vehicle-materials/transfers/mine"),
+      const [stockRes, toolsRes, vanToolsRes, transfersRes, toolReqRes] = await Promise.all([
+        apiClient.get<MyStock>("/stock/mine"),
+        apiClient.get<{ assignments: ToolAssignment[] }>("/tool-assignments/mine"),
+        apiClient
+          .get<{ assignments: ToolAssignment[] }>("/tool-assignments/vehicle-mine", { params: { vehicleId: vehicle.id } })
+          .catch(() => ({ data: { assignments: [] as ToolAssignment[] } })),
+        apiClient.get<{ transfers: UserMaterialTransfer[] }>("/stock/transfers/mine"),
+        apiClient
+          .get<{ requests: ToolTransferRequest[] }>("/tool-assignments/transfer-requests/mine")
+          .catch(() => ({ data: { requests: [] as ToolTransferRequest[] } })),
       ]);
-      setStocks(stockRes.data.stocks);
-      setDestinations(destinationsRes.data.vehicles);
-      setTransfers(transfersRes.data.transfers);
+      const seen = new Set<string>();
+      setTools(
+        [...toolsRes.data.assignments, ...vanToolsRes.data.assignments].filter((tool) =>
+          seen.has(tool.id) ? false : (seen.add(tool.id), true),
+        ),
+      );
+      setStock(stockRes.data);
+      setMaterialTransfers(transfersRes.data.transfers);
+      setToolRequests(toolReqRes.data.requests);
+      setLoadError(null);
     } catch (error) {
       setLoadError(translateApiError(t, error));
     }
+    // Envios viejos entre Bans que hayan quedado sin resolver.
+    apiClient
+      .get<{ transfers: MaterialTransfer[] }>("/vehicle-materials/transfers/mine")
+      .then((response) => setLegacyTransfers(response.data.transfers))
+      .catch(() => setLegacyTransfers([]));
   }
 
   useEffect(() => {
     void load();
+    apiClient
+      .get<{ users: Recipient[] }>("/stock/transfers/recipients")
+      .then((response) => setRecipients(response.data.users.filter((candidate) => candidate.id !== user?.id)))
+      .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [vehicle.id]);
 
-  const selectedStock = stocks?.find((stock) => stock.itemId === itemId) ?? null;
+  const items = stock ? stockRowsAsItems(mergeStock(stock)) : [];
+  // Herramientas que se pueden mandar: aceptadas y sin otro envio en curso.
+  const sendableTools = tools
+    .filter((tool) => !tool.pendingAcceptance && !tool.pendingTransferRequest)
+    .sort((a, b) => a.item.name.localeCompare(b.item.name));
+
+  function toggleTool(id: string) {
+    setSelectedTools((previous) => {
+      const next = new Set(previous);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  }
 
   async function handleSend(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSendError(null);
     setSentMessage(null);
+    const lines = materialLines.collect();
+    if (lines.length === 0 && selectedTools.size === 0) {
+      setSendError(t("send.needSomething"));
+      return;
+    }
+    if (!destination) {
+      setSendError(t("send.destinationPlaceholder"));
+      return;
+    }
+    const toDeposit = destination === DEPOSIT;
+    const target = toDeposit ? { toDeposit: true } : { toUserId: destination };
     setIsSending(true);
+    const doneItems = new Set<string>();
+    const doneTools = new Set<string>();
     try {
-      const toDeposit = destination === DEPOSIT;
-      await apiClient.post("/vehicle-materials/transfers", {
-        fromVehicleId: vehicle.id,
-        toVehicleId: toDeposit ? null : destination,
-        itemId,
-        quantity: Number(quantity),
-        note: note || undefined,
-      });
-      setSentMessage(toDeposit ? t("send.sentToDeposit") : t("send.sentToTechnician"));
-      setItemId("");
-      setQuantity("1");
-      setDestination("");
+      // Un registro por material / herramienta: cada uno se acepta por separado.
+      for (const line of lines) {
+        if (!line.itemId) {
+          continue;
+        }
+        try {
+          await apiClient.post("/stock/transfers", { ...target, itemId: line.itemId, quantity: Number(line.quantity), note: note || undefined });
+        } catch (lineError) {
+          throw new Error(`${line.name}: ${translateApiError(t, lineError)}`);
+        }
+        doneItems.add(line.itemId);
+      }
+      for (const toolId of selectedTools) {
+        const tool = tools.find((candidate) => candidate.id === toolId);
+        try {
+          await apiClient.post(`/tool-assignments/${toolId}/transfer-requests`, target);
+        } catch (toolError) {
+          throw new Error(`${tool?.item.name ?? ""}: ${translateApiError(t, toolError)}`);
+        }
+        doneTools.add(toolId);
+      }
+      materialLines.reset();
+      setSelectedTools(new Set());
       setNote("");
-      await load();
+      setSentMessage(toDeposit ? t("send.sentToDeposit") : t("send.sentToTechnician"));
     } catch (error) {
-      setSendError(translateApiError(t, error));
+      materialLines.removeDone(doneItems);
+      setSelectedTools((previous) => new Set([...previous].filter((id) => !doneTools.has(id))));
+      setSendError(error instanceof Error ? error.message : translateApiError(t, error));
     } finally {
       setIsSending(false);
+      if (doneItems.size > 0 || doneTools.size > 0) {
+        await load();
+      }
     }
   }
 
-  async function handleResolve(transferId: string, approved: boolean) {
-    setResolveError(null);
+  async function resolveLegacy(transferId: string, approved: boolean) {
     setResolvingId(transferId);
     try {
       await apiClient.patch(`/vehicle-materials/transfers/${transferId}/resolve`, { approved });
       await load();
     } catch (error) {
-      setResolveError(translateApiError(t, error));
+      setLoadError(translateApiError(t, error));
     } finally {
       setResolvingId(null);
     }
   }
 
-  // "Para mi": la Ban destino es una de las mias (el tecnico logueado la tiene a cargo).
-  const myVehicleIds = new Set([vehicle.id]);
-  const incoming = (transfers ?? []).filter((transfer) => transfer.toVehicleId && myVehicleIds.has(transfer.toVehicleId));
-  const outgoing = (transfers ?? []).filter((transfer) => myVehicleIds.has(transfer.fromVehicleId));
-
-  function transferCard(transfer: MaterialTransfer, direction: "in" | "out") {
-    const photoUrl = transfer.item.photoUrl;
-    return (
-      <li key={transfer.id} className="card">
-        {photoUrl && (
-          <MediaThumb
-            url={photoUrl}
-            alt={transfer.item.name}
-            onClick={() => setLightboxMedia({ url: photoUrl, alt: transfer.item.name })}
-          />
-        )}
-        <div className="card-header">
-          <span className="card-title">
-            {transfer.quantity} {transfer.item.unit} — {transfer.item.name}
-          </span>
-          <span className="status-badge">{t(`send.status.${transfer.status}`)}</span>
-        </div>
-        <span className="card-meta">
-          {direction === "in"
-            ? t("send.from", { name: transfer.requestedBy.name })
-            : t("send.to", {
-                name: transfer.toVehicle ? destinationLabel(transfer.toVehicle) : t("send.toDeposit"),
-              })}
-        </span>
-        <span className="card-meta">
-          {t("send.sentAt")}: {formatDateTime(transfer.requestedAt)}
-        </span>
-        {transfer.note && <p className="card-description">{transfer.note}</p>}
-        {transfer.resolutionNote && <p className="card-description">{transfer.resolutionNote}</p>}
-
-        {transfer.status === "PENDIENTE" && direction === "in" && (
-          <div className="card-actions">
-            <button type="button" onClick={() => void handleResolve(transfer.id, true)} disabled={resolvingId === transfer.id}>
-              {t("send.accept")}
-            </button>
-            <button type="button" onClick={() => void handleResolve(transfer.id, false)} disabled={resolvingId === transfer.id}>
-              {t("send.reject")}
-            </button>
-          </div>
-        )}
-        {transfer.status === "PENDIENTE" && direction === "out" && (
-          <p className="card-description">
-            {transfer.toVehicle
-              ? t("send.waitingFor", { name: transfer.toVehicle.assignedTo?.name ?? transfer.toVehicle.plate })
-              : t("send.waitingForDeposit")}
-          </p>
-        )}
-      </li>
-    );
+  async function cancelTransfer(transferId: string) {
+    setResolvingId(transferId);
+    try {
+      await apiClient.patch(`/stock/transfers/${transferId}/resolve`, { approved: false });
+      await load();
+    } catch (error) {
+      setLoadError(translateApiError(t, error));
+    } finally {
+      setResolvingId(null);
+    }
   }
+
+  const legacyIncoming = legacyTransfers.filter((transfer) => transfer.status === "PENDIENTE" && transfer.toVehicleId === vehicle.id);
+
+  const history: HistoryEntry[] = [
+    ...materialTransfers
+      .filter((transfer) => transfer.fromUser.id === user?.id)
+      .map((transfer) => ({
+        key: `m-${transfer.id}`,
+        at: transfer.requestedAt,
+        label: `${transfer.quantity} ${transfer.item.unit} — ${transfer.item.name}`,
+        photoUrl: transfer.item.photoUrl,
+        to: transfer.toUser?.name ?? t("send.toDeposit"),
+        status: transfer.status,
+      })),
+    ...toolRequests
+      .filter((request) => request.fromUserId === user?.id || request.fromVehicleId === vehicle.id)
+      .map((request) => ({
+        key: `t-${request.id}`,
+        at: request.requestedAt,
+        label: `🔧 ${request.toolAssignment.item.name}`,
+        photoUrl: request.toolAssignment.item.photoUrl,
+        to: request.toUser?.name ?? request.toVehicle?.plate ?? t("send.toDeposit"),
+        status: request.status,
+      })),
+  ].sort((a, b) => b.at.localeCompare(a.at));
 
   return (
     <div className="vehicle-send-page">
@@ -178,59 +252,83 @@ export function VehicleSendPage() {
         </p>
       )}
 
-      {incoming.some((transfer) => transfer.status === "PENDIENTE") && (
+      {legacyIncoming.length > 0 && (
         <section>
           <h2 className="section-label">{t("send.incomingTitle")}</h2>
-          {resolveError && (
-            <p className="form-error" role="alert">
-              {resolveError}
-            </p>
-          )}
-          <ul className="card-list">{incoming.filter((transfer) => transfer.status === "PENDIENTE").map((transfer) => transferCard(transfer, "in"))}</ul>
+          <ul className="card-list">
+            {legacyIncoming.map((transfer) => (
+              <li key={transfer.id} className="card">
+                <div className="card-header">
+                  <span className="card-title">
+                    {transfer.quantity} {transfer.item.unit} — {transfer.item.name}
+                  </span>
+                </div>
+                <span className="card-meta">{t("send.from", { name: transfer.requestedBy.name })}</span>
+                <div className="card-actions">
+                  <button type="button" onClick={() => void resolveLegacy(transfer.id, true)} disabled={resolvingId === transfer.id}>
+                    {t("send.accept")}
+                  </button>
+                  <button type="button" onClick={() => void resolveLegacy(transfer.id, false)} disabled={resolvingId === transfer.id}>
+                    {t("send.reject")}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
       <section>
         <h2 className="section-label">{t("send.formTitle")}</h2>
-        {stocks && stocks.length === 0 ? (
+        {stock === null && !loadError ? (
+          <p className="page-loading">{t("loading", { ns: "common" })}</p>
+        ) : items.length === 0 && sendableTools.length === 0 ? (
           <p className="card-description">{t("send.noStock")}</p>
         ) : (
           <form className="inline-form" onSubmit={(event) => void handleSend(event)}>
             <label>
-              {t("send.itemLabel")}
-              <select value={itemId} onChange={(event) => setItemId(event.target.value)} required>
-                <option value="">{t("send.itemPlaceholder")}</option>
-                {stocks?.map((stock) => (
-                  <option key={stock.itemId} value={stock.itemId}>
-                    {stock.item.name} ({t("send.available", { count: stock.quantity })} {stock.item.unit})
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              {t("send.quantityLabel")}
-              <input
-                type="number"
-                min={1}
-                max={selectedStock?.quantity}
-                step={1}
-                value={quantity}
-                onChange={(event) => setQuantity(event.target.value)}
-                required
-              />
-            </label>
-            <label>
               {t("send.destinationLabel")}
               <select value={destination} onChange={(event) => setDestination(event.target.value)} required>
                 <option value="">{t("send.destinationPlaceholder")}</option>
-                {destinations.map((candidate) => (
+                {recipients.map((candidate) => (
                   <option key={candidate.id} value={candidate.id}>
-                    {destinationLabel(candidate)}
+                    {candidate.name}
                   </option>
                 ))}
                 <option value={DEPOSIT}>{t("send.destinationDeposit")}</option>
               </select>
             </label>
+
+            {items.length > 0 && (
+              <>
+                <span className="form-label">{t("send.materialsLabel")}</span>
+                <MaterialLinesEditor state={materialLines} items={items} placeholder={t("send.searchMine")} />
+              </>
+            )}
+
+            {sendableTools.length > 0 && (
+              <fieldset className="send-tools">
+                <legend>{t("send.toolsLabel")}</legend>
+                <ul className="send-tools__list">
+                  {sendableTools.map((tool) => (
+                    <li key={tool.id}>
+                      <label className="send-tools__item">
+                        <input type="checkbox" checked={selectedTools.has(tool.id)} onChange={() => toggleTool(tool.id)} />
+                        {tool.item.photoUrl ? (
+                          <img src={tool.item.photoUrl} alt="" className="material-picker__thumb" loading="lazy" />
+                        ) : (
+                          <span className="material-picker__thumb material-picker__thumb--empty" aria-hidden="true">
+                            🔧
+                          </span>
+                        )}
+                        <span>{tool.item.name}</span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </fieldset>
+            )}
+
             <label>
               {t("send.noteLabel")}
               <input value={note} onChange={(event) => setNote(event.target.value)} placeholder={t("send.notePlaceholder")} maxLength={300} />
@@ -242,22 +340,48 @@ export function VehicleSendPage() {
             )}
             {sentMessage && <p className="form-hint">{sentMessage}</p>}
             <div className="form-actions">
-              <button type="submit" disabled={isSending || stocks === null}>
-                {t("send.submit")}
+              <button type="submit" disabled={isSending || (materialLines.isEmpty && selectedTools.size === 0)}>
+                {isSending
+                  ? t("send.sending")
+                  : t("send.submitCount", { count: materialLines.collectCount() + selectedTools.size })}
               </button>
             </div>
           </form>
         )}
       </section>
 
-      <SendVehicleToolsSection vehicleId={vehicle.id} destinations={destinations} />
-
       <section>
         <h2 className="section-label">{t("send.outgoingTitle")}</h2>
-        {transfers && outgoing.length === 0 && incoming.length === 0 && <p className="card-description">{t("send.historyEmpty")}</p>}
+        {stock && history.length === 0 && <p className="card-description">{t("send.historyEmpty")}</p>}
         <ul className="card-list">
-          {outgoing.map((transfer) => transferCard(transfer, "out"))}
-          {incoming.filter((transfer) => transfer.status !== "PENDIENTE").map((transfer) => transferCard(transfer, "in"))}
+          {history.map((entry) => (
+            <li key={entry.key} className="card">
+              {entry.photoUrl && (
+                <MediaThumb
+                  url={entry.photoUrl}
+                  alt={entry.label}
+                  onClick={() => setLightboxMedia({ url: entry.photoUrl!, alt: entry.label })}
+                />
+              )}
+              <div className="card-header">
+                <span className="card-title">{entry.label}</span>
+                <span className={entry.status === "PENDIENTE" ? "status-badge status-badge--warning" : "status-badge"}>
+                  {t(`send.status.${entry.status}`, { defaultValue: entry.status })}
+                </span>
+              </div>
+              <span className="card-meta">{t("send.to", { name: entry.to })}</span>
+              <span className="card-meta">
+                {t("send.sentAt")}: {formatDateTime(entry.at)}
+              </span>
+              {entry.status === "PENDIENTE" && entry.key.startsWith("m-") && (
+                <div className="card-actions">
+                  <button type="button" onClick={() => void cancelTransfer(entry.key.slice(2))} disabled={resolvingId === entry.key.slice(2)}>
+                    {t("send.cancel")}
+                  </button>
+                </div>
+              )}
+            </li>
+          ))}
         </ul>
       </section>
 

@@ -73,7 +73,7 @@
     "submit": "Mandá",
     "sentToTechnician": "Envío registrá — ta pendiente te ora e otro téknikó aseptá.",
     "sentToDeposit": "Debolushon registrá — ta pendiente te ora gestion di inventario aseptá.",
-    "noStock": "Promé registrá material den bo Ban (pestaña Material) pa por mandá nan.",
+    "noStock": "Bo no tin material ni herment pa manda.",
     "incomingTitle": "Envío ku nan a mandá bo",
     "outgoingTitle": "Historial di envío",
     "historyEmpty": "Ainda no tin envío",
@@ -89,7 +89,16 @@
       "PENDIENTE": "Pendiente",
       "APROBADA": "Aseptá",
       "RECHAZADA": "Rechasá"
-    }
+    },
+    "materialsLabel": "Material",
+    "toolsLabel": "Herment",
+    "searchMine": "Buska den bo inventario",
+    "needSomething": "Agregá por lo ménos un material òf marka un herment.",
+    "sending": "Ta manda…",
+    "submitCount_one": "Manda ({{count}})",
+    "submitCount_other": "Manda ({{count}})",
+    "submitCount_zero": "Manda",
+    "cancel": "Kansela envio"
   },
   "sendTools": {
     "formTitle": "Manda heramentanan",

@@ -5417,3 +5417,58 @@ th {
   font-weight: 600;
   cursor: pointer;
 }
+
+/* Mi vehiculo → Enviar: etiqueta de la lista y herramientas a marcar. */
+.form-label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.send-tools {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.5rem 0.75rem 0.75rem;
+  margin: 0;
+  min-width: 0;
+}
+
+.send-tools legend {
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 0 0.25rem;
+}
+
+.send-tools__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.send-tools__item,
+.inline-form .send-tools__item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.send-tools__item input,
+.inline-form .send-tools__item input {
+  width: 20px;
+  min-height: 0;
+  margin: 0;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.send-tools__item span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

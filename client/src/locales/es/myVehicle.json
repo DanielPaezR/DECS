@@ -73,7 +73,7 @@
     "submit": "Enviar",
     "sentToTechnician": "Envío registrado — queda pendiente hasta que el otro técnico lo acepte.",
     "sentToDeposit": "Devolución registrada — queda pendiente hasta que gestión de inventario la acepte.",
-    "noStock": "Primero registra materiales en tu Ban (pestaña Materiales) para poder enviarlos.",
+    "noStock": "No tienes materiales ni herramientas para enviar.",
     "incomingTitle": "Envíos que te hicieron",
     "outgoingTitle": "Historial de envíos",
     "historyEmpty": "Todavía no hay envíos",
@@ -89,7 +89,16 @@
       "PENDIENTE": "Pendiente",
       "APROBADA": "Aceptado",
       "RECHAZADA": "Rechazado"
-    }
+    },
+    "materialsLabel": "Materiales",
+    "toolsLabel": "Herramientas",
+    "searchMine": "Busca en tu inventario",
+    "needSomething": "Agrega al menos un material o marca una herramienta.",
+    "sending": "Enviando…",
+    "submitCount_one": "Enviar ({{count}})",
+    "submitCount_other": "Enviar ({{count}})",
+    "submitCount_zero": "Enviar",
+    "cancel": "Cancelar envío"
   },
   "sendTools": {
     "formTitle": "Enviar herramientas",

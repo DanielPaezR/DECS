@@ -73,7 +73,7 @@
     "submit": "Send",
     "sentToTechnician": "Transfer recorded — pending until the other technician accepts it.",
     "sentToDeposit": "Return recorded — pending until inventory management accepts it.",
-    "noStock": "First register materials in your van (Materials tab) so you can send them.",
+    "noStock": "You have no materials or tools to send.",
     "incomingTitle": "Transfers sent to you",
     "outgoingTitle": "Transfer history",
     "historyEmpty": "No transfers yet",
@@ -89,7 +89,16 @@
       "PENDIENTE": "Pending",
       "APROBADA": "Accepted",
       "RECHAZADA": "Rejected"
-    }
+    },
+    "materialsLabel": "Materials",
+    "toolsLabel": "Tools",
+    "searchMine": "Search your inventory",
+    "needSomething": "Add at least one material or tick a tool.",
+    "sending": "Sending…",
+    "submitCount_one": "Send ({{count}})",
+    "submitCount_other": "Send ({{count}})",
+    "submitCount_zero": "Send",
+    "cancel": "Cancel transfer"
   },
   "sendTools": {
     "formTitle": "Send tools",
