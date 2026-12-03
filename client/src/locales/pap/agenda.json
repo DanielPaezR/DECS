@@ -52,5 +52,14 @@
     "title_one": "Bo tin {{count}} emergensia asigná sin resolvé",
     "title_other": "Bo tin {{count}} emergensianan asigná sin resolvé",
     "viewButton": "Wak mi emergensianan"
+  },
+  "projectFolders": {
+    "label": "Proyektonan",
+    "all": "Tur proyekto",
+    "noActivities": "Proyekto sin aktividat den e fechanan aki",
+    "count_one": "{{count}} aktividat",
+    "count_other": "{{count}} aktividat",
+    "open_one": "{{count}} pa hasi",
+    "open_other": "{{count}} pa hasi"
   }
 }

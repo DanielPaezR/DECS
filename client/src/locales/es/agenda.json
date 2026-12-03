@@ -52,5 +52,14 @@
     "title_one": "Tenés {{count}} emergencia asignada sin resolver",
     "title_other": "Tenés {{count}} emergencias asignadas sin resolver",
     "viewButton": "Ver mis emergencias"
+  },
+  "projectFolders": {
+    "label": "Proyectos",
+    "all": "Todos los proyectos",
+    "noActivities": "Proyecto sin actividades en estas fechas",
+    "count_one": "{{count}} actividad",
+    "count_other": "{{count}} actividades",
+    "open_one": "{{count}} por hacer",
+    "open_other": "{{count}} por hacer"
   }
 }

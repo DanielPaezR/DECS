@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { AlertTriangle, ChevronLeft, ChevronRight, Users, X } from "lucide-react";
+import { AlertTriangle, ChevronLeft, ChevronRight, Folder, FolderOpen, Users, X } from "lucide-react";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { ActivityCreateForm } from "../components/ActivityCreateForm";
@@ -94,6 +94,14 @@ export function AgendaPage() {
   // sentido que note una emergencia asignada sin depender solo del push o
   // de que note el badge del menu.
   const { unresolvedEmergencies } = useMyUnresolvedEmergencies(isWorker);
+
+  // Carpeta de proyecto elegida (?project=): solo sus actividades en el calendario y el dia.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const projectFilter = searchParams.get("project") ?? "";
+  function openProject(projectId: string) {
+    setSelectedDay(null);
+    setSearchParams(projectId ? { project: projectId } : {});
+  }
 
   const [period, setPeriod] = useState<Period>("week");
   const [refDate, setRefDate] = useState(() => new Date());
@@ -189,10 +197,31 @@ export function AgendaPage() {
     (candidate) => (isManagerRole(candidate.role) || candidate.role === "TRABAJADOR_CAMPO") && candidate.isActive,
   );
 
+  // Carpetas por proyecto: los proyectos con actividades en el periodo visible.
+  const projectFolders = (() => {
+    const byId = new Map<string, { id: string; name: string; total: number; open: number }>();
+    for (const activity of activities ?? []) {
+      const id = activity.projectId;
+      const folder = byId.get(id) ?? { id, name: activity.project?.name ?? "", total: 0, open: 0 };
+      folder.total += 1;
+      if (activity.status === "PENDIENTE" || activity.status === "EN_PROGRESO") {
+        folder.open += 1;
+      }
+      byId.set(id, folder);
+    }
+    return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
+  })();
+  const selectedProject = projectFolders.find((folder) => folder.id === projectFilter) ?? null;
+  const visibleActivities = projectFilter
+    ? (activities ?? []).filter((activity) => activity.projectId === projectFilter)
+    : (activities ?? []);
+  // Dentro de una carpeta de proyecto solo cuentan sus actividades (los eventos no son de un proyecto).
+  const visibleEvents = projectFilter ? [] : (events ?? []);
+
   const entriesByDay = new Map<string, AgendaEntry[]>();
   const allEntries: AgendaEntry[] = [
-    ...(events ?? []).map((event) => ({ kind: "event" as const, sortAt: new Date(event.startAt), event })),
-    ...(activities ?? [])
+    ...visibleEvents.map((event) => ({ kind: "event" as const, sortAt: new Date(event.startAt), event })),
+    ...visibleActivities
       .filter((activity) => activity.scheduledDate)
       .map((activity) => ({ kind: "activity" as const, sortAt: new Date(activity.scheduledDate as string), activity })),
   ];
@@ -479,6 +508,36 @@ export function AgendaPage() {
           </select>
         </label>
       </FilterBar>
+
+      {!isLoading && !loadError && projectFolders.length > 0 && (
+        <nav className="agenda-project-folders" aria-label={t("projectFolders.label", { ns: "agenda" })}>
+          {projectFilter ? (
+            <div className="agenda-project-current">
+              <button type="button" className="agenda-project-back" onClick={() => openProject("")}>
+                <ChevronLeft size={16} aria-hidden="true" /> {t("projectFolders.all", { ns: "agenda" })}
+              </button>
+              <strong className="agenda-project-current__name">
+                <FolderOpen size={18} aria-hidden="true" /> {selectedProject?.name ?? t("projectFolders.noActivities", { ns: "agenda" })}
+              </strong>
+            </div>
+          ) : (
+            <ul className="agenda-project-grid">
+              {projectFolders.map((folder) => (
+                <li key={folder.id}>
+                  <button type="button" className="agenda-project-card" onClick={() => openProject(folder.id)}>
+                    <Folder size={22} aria-hidden="true" className="agenda-project-card__icon" />
+                    <span className="agenda-project-card__name">{folder.name}</span>
+                    <span className="agenda-project-card__count">
+                      {t("projectFolders.count", { ns: "agenda", count: folder.total })}
+                      {folder.open > 0 && ` · ${t("projectFolders.open", { ns: "agenda", count: folder.open })}`}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </nav>
+      )}
 
       {isLoading && <p className="page-loading">{t("loading", { ns: "common" })}</p>}
 

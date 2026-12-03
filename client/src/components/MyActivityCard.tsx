@@ -378,29 +378,10 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
       {activity.description && <p className="card-description">{activity.description}</p>}
 
       <div className="activity-actions">
-        {directionsUrl && (
-          <a
-            href={directionsUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="activity-action-button activity-action-button--secondary"
-          >
-            <MapPin size={18} aria-hidden="true" />
-            <span>{t("mine.directionsButton", { ns: "activities" })}</span>
-          </a>
-        )}
-        <Link
-          to={`/projects/${activity.projectId}/chat`}
-          state={{ projectName: activity.project?.name }}
-          className="activity-action-button activity-action-button--secondary"
-        >
-          <MessageCircle size={18} aria-hidden="true" />
-          <span>{t("mine.chatButton", { ns: "activities" })}</span>
-        </Link>
         {nextStatus && (
           <button
             type="button"
-            className="activity-action-button activity-action-button--primary"
+            className="activity-action-button activity-action-button--primary activity-action-button--wide"
             onClick={() => void handleStatusChange()}
             disabled={isChangingStatus}
           >
@@ -416,44 +397,65 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
             </span>
           </button>
         )}
-        <button
-          type="button"
-          className="activity-action-button activity-action-button--secondary"
-          onClick={() => setIsUploadFormOpen((open) => !open)}
-        >
-          <Camera size={18} aria-hidden="true" />
-          <span>{t("mine.uploadButton", { ns: "activities" })}</span>
-        </button>
-        <button
-          type="button"
-          className="activity-action-button activity-action-button--secondary"
-          onClick={() => void handleToggleEvidences()}
-        >
-          <Images size={18} aria-hidden="true" />
-          <span>
-            {isEvidencesOpen
-              ? t("mine.hideEvidencesButton", { ns: "activities" })
-              : pendingEvidences.length > 0
-                ? t("mine.viewEvidencesButtonWithPending", {
-                    ns: "activities",
-                    count: activity._count?.evidences ?? 0,
-                    pendingCount: pendingEvidences.length,
-                  })
-                : t("mine.viewEvidencesButton", { ns: "activities", count: activity._count?.evidences ?? 0 })}
-          </span>
-        </button>
-        <button
-          type="button"
-          className="activity-action-button activity-action-button--secondary"
-          onClick={() => setIsUsageOpen((open) => !open)}
-        >
-          <Package size={18} aria-hidden="true" />
-          <span>{t("usageButton", { ns: "stock" })}</span>
-        </button>
-        {isSkippable && (
+        <div className="activity-actions-grid">
           <button
             type="button"
             className="activity-action-button activity-action-button--secondary"
+            onClick={() => setIsUploadFormOpen((open) => !open)}
+          >
+            <Camera size={18} aria-hidden="true" />
+            <span>{t("mine.uploadButton", { ns: "activities" })}</span>
+          </button>
+          <button
+            type="button"
+            className="activity-action-button activity-action-button--secondary"
+            onClick={() => void handleToggleEvidences()}
+          >
+            <Images size={18} aria-hidden="true" />
+            <span>
+              {isEvidencesOpen
+                ? t("mine.hideEvidencesButton", { ns: "activities" })
+                : pendingEvidences.length > 0
+                  ? t("mine.viewEvidencesButtonWithPending", {
+                      ns: "activities",
+                      count: activity._count?.evidences ?? 0,
+                      pendingCount: pendingEvidences.length,
+                    })
+                  : t("mine.viewEvidencesButton", { ns: "activities", count: activity._count?.evidences ?? 0 })}
+            </span>
+          </button>
+          <button
+            type="button"
+            className="activity-action-button activity-action-button--secondary"
+            onClick={() => setIsUsageOpen((open) => !open)}
+          >
+            <Package size={18} aria-hidden="true" />
+            <span>{t("usageButton", { ns: "stock" })}</span>
+          </button>
+          {directionsUrl && (
+            <a
+              href={directionsUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="activity-action-button activity-action-button--secondary"
+            >
+              <MapPin size={18} aria-hidden="true" />
+              <span>{t("mine.directionsButton", { ns: "activities" })}</span>
+            </a>
+          )}
+          <Link
+            to={`/projects/${activity.projectId}/chat`}
+            state={{ projectName: activity.project?.name }}
+            className="activity-action-button activity-action-button--secondary"
+          >
+            <MessageCircle size={18} aria-hidden="true" />
+            <span>{t("mine.chatButton", { ns: "activities" })}</span>
+          </Link>
+        </div>
+        {isSkippable && (
+          <button
+            type="button"
+            className="activity-skip-link"
             onClick={() => setIsSkipFormOpen((open) => !open)}
           >
             <SkipForward size={18} aria-hidden="true" />

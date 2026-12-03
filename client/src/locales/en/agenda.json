@@ -52,5 +52,14 @@
     "title_one": "You have {{count}} unresolved emergency assigned to you",
     "title_other": "You have {{count}} unresolved emergencies assigned to you",
     "viewButton": "View my emergencies"
+  },
+  "projectFolders": {
+    "label": "Projects",
+    "all": "All projects",
+    "noActivities": "Project with no activities in these dates",
+    "count_one": "{{count}} activity",
+    "count_other": "{{count}} activities",
+    "open_one": "{{count}} to do",
+    "open_other": "{{count}} to do"
   }
 }

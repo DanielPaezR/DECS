@@ -5284,3 +5284,136 @@ th {
 .card-actions .kebab__menu .kebab__item--danger:hover {
   background: var(--danger-bg);
 }
+
+/* Tarjeta de actividad del tecnico: accion principal arriba a todo lo ancho,
+   el resto en una cuadricula pareja de 2 columnas, y "Omitir" como enlace
+   discreto (antes eran 7 botones amontonados de distinto ancho). */
+.activity-actions {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+
+.activity-action-button--wide {
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  font-size: 15px;
+}
+
+.activity-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.activity-actions-grid .activity-action-button {
+  justify-content: center;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.2;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+.activity-skip-link {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 6px 10px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (min-width: 720px) {
+  .activity-actions-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Actividades: carpetas por proyecto */
+.agenda-project-folders {
+  margin: 8px 0 16px;
+}
+
+.agenda-project-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.agenda-project-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  color: var(--text-h);
+  text-align: left;
+  cursor: pointer;
+}
+
+.agenda-project-card:hover {
+  border-color: var(--accent);
+}
+
+.agenda-project-card__icon {
+  color: var(--accent);
+}
+
+.agenda-project-card__name {
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+
+.agenda-project-card__count {
+  font-size: 12px;
+  color: var(--text);
+}
+
+.agenda-project-current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.agenda-project-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.agenda-project-current__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 17px;
+  color: var(--text-h);
+}
+
+.agenda-project-back {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-h);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
