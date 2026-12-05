@@ -5,6 +5,7 @@ import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { translateStatus } from "../i18n/statusLabel";
 import type { User } from "../types/auth";
+import { sortAssignable } from "../utils/assignable";
 import { ACTIVITY_CATEGORIES } from "../types/activity";
 import type { ActivityCategory } from "../types/activity";
 import type { Project } from "../types/project";
@@ -85,7 +86,7 @@ export function ActivityCreateForm({
       .get<{ users: User[] }>("/auth/users")
       .then((response) => {
         if (!cancelled) {
-          setWorkers(response.data.users.filter((candidate) => candidate.role === "TRABAJADOR_CAMPO" && candidate.isActive));
+          setWorkers(sortAssignable(response.data.users));
         }
       })
       .catch(() => {
@@ -214,7 +215,10 @@ export function ActivityCreateForm({
                     checked={assignedUserIds.has(worker.id)}
                     onChange={() => toggleAssignee(worker.id)}
                   />
-                  {worker.name}
+                  <span className="assign-workers-option__name">{worker.name}</span>
+                  {worker.role !== "TRABAJADOR_CAMPO" && (
+                    <span className="assign-workers-option__role">{t(`roles.${worker.role}`, { ns: "common" })}</span>
+                  )}
                 </label>
               </li>
             ))}

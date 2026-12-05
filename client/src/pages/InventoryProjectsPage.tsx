@@ -1,13 +1,26 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { HistoryFilters } from "../components/HistoryFilters";
 import { PageHeader } from "../components/PageHeader";
 import { StockReportButtons } from "../components/StockReportButtons";
 import type { MaterialUsage, ProjectUsageDetail, ProjectUsageSummary } from "../types/stock";
 import { formatCurrency } from "../utils/formatCurrency";
+import { arubaDayKey, EMPTY_HISTORY_FILTER, matchesHistory } from "../utils/historyFilter";
+import type { HistoryFilterValue } from "../utils/historyFilter";
+
+function normalize(text: string): string {
+  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+/** Ultimo dia (YYYY-MM-DD) de un mes YYYY-MM. */
+function monthEnd(month: string): string {
+  const [year, m] = month.split("-").map(Number);
+  return `${month}-${String(new Date(Date.UTC(year, m, 0)).getUTCDate()).padStart(2, "0")}`;
+}
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
@@ -21,6 +34,8 @@ export function InventoryProjectsPage() {
   const { projectId } = useParams<{ projectId: string }>();
 
   const [projects, setProjects] = useState<ProjectUsageSummary[] | null>(null);
+  const [projectSearch, setProjectSearch] = useState("");
+  const [filter, setFilter] = useState<HistoryFilterValue>(EMPTY_HISTORY_FILTER);
   const [detail, setDetail] = useState<ProjectUsageDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -50,6 +65,7 @@ export function InventoryProjectsPage() {
   useEffect(() => {
     setDetail(null);
     setEditingId(null);
+    setFilter(EMPTY_HISTORY_FILTER);
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId]);
@@ -82,7 +98,41 @@ export function InventoryProjectsPage() {
     }
   }
 
+  // Registros que pasan el filtro (buscador + mes/dia) y sus totales por material.
+  const filtered = useMemo(() => {
+    if (!detail) {
+      return null;
+    }
+    const usages = detail.usages.filter((usage) =>
+      matchesHistory(filter, arubaDayKey(usage.createdAt), [
+        usage.item.name,
+        usage.usedBy?.name,
+        usage.activity?.title,
+        usage.note,
+        usage.vehicle?.plate,
+      ]),
+    );
+    if (!filter.search && !filter.month && !filter.day) {
+      return { usages, totals: detail.totals, totalCost: detail.totalCost };
+    }
+    const byItem = new Map<string, { item: (typeof usages)[number]["item"]; quantity: number; cost: number }>();
+    for (const usage of usages) {
+      const entry = byItem.get(usage.item.id) ?? { item: usage.item, quantity: 0, cost: 0 };
+      entry.quantity += usage.quantity;
+      entry.cost += usage.unitPrice ? usage.quantity * Number(usage.unitPrice) : 0;
+      byItem.set(usage.item.id, entry);
+    }
+    const totals = [...byItem.values()].sort((a, b) => a.item.name.localeCompare(b.item.name));
+    return { usages, totals, totalCost: totals.reduce((sum, entry) => sum + entry.cost, 0) };
+  }, [detail, filter]);
+
+  // El informe descarga el mismo periodo que se esta viendo.
+  const reportFrom = filter.day || (filter.month ? `${filter.month}-01` : undefined);
+  const reportTo = filter.day || (filter.month ? monthEnd(filter.month) : undefined);
+
   if (!projectId) {
+    const needle = normalize(projectSearch.trim());
+    const shownProjects = (projects ?? []).filter((project) => !needle || normalize(project.name).includes(needle));
     return (
       <div className="inventory-page">
         <PageHeader
@@ -100,9 +150,20 @@ export function InventoryProjectsPage() {
           </p>
         )}
         {projects && projects.length === 0 && <p>{t("noProjects", { ns: "stock" })}</p>}
+        {projects && projects.length > 0 && (
+          <HistoryFilters
+            value={{ search: projectSearch, month: "", day: "" }}
+            onChange={(next) => setProjectSearch(next.search)}
+            placeholder={t("searchProjects", { ns: "stock" })}
+            searchOnly
+          />
+        )}
+        {projects && projects.length > 0 && shownProjects.length === 0 && (
+          <p className="form-hint">{t("noProjectsMatch", { ns: "stock" })}</p>
+        )}
         {projects && (
           <ul className="folder-grid">
-            {projects.map((project) => (
+            {shownProjects.map((project) => (
               <li key={project.id} className="folder-card">
                 <Link to={`/inventory/projects/${project.id}`} className="folder-card__open">
                   <span className="folder-card__icon" aria-hidden="true">
@@ -125,7 +186,9 @@ export function InventoryProjectsPage() {
       <PageHeader
         title={detail?.project.name ?? t("projectsTitle", { ns: "stock" })}
         back={{ to: "/inventory/projects", label: t("projectsTitle", { ns: "stock" }) }}
-      />
+      >
+        <StockReportButtons scope="project" id={projectId} from={reportFrom} to={reportTo} compact />
+      </PageHeader>
       <nav className="inventory-breadcrumb">
         <Link to="/inventory">{t("backToFolders", { ns: "stock" })}</Link>
         <span aria-hidden="true"> › </span>
@@ -140,21 +203,20 @@ export function InventoryProjectsPage() {
         </p>
       )}
 
-      <StockReportButtons scope="project" id={projectId} />
-
-      {detail && (
+      {detail && filtered && (
         <>
-          {detail.totalCost > 0 && (
-            <p className="card-description">{t("totalCost", { ns: "stock", amount: formatCurrency(detail.totalCost) })}</p>
+          <HistoryFilters value={filter} onChange={setFilter} placeholder={t("searchUsages", { ns: "stock" })} />
+          {filtered.totalCost > 0 && (
+            <p className="card-description">{t("totalCost", { ns: "stock", amount: formatCurrency(filtered.totalCost) })}</p>
           )}
 
           <section>
             <h2 className="section-label">{t("totalsTitle", { ns: "stock" })}</h2>
-            {detail.totals.length === 0 ? (
+            {filtered.totals.length === 0 ? (
               <p className="form-hint">{t("usageEmpty", { ns: "stock" })}</p>
             ) : (
               <ul className="request-lines">
-                {detail.totals.map((entry) => (
+                {filtered.totals.map((entry) => (
                   <li key={entry.item.id}>
                     <strong>
                       {entry.quantity} {entry.item.unit}
@@ -167,11 +229,11 @@ export function InventoryProjectsPage() {
             )}
           </section>
 
-          {detail.usages.length > 0 && (
+          {filtered.usages.length > 0 && (
             <section>
               <h2 className="section-label">{t("usageTitle", { ns: "stock" })}</h2>
               <ul className="card-list">
-                {detail.usages.map((usage) => (
+                {filtered.usages.map((usage) => (
                   <li key={usage.id} className="card">
                     <div className="card-header">
                       <span className="card-title">{usage.item.name}</span>

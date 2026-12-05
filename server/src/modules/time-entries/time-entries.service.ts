@@ -533,52 +533,24 @@ export function walkClosedSessions(entries: { type: PunchType; timestamp: Date }
 }
 
 /**
- * Clasifica los minutos trabajados de un dia calendario en normales/extra.
- *
- * Con horario configurado (scheduledMinutes, ya convertido a minutos desde
- * medianoche hora de Aruba): compara CADA tramo de trabajo real de ese dia
- * contra la ventana [start, end] del horario -- lo que cae adentro es
- * normal, lo que cae antes del inicio o despues del fin es extra, sin
- * importar cuantas horas sume el dia en total. Por construccion,
- * normalMinutes + overtimeMinutes siempre da exactamente la suma de
- * duraciones de "intervals" (invariante que cubren los tests).
- *
- * Sin horario configurado: se mantiene el umbral plano de
- * standardDailyMinutes (comportamiento identico al que ya existia antes de
- * este cambio) -- respaldo para cualquier rol/trabajador que todavia no
- * tenga un horario cargado.
- *
- * No soporta horarios que crucen medianoche (end &lt; start): un tramo cuyo
- * fin cae "antes" que su inicio en minutos-desde-medianoche (cruzo
- * medianoche de verdad) se topa a fin de dia en vez de dar un numero
- * negativo -- caso no soportado, confirmado que no aplica en este negocio.
+ * Clasifica los minutos trabajados de un dia calendario en normales/extra:
+ * normal hasta standardDailyMinutes (CompanySettings, 8h por defecto), extra
+ * lo que pase de ahi. normalMinutes + overtimeMinutes = dayNetMinutes.
  */
 export function classifyDayMinutes(
   dayNetMinutes: number,
-  intervals: WorkedInterval[],
-  scheduledMinutes: { start: number; end: number } | null,
+  _intervals: WorkedInterval[],
+  _scheduledMinutes: { start: number; end: number } | null,
   standardDailyMinutes: number,
 ): { normalMinutes: number; overtimeMinutes: number } {
-  if (!scheduledMinutes) {
-    return {
-      normalMinutes: Math.min(dayNetMinutes, standardDailyMinutes),
-      overtimeMinutes: Math.max(0, dayNetMinutes - standardDailyMinutes),
-    };
-  }
-
-  let normalMinutes = 0;
-  let overtimeMinutes = 0;
-  for (const interval of intervals) {
-    const startMin = currentArubaMinutes(interval.start);
-    const endMin = Math.max(startMin, currentArubaMinutes(interval.end));
-    const overlapStart = Math.max(startMin, scheduledMinutes.start);
-    const overlapEnd = Math.min(endMin, scheduledMinutes.end);
-    const overlapMinutes = Math.max(0, overlapEnd - overlapStart);
-    const totalMinutes = endMin - startMin;
-    normalMinutes += overlapMinutes;
-    overtimeMinutes += totalMinutes - overlapMinutes;
-  }
-  return { normalMinutes, overtimeMinutes };
+  // Extra = solo lo que pasa de la jornada estandar del dia. El horario de
+  // cada trabajador sirve para recordatorios, no para clasificar: antes cada
+  // minuto fuera de la ventana (llegar antes, salir despues) contaba como
+  // extra aunque el dia no llegara a 8h (ej. 8h17m daba +44m).
+  return {
+    normalMinutes: Math.min(dayNetMinutes, standardDailyMinutes),
+    overtimeMinutes: Math.max(0, dayNetMinutes - standardDailyMinutes),
+  };
 }
 
 /**

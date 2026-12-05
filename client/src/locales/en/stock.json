@@ -181,5 +181,8 @@
   "deliveryStatus": {
     "PENDIENTE": "Waiting for acceptance",
     "RECHAZADA": "Rejected (back to warehouse)"
-  }
+  },
+  "searchProjects": "Search project",
+  "noProjectsMatch": "No project matches the search.",
+  "searchUsages": "Search material, technician or activity"
 }

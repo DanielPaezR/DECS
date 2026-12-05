@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import type { User } from "../types/auth";
+import { sortAssignable } from "../utils/assignable";
 import type { ActivityAssignment } from "../types/activity";
 
 interface AssignWorkersPanelProps {
@@ -44,7 +45,7 @@ export function AssignWorkersPanel({ activityId, currentAssignments, onSaved, on
       try {
         const response = await apiClient.get<{ users: User[] }>("/auth/users");
         if (!cancelled) {
-          setWorkers(response.data.users.filter((u) => u.role === "TRABAJADOR_CAMPO" && u.isActive));
+          setWorkers(sortAssignable(response.data.users));
         }
       } catch (error) {
         if (!cancelled) {
@@ -130,7 +131,10 @@ export function AssignWorkersPanel({ activityId, currentAssignments, onSaved, on
                     checked={selectedUserIds.has(worker.id)}
                     onChange={() => toggleWorker(worker.id)}
                   />
-                  {worker.name}
+                  <span className="assign-workers-option__name">{worker.name}</span>
+                  {worker.role !== "TRABAJADOR_CAMPO" && (
+                    <span className="assign-workers-option__role">{t(`roles.${worker.role}`, { ns: "common" })}</span>
+                  )}
                 </label>
               </li>
             ))}

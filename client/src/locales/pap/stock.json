@@ -181,5 +181,8 @@
   "deliveryStatus": {
     "PENDIENTE": "Falta aseptá",
     "RECHAZADA": "Rechasá (a bolbe Depósito)"
-  }
+  },
+  "searchProjects": "Buska proyekto",
+  "noProjectsMatch": "Ningun proyekto no ta kuadra ku e búskeda.",
+  "searchUsages": "Buska material, téknico òf aktividat"
 }

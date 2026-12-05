@@ -1635,8 +1635,10 @@ button {
   overflow-y: auto;
 }
 
-.assign-workers-option {
+.assign-workers-option,
+.inline-form .assign-workers-option {
   display: flex;
+  flex-direction: row;
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
@@ -1647,10 +1649,29 @@ button {
   font-size: 14px;
 }
 
-.assign-workers-option input {
+.assign-workers-option input,
+.inline-form .assign-workers-option input {
   width: 20px;
   height: 20px;
+  min-height: 0;
+  margin: 0;
   flex-shrink: 0;
+}
+
+.assign-workers-option__name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.assign-workers-option__role {
+  flex-shrink: 0;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-bg, rgba(132, 204, 22, 0.15));
+  color: var(--text);
 }
 
 .form-actions {
@@ -5471,4 +5492,9 @@ th {
 .send-tools__item span:last-child {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.stock-report-buttons--compact {
+  margin: 0;
+  flex-wrap: nowrap;
 }

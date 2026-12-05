@@ -10,10 +10,12 @@ interface StockReportButtonsProps {
   to?: string;
   /** Texto antes de los botones (por defecto "Informe:"). */
   label?: string;
+  /** Sin texto delante (botones en la cabecera de la pagina). */
+  compact?: boolean;
 }
 
 /** Descarga el informe de esa parte del inventario en Excel o en PDF. */
-export function StockReportButtons({ scope, id, from, to, label }: StockReportButtonsProps) {
+export function StockReportButtons({ scope, id, from, to, label, compact }: StockReportButtonsProps) {
   const { t } = useTranslation(["stock", "common"]);
   const [busyFormat, setBusyFormat] = useState<StockExportParams["format"] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -27,8 +29,8 @@ export function StockReportButtons({ scope, id, from, to, label }: StockReportBu
   }
 
   return (
-    <div className="stock-report-buttons">
-      <span className="stock-report-buttons__label">{label ?? t("reportLabel", { ns: "stock" })}</span>
+    <div className={compact ? "stock-report-buttons stock-report-buttons--compact" : "stock-report-buttons"}>
+      {!compact && <span className="stock-report-buttons__label">{label ?? t("reportLabel", { ns: "stock" })}</span>}
       <button type="button" disabled={busyFormat !== null} onClick={() => void handleDownload("xlsx")}>
         {busyFormat === "xlsx" ? t("downloading", { ns: "stock" }) : t("reportExcel", { ns: "stock" })}
       </button>

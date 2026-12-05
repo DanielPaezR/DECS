@@ -57,8 +57,8 @@ describe("payroll — no permite doble pago del mismo periodo", () => {
   });
 });
 
-describe("payroll — el horario configurado del trabajador clasifica las horas ANTES de calcular el pago", () => {
-  it("horas fuera del horario configurado se pagan a la tarifa de hora extra del trabajador, no a la normal", async () => {
+describe("payroll — las horas extra (lo que pasa de 8h al dia) se pagan a la tarifa de extra", () => {
+  it("lo que pasa de la jornada estandar se paga a la tarifa de hora extra del trabajador, no a la normal", async () => {
     const { user: worker } = await createTestUser({
       role: Role.TRABAJADOR_CAMPO,
       hourlyRate: 20,
@@ -70,8 +70,7 @@ describe("payroll — el horario configurado del trabajador clasifica las horas 
       data: { scheduledStartTime: "07:00", scheduledEndTime: "16:00" },
     });
 
-    // 07:00-18:00 = 11h netas; 07:00-16:00 (9h) cae dentro del horario,
-    // 16:00-18:00 (2h) queda fuera -> debe pagarse como extra.
+    // 07:00-18:00 = 11h netas: 8h normales y 3h extra (el horario no cambia la cuenta).
     await prisma.timeEntry.create({
       data: { userId: worker.id, type: PunchType.ENTRADA, timestamp: arubaLocalToUtc("2026-08-03", "07:00") },
     });
@@ -85,10 +84,10 @@ describe("payroll — el horario configurado del trabajador clasifica las horas 
       periodEnd: "2026-08-03",
     });
 
-    expect(run.normalMinutes).toBe(9 * 60);
-    expect(run.overtimeMinutes).toBe(2 * 60);
-    expect(run.normalPay.toNumber()).toBe(9 * 20); // 9h a $20/h
-    expect(run.overtimePay.toNumber()).toBe(2 * 30); // 2h a $30/h (tarifa de extra del trabajador, no una generica)
+    expect(run.normalMinutes).toBe(8 * 60);
+    expect(run.overtimeMinutes).toBe(3 * 60);
+    expect(run.normalPay.toNumber()).toBe(8 * 20); // 8h a $20/h
+    expect(run.overtimePay.toNumber()).toBe(3 * 30); // 3h a $30/h (tarifa de extra del trabajador)
   });
 });
 

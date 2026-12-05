@@ -632,7 +632,7 @@ export function AgendaPage() {
                         <h4 className="agenda-project-group-title">{group.project.name}</h4>
                         <ul className="card-list">
                           {group.activities.map((activity) =>
-                            isWorker ? (
+                            isWorker || activity.assignments?.some((assignment) => assignment.userId === user?.id) ? (
                               <MyActivityCard
                                 key={activity.id}
                                 activity={activity}

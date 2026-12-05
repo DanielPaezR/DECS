@@ -113,14 +113,35 @@ async function generalReport(): Promise<ReportDocument> {
   };
 }
 
-async function projectReport(projectId: string): Promise<ReportDocument> {
-  const detail = await getProjectUsageDetail(projectId);
+async function projectReport(projectId: string, from?: string, to?: string): Promise<ReportDocument> {
+  const full = await getProjectUsageDetail(projectId);
+  // Rango opcional (YYYY-MM-DD, dias de Aruba): el mismo filtro de dias de la pantalla.
+  const usages = full.usages.filter((usage) => {
+    const day = arubaDateKey(usage.createdAt);
+    return (!from || day >= from) && (!to || day <= to);
+  });
+  const totalsByItem = new Map<string, { item: (typeof usages)[number]["item"]; quantity: number; cost: number }>();
+  for (const usage of usages) {
+    const entry = totalsByItem.get(usage.item.id) ?? { item: usage.item, quantity: 0, cost: 0 };
+    entry.quantity += usage.quantity;
+    entry.cost += usage.unitPrice ? usage.quantity * Number(usage.unitPrice) : 0;
+    totalsByItem.set(usage.item.id, entry);
+  }
+  const detail = from || to
+    ? {
+        ...full,
+        usages,
+        totals: [...totalsByItem.values()].sort((a, b) => a.item.name.localeCompare(b.item.name)),
+        totalCost: [...totalsByItem.values()].reduce((sum, entry) => sum + entry.cost, 0),
+      }
+    : full;
   return {
     title: `Material usado — ${detail.project.name}`,
     subtitle: "Materiales que los trabajadores marcaron como usados en este proyecto.",
     generatedAt: new Date(),
     summary: [
       { label: "Proyecto", value: detail.project.name },
+      ...(from || to ? [{ label: "Periodo", value: from === to ? from! : `${from ?? "…"} → ${to ?? "…"}` }] : []),
       { label: "Registros", value: String(detail.usages.length) },
       { label: "Costo total", value: formatCurrencyForReport(detail.totalCost) },
     ],
@@ -261,7 +282,7 @@ export async function generateStockExport(query: ExportQuery) {
       doc = await folderReport(requireId(query));
       break;
     case "project":
-      doc = await projectReport(requireId(query));
+      doc = await projectReport(requireId(query), query.from, query.to);
       break;
     case "technician":
       doc = await technicianReport(requireId(query), query.from, query.to);

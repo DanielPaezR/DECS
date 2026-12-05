@@ -181,5 +181,8 @@
   "deliveryStatus": {
     "PENDIENTE": "Falta que lo acepte",
     "RECHAZADA": "Rechazado (volvió al Depósito)"
-  }
+  },
+  "searchProjects": "Buscar proyecto",
+  "noProjectsMatch": "Ningún proyecto coincide con la búsqueda.",
+  "searchUsages": "Buscar material, técnico o actividad"
 }

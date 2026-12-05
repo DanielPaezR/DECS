@@ -380,15 +380,14 @@ async function ensureActivityExists(activityId: string) {
 }
 
 async function ensureUsersAreFieldWorkers(userIds: string[]) {
+  // Se puede asignar a cualquier persona activa (tecnicos, supervisor, jefe,
+  // administracion): tambien atienden emergencias o tienen reuniones.
   const users = await prisma.user.findMany({ where: { id: { in: userIds } } });
   if (users.length !== userIds.length) {
     throw ApiError.badRequest(ErrorCode.USER_NOT_FOUND, "Alguno de los usuarios a asignar no existe");
   }
-  const invalid = users.find((u) => u.role !== Role.TRABAJADOR_CAMPO);
+  const invalid = users.find((u) => !u.isActive);
   if (invalid) {
-    throw ApiError.badRequest(
-      ErrorCode.USER_NOT_FIELD_WORKER,
-      `El usuario ${invalid.name} no es un Trabajador de Campo`,
-    );
+    throw ApiError.badRequest(ErrorCode.USER_NOT_FIELD_WORKER, `El usuario ${invalid.name} no esta activo`);
   }
 }
