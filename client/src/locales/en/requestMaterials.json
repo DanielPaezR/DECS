@@ -1,7 +1,7 @@
 {
   "title": "Request materials",
   "formTitle": "New request",
-  "projectLabel": "Project",
+  "projectLabel": "Project (for reference)",
   "projectGeneralOption": "General / not tied to a project",
   "quantityLabel": "Quantity",
   "reasonLabel": "Reason",
@@ -21,5 +21,8 @@
   "projectPlaceholder": "Select a project",
   "noProjects": "You have no projects assigned yet: a request can't be sent without a project.",
   "addHint": "Pick the material, the quantity and tap + to add another.",
-  "noMaterials": "Add at least one material."
+  "noMaterials": "Add at least one material.",
+  "destinationLabel": "Goes to",
+  "destinationPersonal": "My personal stock (My vehicle)",
+  "destinationHint": "The project only tells the warehouse what it's for. The material goes into your inventory and only what you mark as used is charged to the project; leftovers stay with you."
 }

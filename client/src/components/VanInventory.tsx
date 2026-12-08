@@ -287,6 +287,9 @@ export function VanInventory() {
                     </li>
                   ))}
                 </ul>
+                {batch[0].project && (
+                  <span className="card-meta">{t("van.forProject", { ns: "myVehicle", name: batch[0].project.name })}</span>
+                )}
                 {batch[0].note && <p className="card-description">{batch[0].note}</p>}
                 <div className="card-actions">
                   <button

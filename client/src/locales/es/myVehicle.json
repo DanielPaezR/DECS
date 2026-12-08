@@ -157,6 +157,7 @@
     "photoLabelRequired": "Foto de la herramienta (obligatoria)",
     "photoLabelOptional": "Foto (opcional)",
     "photoTake": "Tomar foto",
-    "photoRetake": "Tomar otra foto"
+    "photoRetake": "Tomar otra foto",
+    "forProject": "Para el proyecto: {{name}}"
   }
 }

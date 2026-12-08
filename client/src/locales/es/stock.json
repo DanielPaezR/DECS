@@ -20,7 +20,7 @@
   "deliveredForProject": "para {{project}}",
   "technicianOptionalPlaceholder": "Sin técnico (solo gasto del proyecto)",
   "deliverProjectHintOnly": "El material sale del Depósito y se carga como gasto del proyecto, sin pasar por ningún técnico.",
-  "deliverProjectHintBoth": "Queda en el historial del técnico y se carga como gasto del proyecto (no se suma a lo que el técnico tiene a su nombre).",
+  "deliverProjectHintBoth": "El material va al inventario del técnico (lo tiene que aceptar). El proyecto queda solo como referencia: al proyecto se carga lo que el técnico marque como usado.",
   "deliverSuccessProject": "Listo: el material salió del Depósito y quedó como gasto del proyecto.",
   "sourceDeposit": "Directo del Depósito",
   "deliverToolButton": "Entregar herramienta",

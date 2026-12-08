@@ -19,5 +19,6 @@
   "purge": "Libra espasio",
   "purgeTitle": "Libra espasio",
   "purgeMessage_one": "Bo a deskargá e archivo? E lo wordu eliminá for di e app i solamente e registro di e entrega ta keda. No por bolbe atras.",
-  "purgeMessage_other": "Bo a deskargá e {{count}} archivonan? Nan lo wordu eliminá for di e app i solamente e registro di e entrega ta keda. No por bolbe atras."
+  "purgeMessage_other": "Bo a deskargá e {{count}} archivonan? Nan lo wordu eliminá for di e app i solamente e registro di e entrega ta keda. No por bolbe atras.",
+  "searchPlaceholder": "Buska proyekto, aktividat òf téknico"
 }

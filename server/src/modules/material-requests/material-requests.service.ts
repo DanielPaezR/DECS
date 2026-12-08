@@ -273,6 +273,7 @@ async function applyMaterialRequestResolution(
       deliveredById: resolverId,
       itemId: existing.itemId!,
       quantity: existing.quantity,
+      projectId: existing.projectId,
     });
 
     return tx.materialRequest.update({

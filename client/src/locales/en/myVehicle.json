@@ -157,6 +157,7 @@
     "photoLabelRequired": "Photo of the tool (required)",
     "photoLabelOptional": "Photo (optional)",
     "photoTake": "Take photo",
-    "photoRetake": "Retake photo"
+    "photoRetake": "Retake photo",
+    "forProject": "For project: {{name}}"
   }
 }

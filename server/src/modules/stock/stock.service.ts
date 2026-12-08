@@ -107,23 +107,24 @@ export async function createDelivery(user: AuthUser, input: CreateDeliveryInput)
           `No hay stock suficiente de ${item.name}: quedan ${current?.stockQuantity ?? 0}, se pidieron ${quantity}`,
         );
       }
-      if (input.projectId) {
-        // Con proyecto, el material se carga ya como gasto de ese proyecto
-        // (no queda en el stock del tecnico: ya se uso en el proyecto).
+      if (input.projectId && !recipient) {
+        // Sin tecnico: sale del Deposito directo como gasto del proyecto.
         await tx.materialUsage.create({
           data: {
             projectId: input.projectId,
             itemId: item.id,
             quantity,
             unitPrice: item.price,
-            usedById: recipient?.id ?? user.id,
+            usedById: user.id,
             source: MaterialUsageSource.DEPOSIT,
             note: input.note,
           },
         });
       }
-      // A un tecnico (sin proyecto): sale del Deposito ya (reservado), pero
-      // entra a su Ban recien cuando el lo acepta (ver resolveDeliveryBatch).
+      // A un tecnico: sale del Deposito ya (reservado) y entra a su Ban recien
+      // cuando el lo acepta (ver resolveDeliveryBatch). El proyecto, si se
+      // indico, es solo informativo: al proyecto se carga lo que el tecnico
+      // marque como usado (lo que sobre queda en su Ban, no en el proyecto).
       if (recipient) {
         created.push(
           await tx.materialDelivery.create({
@@ -136,7 +137,7 @@ export async function createDelivery(user: AuthUser, input: CreateDeliveryInput)
               deliveredById: user.id,
               projectId: input.projectId,
               note: input.note,
-              status: input.projectId ? MaterialTransferStatus.APROBADA : MaterialTransferStatus.PENDIENTE,
+              status: MaterialTransferStatus.PENDIENTE,
             },
             include: deliveryInclude,
           }),
@@ -148,7 +149,7 @@ export async function createDelivery(user: AuthUser, input: CreateDeliveryInput)
 
   if (recipient) {
     const summary = deliveries.map((delivery) => `${delivery.quantity} ${delivery.item.name}`).join(", ");
-    const title = input.projectId ? "Material cargado a tu proyecto" : "Te enviaron material del Depósito: acéptalo";
+    const title = "Te enviaron material del Depósito: acéptalo";
     sendPushToUser(recipient.id, { title, body: summary, url: "/my-vehicle/materials" }).catch((error) => {
       console.error(`No se pudo notificar la entrega a ${recipient.id}:`, error);
     });
@@ -162,7 +163,7 @@ export async function createDelivery(user: AuthUser, input: CreateDeliveryInput)
  * Deposito ya lo hizo quien llama. Las herramientas no se cargan por cantidad. */
 export async function creditUserStockForDelivery(
   tx: Prisma.TransactionClient,
-  input: { recipientId: string; deliveredById: string; itemId: string; quantity: number; note?: string | null },
+  input: { recipientId: string; deliveredById: string; itemId: string; quantity: number; note?: string | null; projectId?: string | null },
 ): Promise<void> {
   const item = await tx.inventoryItem.findUnique({ where: { id: input.itemId } });
   if (!item || item.type !== InventoryItemType.MATERIAL) {
@@ -178,6 +179,8 @@ export async function creditUserStockForDelivery(
       toUserId: input.recipientId,
       deliveredById: input.deliveredById,
       note: input.note ?? "Entrega de solicitud de materiales",
+      // Solo informativo: el material queda en el inventario del tecnico.
+      projectId: input.projectId ?? undefined,
       status: MaterialTransferStatus.PENDIENTE,
     },
   });

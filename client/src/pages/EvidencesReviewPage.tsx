@@ -2,12 +2,15 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
+import { HistoryFilters } from "../components/HistoryFilters";
 import { PageHeader } from "../components/PageHeader";
 import { ProjectEvidenceGroup } from "../components/ProjectEvidenceGroup";
 import type { ActivityGroup } from "../components/ProjectEvidenceGroup";
 import { translateStatus } from "../i18n/statusLabel";
 import { EVIDENCE_STATUSES } from "../types/evidence";
 import type { EvidenceStatus, EvidenceWithActivity } from "../types/evidence";
+import { arubaDayKey, EMPTY_HISTORY_FILTER, matchesHistory } from "../utils/historyFilter";
+import type { HistoryFilterValue } from "../utils/historyFilter";
 
 type StatusFilter = "ALL" | EvidenceStatus;
 
@@ -49,6 +52,7 @@ export function EvidencesReviewPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("PENDIENTE");
+  const [filter, setFilter] = useState<HistoryFilterValue>(EMPTY_HISTORY_FILTER);
 
   useEffect(() => {
     let cancelled = false;
@@ -95,6 +99,16 @@ export function EvidencesReviewPage() {
     });
   }
 
+  // Buscador + mes/dia (dia en que se subio la evidencia).
+  const shown = (evidences ?? []).filter((evidence) =>
+    matchesHistory(filter, arubaDayKey(evidence.createdAt), [
+      evidence.activity.project.name,
+      evidence.activity.title,
+      evidence.description,
+      evidence.uploadedBy?.name,
+    ]),
+  );
+
   return (
     <div className="evidences-page">
       <PageHeader title={t("title", { ns: "evidences" })}>
@@ -111,6 +125,8 @@ export function EvidencesReviewPage() {
         </label>
       </PageHeader>
 
+      <HistoryFilters value={filter} onChange={setFilter} placeholder={t("searchPlaceholder", { ns: "evidences" })} />
+
       {isLoading && <p className="page-loading">{t("loading", { ns: "common" })}</p>}
 
       {!isLoading && errorMessage && (
@@ -122,11 +138,11 @@ export function EvidencesReviewPage() {
       {!isLoading &&
         !errorMessage &&
         evidences &&
-        (evidences.length === 0 ? (
+        (shown.length === 0 ? (
           <p>{t("empty", { ns: "evidences" })}</p>
         ) : (
           <ul className="card-list">
-            {groupByProjectThenActivity(evidences).map((group) => (
+            {groupByProjectThenActivity(shown).map((group) => (
               <ProjectEvidenceGroup
                 key={group.project.id}
                 project={group.project}

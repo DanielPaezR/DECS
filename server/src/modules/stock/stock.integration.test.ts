@@ -569,7 +569,7 @@ describe("entrega directa a un proyecto (gasto, con o sin tecnico)", () => {
     expect((await prisma.inventoryItem.findUnique({ where: { id: cable.id } }))?.stockQuantity).toBe(100);
   });
 
-  it("tecnico y proyecto: queda en el historial del tecnico y como gasto del proyecto, sin sumarse a su stock", async () => {
+  it("tecnico y proyecto: el proyecto es solo informativo, el material va al inventario del tecnico (por aceptar) y no se carga al proyecto", async () => {
     const { mercaderista, worker, cable } = await setup();
     const project = await createTestProject({ createdById: mercaderista.user.id });
     const auth = authHeader(mercaderista.accessToken);
@@ -580,9 +580,18 @@ describe("entrega directa a un proyecto (gasto, con o sin tecnico)", () => {
       .send({ toUserId: worker.user.id, projectId: project.id, items: [{ itemId: cable.id, quantity: 4 }] });
     expect(response.status).toBe(201);
     expect(response.body.deliveries).toHaveLength(1);
-    expect(await personalStock(worker.user.id, cable.id)).toBe(0);
+    expect(response.body.deliveries[0].status).toBe("PENDIENTE");
+    expect(response.body.deliveries[0].projectId).toBe(project.id);
     expect((await prisma.inventoryItem.findUnique({ where: { id: cable.id } }))?.stockQuantity).toBe(96);
-    expect(await prisma.materialUsage.count({ where: { projectId: project.id, source: "DEPOSIT" } })).toBe(1);
+    expect(await prisma.materialUsage.count({ where: { projectId: project.id } })).toBe(0);
+
+    // Al aceptarlo, entra a su inventario (de ahi marca lo que usa en el proyecto).
+    const accept = await request(app)
+      .patch(`/api/stock/deliveries/batches/${response.body.deliveries[0].batchId}/resolve`)
+      .set(...authHeader(worker.accessToken))
+      .send({ approved: true });
+    expect(accept.status).toBe(200);
+    expect(await personalStock(worker.user.id, cable.id)).toBe(4);
   });
 
   it("pide al menos tecnico o proyecto y respeta el stock del Deposito", async () => {

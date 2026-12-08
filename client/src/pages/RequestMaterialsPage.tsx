@@ -209,6 +209,11 @@ export function RequestMaterialsPage() {
           </select>
         </label>
         {projects.length === 0 && <p className="form-hint">{t("noProjects", { ns: "requestMaterials" })}</p>}
+        <label>
+          {t("destinationLabel", { ns: "requestMaterials" })}
+          <input value={t("destinationPersonal", { ns: "requestMaterials" })} readOnly disabled />
+        </label>
+        <p className="form-hint">{t("destinationHint", { ns: "requestMaterials" })}</p>
 
         <h3 className="section-label">{t("materialsTitle", { ns: "requestMaterials" })}</h3>
 

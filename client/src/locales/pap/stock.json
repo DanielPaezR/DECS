@@ -20,7 +20,7 @@
   "deliveredForProject": "pa {{project}}",
   "technicianOptionalPlaceholder": "Sin técniko (solo gasto di proyekto)",
   "deliverProjectHintOnly": "E material ta sali for di Depósito i ta carga komo gasto di e proyekto, sin pasa pa ningun técniko.",
-  "deliverProjectHintBoth": "E ta keda den historial di e técniko i ta carga komo gasto di e proyekto (no ta sumá na loke e técniko tin).",
+  "deliverProjectHintBoth": "E material ta bai na inventario di e téknico (e mester aseptá). E proyekto ta djis referensia: na e proyekto ta karga loke e téknico marka komo usá.",
   "deliverSuccessProject": "Kla: e material a sali for di Depósito i a keda komo gasto di e proyekto.",
   "sourceDeposit": "Direkto for di Depósito",
   "deliverToolButton": "Entregá heramenta",

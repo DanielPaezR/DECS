@@ -1,7 +1,7 @@
 {
   "title": "Pidi material",
   "formTitle": "Solisitud nobo",
-  "projectLabel": "Proyekto",
+  "projectLabel": "Proyekto (informativo)",
   "projectGeneralOption": "General / no relashoná ku un proyekto",
   "quantityLabel": "Kantidad",
   "reasonLabel": "Motibu",
@@ -21,5 +21,8 @@
   "projectPlaceholder": "Skohe un proyekto",
   "noProjects": "Ainda bo no tin proyekto asigná: sin proyekto no por mandá e solisitud.",
   "addHint": "Skohe e material, e kantidat i primi + pa agregá otro.",
-  "noMaterials": "Agregá por lo menos un material."
+  "noMaterials": "Agregá por lo menos un material.",
+  "destinationLabel": "Ta yega na",
+  "destinationPersonal": "Mi stock personal (Mi vehíkulo)",
+  "destinationHint": "E proyekto ta djis pa Mary sa pa kiko e ta. E material ta drenta bo inventario i na e proyekto ta karga djis loke bo marka komo usá; loke sobra ta keda ku bo."
 }

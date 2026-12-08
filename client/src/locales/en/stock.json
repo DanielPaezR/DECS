@@ -20,7 +20,7 @@
   "deliveredForProject": "for {{project}}",
   "technicianOptionalPlaceholder": "No technician (project expense only)",
   "deliverProjectHintOnly": "The material leaves the Warehouse and is charged to the project, without going through any technician.",
-  "deliverProjectHintBoth": "It is added to the technician's history and charged to the project (it is not added to what the technician holds).",
+  "deliverProjectHintBoth": "The material goes to the technician's inventory (they must accept it). The project is just a reference: only what the technician marks as used is charged to it.",
   "deliverSuccessProject": "Done: the material left the Warehouse and was charged to the project.",
   "sourceDeposit": "Straight from the Warehouse",
   "deliverToolButton": "Deliver tool",

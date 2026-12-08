@@ -157,6 +157,7 @@
     "photoLabelRequired": "Foto di e hermenshi (obligatorio)",
     "photoLabelOptional": "Foto (opshonal)",
     "photoTake": "Saka foto",
-    "photoRetake": "Saka otro foto"
+    "photoRetake": "Saka otro foto",
+    "forProject": "Pa e proyekto: {{name}}"
   }
 }
