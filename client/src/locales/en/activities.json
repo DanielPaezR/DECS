@@ -96,5 +96,7 @@
     "multipleHint": "You can add several photos and videos (up to 50 MB per video).",
     "removeSelected": "Remove",
     "uploadingProgress": "Uploading {{current}} of {{total}}..."
-  }
+  },
+  "searchPlaceholder": "Search activity or technician",
+  "noFilterResults": "No activities match these filters."
 }

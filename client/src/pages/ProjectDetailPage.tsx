@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { ActivityCreateForm } from "../components/ActivityCreateForm";
+import { HistoryFilters } from "../components/HistoryFilters";
 import { AssignWorkersPanel } from "../components/AssignWorkersPanel";
 import { ClientPicker } from "../components/ClientPicker";
 import { ConfirmDialog } from "../components/ConfirmDialog";
@@ -22,6 +23,8 @@ import { PROJECT_PRIORITIES, PROJECT_PROPERTY_TYPES, PROJECT_SECTORS, PROJECT_WO
 import type { ProjectDetail } from "../types/project";
 import { ACTIVITY_CATEGORIES } from "../types/activity";
 import type { Activity, ActivityCategory } from "../types/activity";
+import { arubaDayKey, EMPTY_HISTORY_FILTER, matchesHistory } from "../utils/historyFilter";
+import type { HistoryFilterValue } from "../utils/historyFilter";
 import { isValidGoogleMapsUrl, resolveMapsUrl } from "../utils/mapsUrl";
 import { downloadReportExport } from "../utils/reportExport";
 import type { ReportExportFormat } from "../utils/reportExport";
@@ -107,6 +110,7 @@ export function ProjectDetailPage() {
   // en un solo GET /projects/:id) — mismo patron que el filtro de estado de
   // ProjectsListPage, no hace falta un roundtrip nuevo al backend.
   const [categoryFilter, setCategoryFilter] = useState<ActivityCategory | "">("");
+  const [activityFilter, setActivityFilter] = useState<HistoryFilterValue>(EMPTY_HISTORY_FILTER);
 
   const [isProjectEditOpen, setIsProjectEditOpen] = useState(false);
   const [projectEditForm, setProjectEditForm] = useState<ProjectEditFormState | null>(null);
@@ -159,10 +163,17 @@ export function ProjectDetailPage() {
   const canManage = isManagerRole(user.role);
   const canDeleteProject = isTopManagerRole(user.role);
 
+  // Zona + buscador + mes/dia (el dia programado; si no tiene, el de creacion).
   const filteredActivities = project
-    ? categoryFilter
-      ? project.activities.filter((activity) => activity.category === categoryFilter)
-      : project.activities
+    ? project.activities.filter(
+        (activity) =>
+          (!categoryFilter || activity.category === categoryFilter) &&
+          matchesHistory(activityFilter, arubaDayKey(activity.scheduledDate ?? activity.createdAt), [
+            activity.title,
+            activity.description,
+            ...(activity.assignments ?? []).map((assignment) => assignment.user.name),
+          ]),
+      )
     : [];
 
   async function handleProjectExport(format: ReportExportFormat) {
@@ -653,6 +664,14 @@ export function ProjectDetailPage() {
           </div>
 
           {project.activities.length > 1 && (
+            <HistoryFilters
+              value={activityFilter}
+              onChange={setActivityFilter}
+              placeholder={t("searchPlaceholder", { ns: "activities" })}
+            />
+          )}
+
+          {project.activities.length > 1 && (
             <label className="status-filter">
               {t("categoryFilterLabel", { ns: "activities" })}
               <select
@@ -683,7 +702,7 @@ export function ProjectDetailPage() {
           {project.activities.length === 0 ? (
             <p>{t("empty", { ns: "activities" })}</p>
           ) : filteredActivities.length === 0 ? (
-            <p>{t("noCategoryResults", { ns: "activities" })}</p>
+            <p>{t(categoryFilter && !activityFilter.search && !activityFilter.month && !activityFilter.day ? "noCategoryResults" : "noFilterResults", { ns: "activities" })}</p>
           ) : (
             <ul className="card-list">
               {filteredActivities.map((activity) => (
