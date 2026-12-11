@@ -41,6 +41,9 @@ describe("cronometro de actividades y registro de trabajos", () => {
     // Mercaderista no ve horas trabajadas.
     const denied = await request(app).get("/api/work-log").set(...authHeader(mercaderista.accessToken));
     expect(denied.status).toBe(403);
+    const supervisor = await createAndLoginUser(app, { role: Role.SUPERVISOR });
+    const deniedSupervisor = await request(app).get("/api/work-log").set(...authHeader(supervisor.accessToken));
+    expect(deniedSupervisor.status).toBe(403);
 
     const log = await request(app)
       .get("/api/work-log")

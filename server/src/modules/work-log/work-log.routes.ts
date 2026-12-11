@@ -5,8 +5,8 @@ import * as workLogController from "./work-log.controller";
 
 export const workLogRouter = Router();
 
-// Solo gestion: son horas trabajadas. Mercaderista NO (no ve horas).
-workLogRouter.use(authenticate, authorize(Role.ADMINISTRADOR, Role.GERENTE, Role.SUPERVISOR));
+// Solo Administrador y Gerente: son horas trabajadas (ni Supervisor ni Mercaderista).
+workLogRouter.use(authenticate, authorize(Role.ADMINISTRADOR, Role.GERENTE));
 
 workLogRouter.get("/", workLogController.list);
 workLogRouter.get("/export", workLogController.exportFile);
