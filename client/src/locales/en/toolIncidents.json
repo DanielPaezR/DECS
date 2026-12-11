@@ -17,5 +17,17 @@
     "DANIO": "Damage",
     "PERDIDA": "Loss"
   },
-  "searchPlaceholder": "Search tool, technician or description"
+  "searchPlaceholder": "Search tool, technician or description",
+  "newReport": "New report",
+  "reportTitleFor": "Report: {{name}}",
+  "reportHolder": "Held by: {{name}}. It goes to Damage or loss reports to be resolved.",
+  "reportHint": "Choose the tool (from any person or van in the company).",
+  "reportSubmit": "Send report",
+  "toolLabel": "Tool",
+  "toolPlaceholder": "Select a tool",
+  "toolRequired": "Choose the tool.",
+  "descriptionRequired": "Describe what happened.",
+  "descriptionPlaceholderLost": "e.g. It wasn't in the van at the morning check",
+  "photoGallery": "Choose from gallery",
+  "reportCreated": "Report created."
 }

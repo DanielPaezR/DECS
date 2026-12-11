@@ -184,5 +184,7 @@
   },
   "searchProjects": "Buscar proyecto",
   "noProjectsMatch": "Ningún proyecto coincide con la búsqueda.",
-  "searchUsages": "Buscar material, técnico o actividad"
+  "searchUsages": "Buscar material, técnico o actividad",
+  "reportToolOption": "Reportar daño o faltante",
+  "reportToolSent": "Reporte enviado: aparece en Reportes de daño o pérdida."
 }

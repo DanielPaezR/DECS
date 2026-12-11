@@ -5498,3 +5498,31 @@ th {
   margin: 0;
   flex-wrap: nowrap;
 }
+
+/* Dialogo "Reportar daño o pérdida" (carpeta del tecnico y Reportes). */
+.tool-report-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+}
+
+.tool-report-fields > label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.tool-report-fields select,
+.tool-report-fields input:not([type="file"]) {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  font-size: 16px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-h);
+  box-sizing: border-box;
+}

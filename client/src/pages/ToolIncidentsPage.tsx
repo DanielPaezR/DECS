@@ -8,13 +8,15 @@ import { MediaLightbox } from "../components/MediaLightbox";
 import type { LightboxMedia } from "../components/MediaLightbox";
 import { MediaThumb } from "../components/MediaThumb";
 import { PageHeader } from "../components/PageHeader";
+import { ToolIncidentReportDialog } from "../components/ToolIncidentReportDialog";
+import type { ReportableTool } from "../components/ToolIncidentReportDialog";
 import { HistoryFilters } from "../components/HistoryFilters";
 import { EMPTY_HISTORY_FILTER, arubaDayKey, matchesHistory } from "../utils/historyFilter";
 import type { HistoryFilterValue } from "../utils/historyFilter";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
 import { isInventoryRole } from "../types/auth";
-import type { ToolIncidentReport } from "../types/inventory";
+import type { ToolAssignment, ToolIncidentReport } from "../types/inventory";
 
 function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -32,6 +34,31 @@ export function ToolIncidentsPage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("PENDIENTE");
   const [lightboxMedia, setLightboxMedia] = useState<LightboxMedia | null>(null);
   const [history, setHistory] = useState<HistoryFilterValue>(EMPTY_HISTORY_FILTER);
+  // Nuevo reporte: cualquier herramienta de la empresa que este en manos de alguien.
+  const [reportTools, setReportTools] = useState<ReportableTool[] | null>(null);
+  const [isReportOpen, setIsReportOpen] = useState(false);
+  const [reportNotice, setReportNotice] = useState<string | null>(null);
+
+  async function openReport() {
+    setReportNotice(null);
+    setIsReportOpen(true);
+    if (reportTools) {
+      return;
+    }
+    try {
+      const response = await apiClient.get<{ assignments: ToolAssignment[] }>("/tool-assignments", { params: { active: true } });
+      setReportTools(
+        response.data.assignments.map((assignment) => ({
+          id: assignment.id,
+          name: assignment.item.name,
+          holder: assignment.user?.name ?? (assignment.vehicle ? assignment.vehicle.plate : undefined),
+        })),
+      );
+    } catch (error) {
+      setLoadError(translateApiError(t, error));
+      setIsReportOpen(false);
+    }
+  }
 
   const [resolvingId, setResolvingId] = useState<string | null>(null);
   const [resolutionNote, setResolutionNote] = useState("");
@@ -97,6 +124,8 @@ export function ToolIncidentsPage() {
     matchesHistory(history, arubaDayKey(report.reportedAt), [
       report.toolAssignment.item.name,
       report.toolAssignment.user?.name,
+      report.toolAssignment.vehicle?.assignedTo?.name,
+      report.toolAssignment.vehicle?.plate,
       report.reportedBy.name,
       report.description,
     ]),
@@ -104,7 +133,24 @@ export function ToolIncidentsPage() {
 
   return (
     <div className="tool-incidents-page">
-      <PageHeader title={t("title", { ns: "toolIncidents" })} />
+      <PageHeader title={t("title", { ns: "toolIncidents" })}>
+        <button type="button" onClick={() => void openReport()}>
+          {t("newReport", { ns: "toolIncidents" })}
+        </button>
+      </PageHeader>
+      {reportNotice && <p className="card-description">{reportNotice}</p>}
+      {isReportOpen && reportTools && (
+        <ToolIncidentReportDialog
+          tools={reportTools}
+          defaultType="DANIO"
+          onCancel={() => setIsReportOpen(false)}
+          onDone={() => {
+            setIsReportOpen(false);
+            setReportNotice(t("reportCreated", { ns: "toolIncidents" }));
+            void loadReports();
+          }}
+        />
+      )}
 
       <label className="status-filter">
         {t("statusFilterLabel", { ns: "toolIncidents" })}
@@ -140,7 +186,10 @@ export function ToolIncidentsPage() {
                   </span>
                 </div>
                 <span className="card-meta">
-                  {t("workerLabel", { ns: "toolIncidents" })}: {report.toolAssignment.user?.name ?? report.reportedBy.name}
+                  {t("workerLabel", { ns: "toolIncidents" })}: {report.toolAssignment.user?.name ??
+                    (report.toolAssignment.vehicle
+                      ? `${report.toolAssignment.vehicle.assignedTo?.name ?? "—"} (${report.toolAssignment.vehicle.plate})`
+                      : report.reportedBy.name)}
                 </span>
                 <span className="card-meta">
                   {t("reportedByLabel", { ns: "toolIncidents" })}: {report.reportedBy.name}

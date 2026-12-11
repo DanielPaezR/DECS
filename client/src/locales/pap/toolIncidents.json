@@ -17,5 +17,17 @@
     "DANIO": "Daño",
     "PERDIDA": "Perdida"
   },
-  "searchPlaceholder": "Buska hermenshi, téknico òf deskripshon"
+  "searchPlaceholder": "Buska hermenshi, téknico òf deskripshon",
+  "newReport": "Reporte nobo",
+  "reportTitleFor": "Reportá: {{name}}",
+  "reportHolder": "Ta na man di: {{name}}. E ta keda den Reportenan di daño òf pèrdida pa resolvé.",
+  "reportHint": "Skohe e herment (di kualke persona òf Van di e kompania).",
+  "reportSubmit": "Manda reporte",
+  "toolLabel": "Herment",
+  "toolPlaceholder": "Skohe un herment",
+  "toolRequired": "Skohe e herment.",
+  "descriptionRequired": "Skirbi kiko a pasa.",
+  "descriptionPlaceholderLost": "p.e. E no tabata den e Van na e revishon di mainta",
+  "photoGallery": "Skohe for di galeria",
+  "reportCreated": "Reporte kreá."
 }

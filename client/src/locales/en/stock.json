@@ -184,5 +184,7 @@
   },
   "searchProjects": "Search project",
   "noProjectsMatch": "No project matches the search.",
-  "searchUsages": "Search material, technician or activity"
+  "searchUsages": "Search material, technician or activity",
+  "reportToolOption": "Report damage or missing",
+  "reportToolSent": "Report sent: it shows in Damage or loss reports."
 }

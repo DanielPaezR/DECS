@@ -10,6 +10,7 @@ import { DeliverToolPanel } from "../components/DeliverToolPanel";
 import { IconPicker } from "../components/IconPicker";
 import { InventorySearchBar } from "../components/InventorySearchBar";
 import { KebabMenu } from "../components/KebabMenu";
+import { ToolIncidentReportDialog } from "../components/ToolIncidentReportDialog";
 import type { KebabMenuItem } from "../components/KebabMenu";
 import { MediaLightbox } from "../components/MediaLightbox";
 import type { LightboxMedia } from "../components/MediaLightbox";
@@ -125,6 +126,8 @@ export function InventoryTechniciansPage() {
   const [isDeactivating, setIsDeactivating] = useState(false);
   const [deactivateError, setDeactivateError] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingAction | null>(null);
+  const [reportTool, setReportTool] = useState<{ id: string; name: string } | null>(null);
+  const [reportNotice, setReportNotice] = useState<string | null>(null);
   const [adjustQuantity, setAdjustQuantity] = useState("");
   const [adjustReturn, setAdjustReturn] = useState(false);
   const [isApplying, setIsApplying] = useState(false);
@@ -366,6 +369,7 @@ export function InventoryTechniciansPage() {
       )}
 
       <StockReportButtons scope="technician" id={userId} />
+      {reportNotice && <p className="card-description" role="status">{reportNotice}</p>}
 
       {canManageUsers && isIconOpen && detail && (
         <div className="inline-form">
@@ -446,6 +450,14 @@ export function InventoryTechniciansPage() {
                             menuLabel={t("itemMenuLabel", { ns: "stock", name: tool.item.name })}
                             menuItems={[
                               { key: "history", label: t("historyOption", { ns: "stock" }), to: `/inventory/${tool.item.id}/history` },
+                              {
+                                key: "report",
+                                label: t("reportToolOption", { ns: "stock" }),
+                                onSelect: () => {
+                                  setReportNotice(null);
+                                  setReportTool({ id: tool.id, name: tool.item.name });
+                                },
+                              },
                               { key: "return", label: t("returnToolOption", { ns: "stock" }), danger: true, onSelect: () => startPending({ kind: "returnTool", tool }) },
                             ]}
                           />
@@ -631,6 +643,17 @@ export function InventoryTechniciansPage() {
           </ConfirmDialog>
         );
       })()}
+
+      {reportTool && detail && (
+        <ToolIncidentReportDialog
+          tool={{ ...reportTool, holder: detail.user.name }}
+          onCancel={() => setReportTool(null)}
+          onDone={() => {
+            setReportTool(null);
+            setReportNotice(t("reportToolSent", { ns: "stock" }));
+          }}
+        />
+      )}
 
       <MediaLightbox media={lightbox} onClose={() => setLightbox(null)} />
     </div>

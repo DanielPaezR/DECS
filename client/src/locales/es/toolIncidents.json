@@ -17,5 +17,17 @@
     "DANIO": "Daño",
     "PERDIDA": "Pérdida"
   },
-  "searchPlaceholder": "Buscar herramienta, técnico o descripción"
+  "searchPlaceholder": "Buscar herramienta, técnico o descripción",
+  "newReport": "Nuevo reporte",
+  "reportTitleFor": "Reportar: {{name}}",
+  "reportHolder": "La tiene: {{name}}. Queda en Reportes de daño o pérdida para resolverlo.",
+  "reportHint": "Elige la herramienta (de cualquier persona o Van de la empresa).",
+  "reportSubmit": "Enviar reporte",
+  "toolLabel": "Herramienta",
+  "toolPlaceholder": "Selecciona una herramienta",
+  "toolRequired": "Elige la herramienta.",
+  "descriptionRequired": "Escribe qué pasó.",
+  "descriptionPlaceholderLost": "ej. No estaba en la Van en la revisión de la mañana",
+  "photoGallery": "Elegir de la galería",
+  "reportCreated": "Reporte creado."
 }

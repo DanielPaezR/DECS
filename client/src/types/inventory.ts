@@ -135,6 +135,7 @@ export interface ToolIncidentReport {
     id: string;
     item: { id: string; name: string };
     user: { id: string; name: string } | null;
+    vehicle?: { id: string; plate: string; assignedTo: { id: string; name: string } | null } | null;
   };
   reportedById: string;
   /** Foto de la herramienta (obligatoria en los reportes de daño nuevos). */

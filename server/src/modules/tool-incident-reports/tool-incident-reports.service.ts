@@ -24,6 +24,7 @@ const toolIncidentReportInclude = {
       id: true,
       item: { select: { id: true, name: true } },
       user: { select: { id: true, name: true } },
+      vehicle: { select: { id: true, plate: true, assignedTo: { select: { id: true, name: true } } } },
     },
   },
 } as const;

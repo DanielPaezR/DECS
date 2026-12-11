@@ -184,5 +184,7 @@
   },
   "searchProjects": "Buska proyekto",
   "noProjectsMatch": "Ningun proyekto no ta kuadra ku e búskeda.",
-  "searchUsages": "Buska material, téknico òf aktividat"
+  "searchUsages": "Buska material, téknico òf aktividat",
+  "reportToolOption": "Reportá daño òf falta",
+  "reportToolSent": "Reporte mandá: e ta aparesé den Reportenan di daño òf pèrdida."
 }
