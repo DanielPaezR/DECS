@@ -28,6 +28,11 @@ export const updateActivitySchema = z.object({
 
 export const updateActivityStatusSchema = z.object({
   status: z.nativeEnum(ActivityStatus),
+  // Hora en que el tecnico toco Iniciar/Terminar en el telefono. Sin
+  // conexion el cambio queda en la cola y llega mas tarde: sin esto el
+  // cronometro tomaria la hora de envio. El service la acota (no futuro,
+  // no mas de 3 dias atras).
+  at: z.coerce.date().optional(),
 });
 
 export const listActivitiesQuerySchema = z.object({

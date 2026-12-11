@@ -153,3 +153,27 @@ export async function downloadHoursExport(
     return blobErrorToMessage(t, error);
   }
 }
+
+export interface WorkLogExportParams {
+  from?: string;
+  to?: string;
+  projectId?: string;
+  workerId?: string;
+  clientId?: string;
+  q?: string;
+  format: ReportExportFormat;
+}
+
+/** Registro de trabajos (horas por actividad) con los filtros de la pantalla -- GET /work-log/export. */
+export async function downloadWorkLogExport(t: TFunction, params: WorkLogExportParams): Promise<string | null> {
+  try {
+    const response = await apiClient.get<Blob>("/work-log/export", { params, responseType: "blob" });
+    triggerBlobDownload(
+      response.data,
+      extractFilename(response.headers["content-disposition"], `registro-de-trabajos.${params.format}`),
+    );
+    return null;
+  } catch (error) {
+    return blobErrorToMessage(t, error);
+  }
+}

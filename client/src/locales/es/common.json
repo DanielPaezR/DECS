@@ -123,7 +123,8 @@
     "requestMaterials": "Solicitar materiales",
     "vehicles": "Flota",
     "vehicleIncidents": "Incidentes de vehículos",
-    "myVehicle": "Mi vehículo"
+    "myVehicle": "Mi vehículo",
+    "workLog": "Registro de trabajos"
   },
   "activityStatus": {
     "PENDIENTE": "Pendiente",

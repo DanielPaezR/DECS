@@ -123,7 +123,8 @@
     "requestMaterials": "Pidi material",
     "vehicles": "Flota",
     "vehicleIncidents": "Insidente di vehíkulo",
-    "myVehicle": "Mi vehíkulo"
+    "myVehicle": "Mi vehíkulo",
+    "workLog": "Registro di trabou"
   },
   "activityStatus": {
     "PENDIENTE": "Pendiente",

@@ -64,5 +64,40 @@
       "description": "Description",
       "scheduledDate": "Date"
     }
+  },
+  "workLog": {
+    "title": "Work log",
+    "intro": "What each technician did, with the Start and Finish time of each activity. Filter by project to see how many hours it has taken.",
+    "projectLabel": "Project",
+    "allProjects": "All projects",
+    "workerLabel": "Technician",
+    "allWorkers": "All technicians",
+    "clientLabel": "Client",
+    "allClients": "All clients",
+    "searchPlaceholder": "Search activity, project, client or technician",
+    "totalHours": "Hours worked",
+    "totalInProject": "Hours on {{project}}",
+    "withoutTimes_one": "{{count}} activity without a start time",
+    "withoutTimes_other": "{{count}} activities without a start time",
+    "manHours": "Man-hours",
+    "manHoursHint": "Hours × technicians on each activity",
+    "activities": "Activities",
+    "byProjectTitle": "Total per project",
+    "tableTitle": "Jobs",
+    "empty": "No jobs logged yet. They fill in automatically when technicians tap Start and Finish.",
+    "noResults": "No jobs match these filters.",
+    "editTimes": "Fix times",
+    "saving": "Saving...",
+    "columns": {
+      "workers": "Worker",
+      "date": "Date",
+      "project": "Project",
+      "client": "Client",
+      "start": "Start time",
+      "end": "End time",
+      "total": "Total",
+      "zone": "Zone",
+      "activity": "Activity"
+    }
   }
 }

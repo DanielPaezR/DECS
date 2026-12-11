@@ -98,5 +98,10 @@
     "uploadingProgress": "Uploading {{current}} of {{total}}..."
   },
   "searchPlaceholder": "Search activity or technician",
-  "noFilterResults": "No activities match these filters."
+  "noFilterResults": "No activities match these filters.",
+  "timer": {
+    "startedAt": "Started at {{time}}",
+    "finishedAt": "Finished at {{time}}",
+    "range": "From {{from}} to {{to}} · Total {{total}}"
+  }
 }

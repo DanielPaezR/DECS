@@ -64,5 +64,40 @@
       "description": "Deskripshon",
       "scheduledDate": "Fecha"
     }
+  },
+  "workLog": {
+    "title": "Registro di trabou",
+    "intro": "Loke cada técnico a haci, cu e ora di Cuminsá i di Caba di cada actividad. Filtra pa proyecto pa mira cuantu ora e tin.",
+    "projectLabel": "Proyecto",
+    "allProjects": "Tur proyecto",
+    "workerLabel": "Técnico",
+    "allWorkers": "Tur técnico",
+    "clientLabel": "Cliente",
+    "allClients": "Tur cliente",
+    "searchPlaceholder": "Busca actividad, proyecto, cliente of técnico",
+    "totalHours": "Ora trahá",
+    "totalInProject": "Ora na {{project}}",
+    "withoutTimes_one": "{{count}} actividad sin ora di cuminsá",
+    "withoutTimes_other": "{{count}} actividad sin ora di cuminsá",
+    "manHours": "Ora-hende",
+    "manHoursHint": "Ora × técnico na cada actividad",
+    "activities": "Actividad",
+    "byProjectTitle": "Total pa proyecto",
+    "tableTitle": "Trabounan",
+    "empty": "Ainda no tin trabou registrá. Nan ta yena so ora e técnico nan primi Cuminsá i Caba.",
+    "noResults": "No tin trabou cu e filtronan aki.",
+    "editTimes": "Coregí ora",
+    "saving": "Ta warda...",
+    "columns": {
+      "workers": "Colaborador",
+      "date": "Fecha",
+      "project": "Proyecto",
+      "client": "Cliente",
+      "start": "Ora di cuminsá",
+      "end": "Ora di caba",
+      "total": "Total",
+      "zone": "Zona",
+      "activity": "Actividad"
+    }
   }
 }

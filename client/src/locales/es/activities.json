@@ -98,5 +98,10 @@
     "uploadingProgress": "Subiendo {{current}} de {{total}}..."
   },
   "searchPlaceholder": "Buscar actividad o técnico",
-  "noFilterResults": "No hay actividades con esos filtros."
+  "noFilterResults": "No hay actividades con esos filtros.",
+  "timer": {
+    "startedAt": "Iniciada a las {{time}}",
+    "finishedAt": "Terminada a las {{time}}",
+    "range": "Desde {{from}} hasta {{to}} · Total {{total}}"
+  }
 }

@@ -215,7 +215,21 @@ export async function deleteActivity(activityId: string) {
 
 const WORKER_ALLOWED_TRANSITIONS: ActivityStatus[] = [ActivityStatus.EN_PROGRESO, ActivityStatus.COMPLETADA];
 
-export async function updateActivityStatus(user: AuthUser, activityId: string, status: ActivityStatus) {
+const MAX_CLIENT_TIME_AGE_MS = 3 * 24 * 60 * 60 * 1000;
+
+/** Hora del cambio de estado: la del telefono si es creible, si no la del servidor. */
+function resolveStatusTime(at: Date | undefined): Date {
+  const now = new Date();
+  if (!at || Number.isNaN(at.getTime())) {
+    return now;
+  }
+  if (at.getTime() > now.getTime() || now.getTime() - at.getTime() > MAX_CLIENT_TIME_AGE_MS) {
+    return now;
+  }
+  return at;
+}
+
+export async function updateActivityStatus(user: AuthUser, activityId: string, status: ActivityStatus, at?: Date) {
   const activity = await prisma.activity.findUnique({
     where: { id: activityId },
     include: { assignments: true },
@@ -258,12 +272,27 @@ export async function updateActivityStatus(user: AuthUser, activityId: string, s
     }
   }
 
+  // Cronometro: Iniciar marca startedAt (si ya se habia iniciado antes, se
+  // conserva la primera hora); Terminar marca completedAt. Volver a
+  // PENDIENTE limpia ambos.
+  const time = resolveStatusTime(at);
+  let startedAt: Date | null = activity.startedAt;
+  if (status === ActivityStatus.EN_PROGRESO) {
+    startedAt = activity.startedAt ?? time;
+  } else if (status === ActivityStatus.PENDIENTE) {
+    startedAt = null;
+  }
+  let completedAt: Date | null = null;
+  if (status === ActivityStatus.COMPLETADA) {
+    completedAt = time;
+    if (startedAt && startedAt.getTime() > completedAt.getTime()) {
+      startedAt = completedAt;
+    }
+  }
+
   return prisma.activity.update({
     where: { id: activityId },
-    data: {
-      status,
-      completedAt: status === ActivityStatus.COMPLETADA ? new Date() : null,
-    },
+    data: { status, startedAt, completedAt },
     include: activityInclude,
   });
 }

@@ -29,6 +29,7 @@ import { apiClient } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useOfflineEvidenceQueue } from "../hooks/useOfflineEvidenceQueue";
 import { sendOrQueue } from "../offline/outbox";
+import { ActivityTimeLine } from "./ActivityTimeLine";
 import { MaterialUsagePanel } from "./MaterialUsagePanel";
 import { translateStatus } from "../i18n/statusLabel";
 import type { Activity, ActivityStatus } from "../types/activity";
@@ -142,6 +143,8 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
     }
     setStatusError(null);
     setIsChangingStatus(true);
+    // Hora real del toque (si no hay senal, el envio llega despues).
+    const at = new Date().toISOString();
     try {
       const result = await sendOrQueue<{ activity: Activity }>({
         userId: user!.id,
@@ -149,13 +152,22 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
         label: t("offline.label.activityStatus", { ns: "common", title: activity.title }),
         method: "patch",
         url: `/activities/${activity.id}/status`,
-        json: { status: nextStatus },
+        json: { status: nextStatus, at },
         // Si ya estaba en ese estado (el envio anterior si llego), no hay nada que corregir.
         okErrorCodes: ["INVALID_STATUS_TRANSITION"],
       });
       reportLocation(user?.id, "ACTIVIDAD", `${translateStatus(t, "common", "activityStatus", nextStatus)}: ${activity.title}`);
       // Sin conexion: se muestra el nuevo estado ya, y se confirma al enviarse.
-      onActivityUpdated(result.queued ? { ...activity, status: nextStatus } : result.data.activity);
+      onActivityUpdated(
+        result.queued
+          ? {
+              ...activity,
+              status: nextStatus,
+              startedAt: nextStatus === "EN_PROGRESO" ? (activity.startedAt ?? at) : activity.startedAt,
+              completedAt: nextStatus === "COMPLETADA" ? at : activity.completedAt,
+            }
+          : result.data.activity,
+      );
     } catch (error) {
       setStatusError(translateApiError(t, error));
     } finally {
@@ -368,6 +380,8 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
           {t("scheduledDateMeta", { ns: "activities", date: formatScheduledDate(activity.scheduledDate) })}
         </span>
       )}
+
+      <ActivityTimeLine activity={activity} />
 
       {activity.status === "OMITIDA" && activity.skipReason && (
         <p className="card-description">

@@ -30,6 +30,9 @@ export interface Activity {
   description: string | null;
   status: ActivityStatus;
   scheduledDate: string | null;
+  /** Cuando se toco Iniciar (EN_PROGRESO). */
+  startedAt: string | null;
+  /** Cuando se toco Terminar (COMPLETADA). */
   completedAt: string | null;
   skipReason: string | null;
   skippedAt: string | null;

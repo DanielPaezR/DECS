@@ -64,5 +64,40 @@
       "description": "Descripción",
       "scheduledDate": "Fecha"
     }
+  },
+  "workLog": {
+    "title": "Registro de trabajos",
+    "intro": "Lo que hizo cada técnico, con la hora de Iniciar y de Terminar de cada actividad. Filtra por proyecto para ver cuántas horas lleva.",
+    "projectLabel": "Proyecto",
+    "allProjects": "Todos los proyectos",
+    "workerLabel": "Técnico",
+    "allWorkers": "Todos los técnicos",
+    "clientLabel": "Cliente",
+    "allClients": "Todos los clientes",
+    "searchPlaceholder": "Buscar actividad, proyecto, cliente o técnico",
+    "totalHours": "Horas trabajadas",
+    "totalInProject": "Horas en {{project}}",
+    "withoutTimes_one": "{{count}} actividad sin hora de inicio",
+    "withoutTimes_other": "{{count}} actividades sin hora de inicio",
+    "manHours": "Horas-hombre",
+    "manHoursHint": "Horas × técnicos en cada actividad",
+    "activities": "Actividades",
+    "byProjectTitle": "Total por proyecto",
+    "tableTitle": "Trabajos",
+    "empty": "Todavía no hay trabajos registrados. Se llenan solos cuando los técnicos tocan Iniciar y Terminar.",
+    "noResults": "No hay trabajos con estos filtros.",
+    "editTimes": "Corregir horas",
+    "saving": "Guardando...",
+    "columns": {
+      "workers": "Colaborador",
+      "date": "Fecha",
+      "project": "Proyecto",
+      "client": "Cliente",
+      "start": "Hora inicio",
+      "end": "Hora fin",
+      "total": "Total",
+      "zone": "Zona",
+      "activity": "Actividad"
+    }
   }
 }

@@ -98,5 +98,10 @@
     "uploadingProgress": "Ta subi {{current}} di {{total}}..."
   },
   "searchPlaceholder": "Buska aktividat òf téknico",
-  "noFilterResults": "No tin aktividat ku e filtronan aki."
+  "noFilterResults": "No tin aktividat ku e filtronan aki.",
+  "timer": {
+    "startedAt": "A cuminsá na {{time}}",
+    "finishedAt": "A caba na {{time}}",
+    "range": "Di {{from}} te {{to}} · Total {{total}}"
+  }
 }

@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { ActivityCreateForm } from "../components/ActivityCreateForm";
+import { ActivityTimeLine } from "../components/ActivityTimeLine";
 import { HistoryFilters } from "../components/HistoryFilters";
 import { AssignWorkersPanel } from "../components/AssignWorkersPanel";
 import { ClientPicker } from "../components/ClientPicker";
@@ -727,6 +728,7 @@ export function ProjectDetailPage() {
                       {t("scheduledDateMeta", { ns: "activities", date: formatScheduledDate(activity.scheduledDate) })}
                     </span>
                   )}
+                  <ActivityTimeLine activity={activity} />
                   {activity.status === "OMITIDA" && activity.skipReason && (
                     <p className="card-description">
                       {t("skipReasonLabel", { ns: "activities" })}

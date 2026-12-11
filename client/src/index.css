@@ -5667,3 +5667,94 @@ th {
 .agenda-project-back--bottom {
   margin-top: 12px;
 }
+
+/* Cronometro de actividad: "Desde 4:00 p. m. hasta 4:30 p. m. · Total 30m" */
+.activity-time-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+/* Registro de trabajos (tabla de horas por actividad) */
+.work-log-page .page-intro {
+  margin: 0 0 12px;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.work-log-page .stat-grid {
+  margin-top: 16px;
+}
+
+.work-log-project-row {
+  cursor: pointer;
+}
+
+.work-log-project-row:hover td {
+  background: var(--bg-subtle);
+}
+
+.work-log-table td.work-log-total {
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.work-log-description {
+  display: block;
+  font-size: 12px;
+  color: var(--text);
+  margin-top: 2px;
+}
+
+.work-log-edit-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  min-width: 32px;
+  min-height: 32px;
+  background: transparent;
+  color: var(--text-h);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+/* Proyecto, cliente y colaboradores pueden ser largos: se parten en lineas. */
+.report-table td.work-log-wrap {
+  white-space: normal;
+  min-width: 160px;
+  max-width: 260px;
+}
+
+.report-table td.work-log-activity {
+  min-width: 220px;
+  max-width: 360px;
+}
+
+.work-log-edit.card {
+  margin: 16px 0;
+}
+
+.work-log-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.work-log-edit strong {
+  flex-basis: 100%;
+}
+
+.work-log-edit label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.work-log-edit .form-error {
+  flex-basis: 100%;
+}

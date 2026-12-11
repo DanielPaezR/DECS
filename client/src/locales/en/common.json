@@ -123,7 +123,8 @@
     "requestMaterials": "Request materials",
     "vehicles": "Fleet",
     "vehicleIncidents": "Vehicle incidents",
-    "myVehicle": "My vehicle"
+    "myVehicle": "My vehicle",
+    "workLog": "Work log"
   },
   "activityStatus": {
     "PENDIENTE": "Pending",

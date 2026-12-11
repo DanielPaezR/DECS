@@ -48,6 +48,7 @@ import { UsersManagementPage } from "./pages/UsersManagementPage";
 import { VehicleDetailPage } from "./pages/VehicleDetailPage";
 import { VehicleFuelPage } from "./pages/VehicleFuelPage";
 import { VehicleSendPage } from "./pages/VehicleSendPage";
+import { WorkLogPage } from "./pages/WorkLogPage";
 import { VehicleIncidentsPage } from "./pages/VehicleIncidentsPage";
 import { VehiclesPage } from "./pages/VehiclesPage";
 import { WorkerProfilePage } from "./pages/WorkerProfilePage";
@@ -86,6 +87,7 @@ function App() {
                 <Route path="/invoices" element={<InvoicesQueuePage />} />
                 <Route path="/reports/performance" element={<PerformanceReportPage />} />
                 <Route path="/reports/activities" element={<ActivitiesReportPage />} />
+                <Route path="/work-log" element={<WorkLogPage />} />
                 <Route path="/users" element={<UsersManagementPage />} />
                 <Route path="/users/:userId" element={<WorkerProfilePage />} />
                 <Route path="/financial-history" element={<FinancialHistoryPage />} />

@@ -490,6 +490,10 @@ model Activity {
   description   String?
   status        ActivityStatus @default(PENDIENTE)
   scheduledDate DateTime?
+  // Cronometro de la actividad: startedAt se marca cuando pasa a
+  // EN_PROGRESO (boton Iniciar) y completedAt cuando pasa a COMPLETADA
+  // (Terminar). La diferencia es lo que se trabajo (Registro de trabajos).
+  startedAt     DateTime?
   completedAt   DateTime?
 
   // Imagen de referencia opcional que sube ADMINISTRADOR/GERENTE/SUPERVISOR al crear/editar la
