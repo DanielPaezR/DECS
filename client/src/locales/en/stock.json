@@ -186,5 +186,50 @@
   "noProjectsMatch": "No project matches the search.",
   "searchUsages": "Search material, technician or activity",
   "reportToolOption": "Report damage or missing",
-  "reportToolSent": "Report sent: it shows in Damage or loss reports."
+  "reportToolSent": "Report sent: it shows in Damage or loss reports.",
+  "movements": {
+    "folder": "Movements",
+    "folderHint": "Deliveries, transfers and returns",
+    "title": "Movement history",
+    "intro": "Every Depot delivery, transfer between technicians, return and tool: from where to where, whether it was accepted, by whom and when.",
+    "typeLabel": "Type",
+    "allTypes": "All types",
+    "statusLabel": "Status",
+    "allStatuses": "All statuses",
+    "personLabel": "Technician",
+    "allPeople": "Everyone",
+    "searchPlaceholder": "Search material, technician, project or note",
+    "count_one": "{{count}} movement",
+    "count_other": "{{count}} movements",
+    "pendingCount_one": "{{count}} awaiting acceptance",
+    "pendingCount_other": "{{count}} awaiting acceptance",
+    "empty": "No movements yet.",
+    "noResults": "No movements match these filters.",
+    "sentBy": "Sent by: {{name}}",
+    "forProject": "Project: {{project}}",
+    "type": {
+      "ENTREGA": "Depot delivery",
+      "PASE": "Technician transfer",
+      "DEVOLUCION": "Return to Depot",
+      "BAN": "Van movement",
+      "HERRAMIENTA": "Tool"
+    },
+    "status": {
+      "PENDIENTE": "Pending",
+      "ACEPTADA": "Accepted",
+      "RECHAZADA": "Rejected",
+      "DEVUELTA": "Returned"
+    },
+    "columns": {
+      "sentAt": "Sent",
+      "type": "Type",
+      "item": "Material",
+      "quantity": "Quantity",
+      "from": "From",
+      "to": "To",
+      "status": "Status",
+      "resolvedAt": "Accepted / rejected",
+      "note": "Note"
+    }
+  }
 }

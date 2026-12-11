@@ -546,6 +546,15 @@ export function InventoryPage() {
                     <span className="folder-card__count">{t("techniciansFolderHint", { ns: "stock" })}</span>
                   </Link>
                 </li>
+                <li className="folder-card">
+                  <Link to="/inventory/movements" className="folder-card__open">
+                    <span className="folder-card__icon" aria-hidden="true">
+                      🔄
+                    </span>
+                    <span className="folder-card__name">{t("movements.folder", { ns: "stock" })}</span>
+                    <span className="folder-card__count">{t("movements.folderHint", { ns: "stock" })}</span>
+                  </Link>
+                </li>
               </>
             )}
             {folders.map((folder) => (
@@ -663,6 +672,9 @@ export function InventoryPage() {
               >
                 {t("deliverToolButton", { ns: "stock" })}
               </button>
+              <Link to="/inventory/movements" className="button-like">
+                {t("movements.title", { ns: "stock" })}
+              </Link>
             </>
           )}
         </div>

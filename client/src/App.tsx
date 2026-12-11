@@ -49,6 +49,7 @@ import { VehicleDetailPage } from "./pages/VehicleDetailPage";
 import { VehicleFuelPage } from "./pages/VehicleFuelPage";
 import { VehicleSendPage } from "./pages/VehicleSendPage";
 import { WorkLogPage } from "./pages/WorkLogPage";
+import { InventoryMovementsPage } from "./pages/InventoryMovementsPage";
 import { VehicleIncidentsPage } from "./pages/VehicleIncidentsPage";
 import { VehiclesPage } from "./pages/VehiclesPage";
 import { WorkerProfilePage } from "./pages/WorkerProfilePage";
@@ -100,6 +101,7 @@ function App() {
                 <Route path="/inventory/technicians/:userId" element={<InventoryTechniciansPage />} />
                 <Route path="/inventory/projects" element={<InventoryProjectsPage />} />
                 <Route path="/inventory/projects/:projectId" element={<InventoryProjectsPage />} />
+                <Route path="/inventory/movements" element={<InventoryMovementsPage />} />
                 <Route path="/inventory/:itemId/history" element={<InventoryItemHistoryPage />} />
                 <Route path="/material-requests" element={<MaterialRequestsPage />} />
                 <Route path="/fuel-requests" element={<FuelRequestsPage />} />

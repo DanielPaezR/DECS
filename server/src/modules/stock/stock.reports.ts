@@ -11,6 +11,7 @@ import {
 } from "../reports/reportDocument";
 import { getProjectUsageDetail, getTechnicianDetail } from "./stock.views";
 import { listDeliveries } from "./stock.service";
+import { movementsReport } from "./stock.movements";
 import type { ExportQuery } from "./stock.validators";
 import { INVENTORY_HOLDER_ROLES } from "./holders";
 
@@ -289,6 +290,16 @@ export async function generateStockExport(query: ExportQuery) {
       break;
     case "deliveries":
       doc = await deliveriesReport(query.from, query.to);
+      break;
+    case "movements":
+      doc = await movementsReport({
+        from: query.from,
+        to: query.to,
+        type: query.type,
+        status: query.status,
+        userId: query.userId,
+        q: query.q,
+      });
       break;
     default:
       doc = await generalReport();

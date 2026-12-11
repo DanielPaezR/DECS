@@ -5678,7 +5678,8 @@ th {
 }
 
 /* Registro de trabajos (tabla de horas por actividad) */
-.work-log-page .page-intro {
+.work-log-page .page-intro,
+.inventory-movements-page .page-intro {
   margin: 0 0 12px;
   color: var(--text);
   font-size: 14px;
@@ -5757,4 +5758,24 @@ th {
 
 .work-log-edit .form-error {
   flex-basis: 100%;
+}
+
+/* Historial de movimientos: tarjetas en el celular, tabla en pantalla grande. */
+.movements-route {
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.movements-table-wrapper {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .movements-cards {
+    display: none;
+  }
+
+  .movements-table-wrapper {
+    display: block;
+  }
 }

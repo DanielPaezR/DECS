@@ -186,5 +186,50 @@
   "noProjectsMatch": "Ningun proyekto no ta kuadra ku e búskeda.",
   "searchUsages": "Buska material, téknico òf aktividat",
   "reportToolOption": "Reportá daño òf falta",
-  "reportToolSent": "Reporte mandá: e ta aparesé den Reportenan di daño òf pèrdida."
+  "reportToolSent": "Reporte mandá: e ta aparesé den Reportenan di daño òf pèrdida.",
+  "movements": {
+    "folder": "Movimentonan",
+    "folderHint": "Entrega, pase i devolucion",
+    "title": "Historial di movimento",
+    "intro": "Cada entrega di Depósito, pase entre técnico, devolucion i herment: di unda pa unda, si nan a aceptá, ken i na ki ora.",
+    "typeLabel": "Tipo",
+    "allTypes": "Tur tipo",
+    "statusLabel": "Estado",
+    "allStatuses": "Tur estado",
+    "personLabel": "Técnico",
+    "allPeople": "Tur",
+    "searchPlaceholder": "Busca material, técnico, proyecto of nota",
+    "count_one": "{{count}} movimento",
+    "count_other": "{{count}} movimento",
+    "pendingCount_one": "{{count}} ta warda pa aceptá",
+    "pendingCount_other": "{{count}} ta warda pa aceptá",
+    "empty": "Ainda no tin movimento.",
+    "noResults": "No tin movimento cu e filtronan aki.",
+    "sentBy": "A manda: {{name}}",
+    "forProject": "Proyecto: {{project}}",
+    "type": {
+      "ENTREGA": "Entrega di Depósito",
+      "PASE": "Pase entre técnico",
+      "DEVOLUCION": "Devolucion na Depósito",
+      "BAN": "Movimento di Ban",
+      "HERRAMIENTA": "Herment"
+    },
+    "status": {
+      "PENDIENTE": "Pendiente",
+      "ACEPTADA": "Aceptá",
+      "RECHAZADA": "Rechasá",
+      "DEVUELTA": "Devolví"
+    },
+    "columns": {
+      "sentAt": "Mandá",
+      "type": "Tipo",
+      "item": "Material",
+      "quantity": "Cantidad",
+      "from": "Di",
+      "to": "Pa",
+      "status": "Estado",
+      "resolvedAt": "Aceptá / rechasá",
+      "note": "Nota"
+    }
+  }
 }

@@ -212,6 +212,57 @@ describe("devolucion de material de un tecnico al Deposito (la acepta Mary)", ()
   });
 });
 
+describe("historial de movimientos del inventario", () => {
+  it("muestra entregas y devoluciones con de/para, estado y hora de aceptacion; filtra por tecnico y estado", async () => {
+    const { mercaderista, worker, cable } = await setup();
+    const other = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO, name: "Tecnico Dos" });
+    const delivery = await request(app)
+      .post("/api/stock/deliveries")
+      .set(...authHeader(mercaderista.accessToken))
+      .send({ toUserId: worker.user.id, items: [{ itemId: cable.id, quantity: 10 }] });
+    await request(app)
+      .patch(`/api/stock/deliveries/batches/${delivery.body.deliveries[0].batchId}/resolve`)
+      .set(...authHeader(worker.accessToken))
+      .send({ approved: true });
+    const giveBack = await request(app)
+      .post("/api/stock/transfers")
+      .set(...authHeader(worker.accessToken))
+      .send({ toDeposit: true, itemId: cable.id, quantity: 2 });
+    await request(app)
+      .patch(`/api/stock/transfers/${giveBack.body.transfer.id}/resolve`)
+      .set(...authHeader(mercaderista.accessToken))
+      .send({ approved: true });
+    await request(app)
+      .post("/api/stock/deliveries")
+      .set(...authHeader(mercaderista.accessToken))
+      .send({ toUserId: other.user.id, items: [{ itemId: cable.id, quantity: 1 }] });
+
+    const res = await request(app)
+      .get("/api/stock/movements")
+      .query({ userId: worker.user.id })
+      .set(...authHeader(mercaderista.accessToken));
+    expect(res.status).toBe(200);
+    const rows = res.body.movements as Array<Record<string, unknown>>;
+    expect(rows).toHaveLength(2);
+    const entrega = rows.find((row) => row.type === "ENTREGA")!;
+    expect(entrega).toMatchObject({ from: "Depósito", to: "Tecnico Uno", status: "ACEPTADA", quantity: 10, resolvedBy: "Tecnico Uno" });
+    expect(entrega.resolvedAt).toBeTruthy();
+    const devolucion = rows.find((row) => row.type === "DEVOLUCION")!;
+    expect(devolucion).toMatchObject({ from: "Tecnico Uno", to: "Depósito", status: "ACEPTADA" });
+    expect(devolucion.resolvedBy).toBe(mercaderista.user.name);
+
+    const pending = await request(app)
+      .get("/api/stock/movements")
+      .query({ status: "PENDIENTE" })
+      .set(...authHeader(mercaderista.accessToken));
+    expect(pending.body.movements.some((row: { to: string }) => row.to === "Tecnico Dos")).toBe(true);
+    expect(pending.body.movements.every((row: { status: string }) => row.status === "PENDIENTE")).toBe(true);
+
+    const forbidden = await request(app).get("/api/stock/movements").set(...authHeader(worker.accessToken));
+    expect(forbidden.status).toBe(403);
+  });
+});
+
 describe("stock — material usado en proyectos", () => {
   async function withProjectAndActivity() {
     const base = await setup();
@@ -430,6 +481,7 @@ describe("stock — carpetas virtuales Tecnicos y Proyectos, borrado de items e 
       ["technician", worker.user.id],
       ["folder", folderId],
       ["deliveries", undefined],
+      ["movements", undefined],
       ["general", undefined],
     ];
     for (const [scope, id] of scopes) {

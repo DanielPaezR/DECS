@@ -3,6 +3,7 @@ import { asyncHandler } from "../../utils/asyncHandler";
 import * as stockService from "./stock.service";
 import * as stockViews from "./stock.views";
 import * as stockTransfers from "./stock.transfers";
+import { listMovements } from "./stock.movements";
 import { generateStockExport } from "./stock.reports";
 import {
   createDeliverySchema,
@@ -11,6 +12,7 @@ import {
   adjustTechnicianMaterialSchema,
   createUsageSchema,
   exportQuerySchema,
+  movementsQuerySchema,
   listDeliveriesQuerySchema,
   listUsagesQuerySchema,
   updateUsageSchema,
@@ -116,4 +118,9 @@ export const resolveDeliveryBatch = asyncHandler(async (req: Request, res: Respo
 
 export const depositMaterialReturns = asyncHandler(async (_req: Request, res: Response) => {
   res.json({ transfers: await stockTransfers.listPendingDepositMaterialReturns() });
+});
+
+// Historial de movimientos del inventario (entregas, pases, devoluciones, herramientas).
+export const movements = asyncHandler(async (req: Request, res: Response) => {
+  res.json({ movements: await listMovements(movementsQuerySchema.parse(req.query)) });
 });

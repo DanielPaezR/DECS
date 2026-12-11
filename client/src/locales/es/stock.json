@@ -186,5 +186,50 @@
   "noProjectsMatch": "Ningún proyecto coincide con la búsqueda.",
   "searchUsages": "Buscar material, técnico o actividad",
   "reportToolOption": "Reportar daño o faltante",
-  "reportToolSent": "Reporte enviado: aparece en Reportes de daño o pérdida."
+  "reportToolSent": "Reporte enviado: aparece en Reportes de daño o pérdida.",
+  "movements": {
+    "folder": "Movimientos",
+    "folderHint": "Entregas, pases y devoluciones",
+    "title": "Historial de movimientos",
+    "intro": "Cada entrega del Depósito, pase entre técnicos, devolución y herramienta: de dónde a dónde, si lo aceptaron, quién y a qué hora.",
+    "typeLabel": "Tipo",
+    "allTypes": "Todos los tipos",
+    "statusLabel": "Estado",
+    "allStatuses": "Todos los estados",
+    "personLabel": "Técnico",
+    "allPeople": "Todos",
+    "searchPlaceholder": "Buscar material, técnico, proyecto o nota",
+    "count_one": "{{count}} movimiento",
+    "count_other": "{{count}} movimientos",
+    "pendingCount_one": "{{count}} pendiente de aceptar",
+    "pendingCount_other": "{{count}} pendientes de aceptar",
+    "empty": "Todavía no hay movimientos.",
+    "noResults": "No hay movimientos con estos filtros.",
+    "sentBy": "Envió: {{name}}",
+    "forProject": "Proyecto: {{project}}",
+    "type": {
+      "ENTREGA": "Entrega del Depósito",
+      "PASE": "Pase entre técnicos",
+      "DEVOLUCION": "Devolución al Depósito",
+      "BAN": "Movimiento de Ban",
+      "HERRAMIENTA": "Herramienta"
+    },
+    "status": {
+      "PENDIENTE": "Pendiente",
+      "ACEPTADA": "Aceptada",
+      "RECHAZADA": "Rechazada",
+      "DEVUELTA": "Devuelta"
+    },
+    "columns": {
+      "sentAt": "Enviado",
+      "type": "Tipo",
+      "item": "Material",
+      "quantity": "Cantidad",
+      "from": "De",
+      "to": "Para",
+      "status": "Estado",
+      "resolvedAt": "Aceptado / rechazado",
+      "note": "Nota"
+    }
+  }
 }

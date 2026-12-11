@@ -1,3 +1,4 @@
+import { MOVEMENT_STATUSES, MOVEMENT_TYPES } from "./stock.movements";
 import { z } from "zod";
 import { MaterialUsageSource } from "@prisma/client";
 
@@ -83,11 +84,25 @@ export const resolveUserMaterialTransferSchema = z.object({
 });
 
 export const exportQuerySchema = z.object({
-  scope: z.enum(["general", "folder", "project", "technician", "deliveries"]),
+  scope: z.enum(["general", "folder", "project", "technician", "deliveries", "movements"]),
   id: z.string().min(1).optional(),
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   format: z.enum(["xlsx", "pdf"]).default("xlsx"),
+  // Filtros extra del historial de movimientos (scope "movements").
+  type: z.enum(MOVEMENT_TYPES).optional(),
+  status: z.enum(MOVEMENT_STATUSES).optional(),
+  userId: z.string().min(1).optional(),
+  q: z.string().optional(),
+});
+
+export const movementsQuerySchema = z.object({
+  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  type: z.enum(MOVEMENT_TYPES).optional(),
+  status: z.enum(MOVEMENT_STATUSES).optional(),
+  userId: z.string().min(1).optional(),
+  q: z.string().optional(),
 });
 
 export type CreateDeliveryInput = z.infer<typeof createDeliverySchema>;

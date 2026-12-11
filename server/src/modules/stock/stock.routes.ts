@@ -43,5 +43,7 @@ stockRouter.patch(
 stockRouter.get("/views/projects", authorize(...INVENTORY_ROLES), stockController.projects);
 stockRouter.get("/views/projects/:projectId", authorize(...INVENTORY_ROLES), stockController.projectDetail);
 
+stockRouter.get("/movements", authorize(...INVENTORY_ROLES), stockController.movements);
+
 // Informes Excel/PDF.
 stockRouter.get("/export", authorize(...INVENTORY_ROLES), stockController.exportReport);

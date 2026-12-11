@@ -116,10 +116,15 @@ export async function downloadPayrollExport(
 }
 
 export interface StockExportParams {
-  scope: "general" | "folder" | "project" | "technician" | "deliveries";
+  scope: "general" | "folder" | "project" | "technician" | "deliveries" | "movements";
   id?: string;
   from?: string;
   to?: string;
+  /** Filtros del historial de movimientos (scope "movements"). */
+  type?: string;
+  status?: string;
+  userId?: string;
+  q?: string;
   format: ReportExportFormat;
 }
 
