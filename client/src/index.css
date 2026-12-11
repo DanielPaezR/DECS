@@ -5158,10 +5158,127 @@ th {
 /* Historiales: buscador + mes + dia */
 .history-filters {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px 12px;
+  flex-direction: column;
+  gap: 10px;
   margin: 8px 0 16px;
+}
+
+.history-filters__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+/* Calendario del mes de los filtros (misma idea que Actividades). */
+.filter-calendar {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  padding: 10px;
+  max-width: 460px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.filter-calendar__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.filter-calendar__header button {
+  min-width: 40px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+}
+
+.filter-calendar__month {
+  font-size: 16px;
+  color: var(--text-h);
+  text-transform: capitalize;
+}
+
+.filter-calendar__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 6px 0 8px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.filter-calendar__status button {
+  font-size: 13px;
+  padding: 4px 10px;
+  min-height: 30px;
+}
+
+.filter-calendar__weekdays,
+.filter-calendar__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.filter-calendar__weekdays span {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+  text-transform: capitalize;
+}
+
+.filter-calendar__day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 42px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-h);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.filter-calendar__day--outside {
+  opacity: 0.45;
+}
+
+.filter-calendar__day--today {
+  border-color: var(--accent);
+}
+
+.filter-calendar__day--has {
+  font-weight: 700;
+}
+
+.filter-calendar__day--selected {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.filter-calendar__count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
 }
 
 .history-filters__search {

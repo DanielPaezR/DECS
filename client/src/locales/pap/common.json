@@ -291,6 +291,13 @@
     "clear": "Kita filter",
     "pending": "Pendiente ({{count}})",
     "past": "Historia ({{count}})",
-    "noMatches": "No tin registro ku e filternan ei"
+    "noMatches": "No tin registro ku e filternan ei",
+    "showingAll": "Ta mustra: tur kos",
+    "showingMonth": "Ta mustra: {{month}} {{year}}",
+    "showingDay": "Ta mustra: {{day}} di {{month}}",
+    "seeAll": "Mira tur",
+    "onlyThisMonth": "Djis e luna aki",
+    "prevMonth": "Luna anterior",
+    "nextMonth": "Siguiente luna"
   }
 }

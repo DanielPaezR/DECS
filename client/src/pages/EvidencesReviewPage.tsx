@@ -125,7 +125,12 @@ export function EvidencesReviewPage() {
         </label>
       </PageHeader>
 
-      <HistoryFilters value={filter} onChange={setFilter} placeholder={t("searchPlaceholder", { ns: "evidences" })} />
+      <HistoryFilters
+        value={filter}
+        onChange={setFilter}
+        placeholder={t("searchPlaceholder", { ns: "evidences" })}
+        dates={(evidences ?? []).map((evidence) => arubaDayKey(evidence.createdAt))}
+      />
 
       {isLoading && <p className="page-loading">{t("loading", { ns: "common" })}</p>}
 

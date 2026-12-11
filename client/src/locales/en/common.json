@@ -291,6 +291,13 @@
     "clear": "Clear filters",
     "pending": "Pending ({{count}})",
     "past": "History ({{count}})",
-    "noMatches": "No records match those filters"
+    "noMatches": "No records match those filters",
+    "showingAll": "Showing: everything",
+    "showingMonth": "Showing: {{month}} {{year}}",
+    "showingDay": "Showing: {{month}} {{day}}",
+    "seeAll": "See all",
+    "onlyThisMonth": "Only this month",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month"
   }
 }

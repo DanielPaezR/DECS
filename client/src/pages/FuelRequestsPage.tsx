@@ -301,7 +301,12 @@ export function FuelRequestsPage() {
           ))}
         </select>
       </label>
-      <HistoryFilters value={history} onChange={setHistory} placeholder={t("searchPlaceholder", { ns: "fuelRequests" })} />
+      <HistoryFilters
+        value={history}
+        onChange={setHistory}
+        placeholder={t("searchPlaceholder", { ns: "fuelRequests" })}
+        dates={(requests ?? []).map(dayOf)}
+      />
 
       {isLoading && <p className="page-loading">{t("loading", { ns: "common" })}</p>}
 

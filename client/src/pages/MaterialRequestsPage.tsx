@@ -214,7 +214,12 @@ export function MaterialRequestsPage() {
           ))}
         </select>
       </label>
-      <HistoryFilters value={history} onChange={setHistory} placeholder={t("searchPlaceholder", { ns: "materialRequests" })} />
+      <HistoryFilters
+        value={history}
+        onChange={setHistory}
+        placeholder={t("searchPlaceholder", { ns: "materialRequests" })}
+        dates={(requests ?? []).map((request) => arubaDayKey(request.createdAt))}
+      />
 
       {isLoading && <p className="page-loading">{t("loading", { ns: "common" })}</p>}
 

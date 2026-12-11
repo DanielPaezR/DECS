@@ -291,6 +291,13 @@
     "clear": "Quitar filtros",
     "pending": "Pendientes ({{count}})",
     "past": "Historial ({{count}})",
-    "noMatches": "No hay registros con esos filtros"
+    "noMatches": "No hay registros con esos filtros",
+    "showingAll": "Mostrando: todo",
+    "showingMonth": "Mostrando: {{month}} {{year}}",
+    "showingDay": "Mostrando: {{day}} de {{month}}",
+    "seeAll": "Ver todo",
+    "onlyThisMonth": "Solo este mes",
+    "prevMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente"
   }
 }

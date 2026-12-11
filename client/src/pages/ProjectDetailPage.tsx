@@ -668,6 +668,7 @@ export function ProjectDetailPage() {
               value={activityFilter}
               onChange={setActivityFilter}
               placeholder={t("searchPlaceholder", { ns: "activities" })}
+              dates={project.activities.map((activity) => arubaDayKey(activity.scheduledDate ?? activity.createdAt))}
             />
           )}
 

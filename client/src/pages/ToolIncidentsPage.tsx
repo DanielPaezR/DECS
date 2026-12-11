@@ -160,7 +160,12 @@ export function ToolIncidentsPage() {
           <option value="RESUELTO">{t("statusResolved", { ns: "toolIncidents" })}</option>
         </select>
       </label>
-      <HistoryFilters value={history} onChange={setHistory} placeholder={t("searchPlaceholder", { ns: "toolIncidents" })} />
+      <HistoryFilters
+        value={history}
+        onChange={setHistory}
+        placeholder={t("searchPlaceholder", { ns: "toolIncidents" })}
+        dates={(reports ?? []).map((report) => arubaDayKey(report.reportedAt))}
+      />
 
       {isLoading && <p className="page-loading">{t("loading", { ns: "common" })}</p>}
 

@@ -205,7 +205,12 @@ export function InventoryProjectsPage() {
 
       {detail && filtered && (
         <>
-          <HistoryFilters value={filter} onChange={setFilter} placeholder={t("searchUsages", { ns: "stock" })} />
+          <HistoryFilters
+            value={filter}
+            onChange={setFilter}
+            placeholder={t("searchUsages", { ns: "stock" })}
+            dates={detail.usages.map((usage) => arubaDayKey(usage.createdAt))}
+          />
           {filtered.totalCost > 0 && (
             <p className="card-description">{t("totalCost", { ns: "stock", amount: formatCurrency(filtered.totalCost) })}</p>
           )}
