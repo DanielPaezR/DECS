@@ -3,7 +3,7 @@ import { arubaDateKey } from "../../utils/geo";
 import type { ReportDocument } from "../reports/reportDocument";
 
 /**
- * Historial de movimientos del inventario (para Mary): de donde salio cada
+ * Historial de movimientos del inventario (para Mercaderista y gestion): de donde salio cada
  * material o herramienta, a quien fue, si lo aceptaron y a que hora. Junta
  * en una sola lista las distintas tablas de movimientos:
  * - ENTREGA: Deposito -> tecnico (MaterialDelivery)

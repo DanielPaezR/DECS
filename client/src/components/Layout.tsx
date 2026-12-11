@@ -232,7 +232,7 @@ export function Layout() {
                   <NavCount count={alertCounts.evidences} />
                 </NavLink>
               )}
-              {(isManagerRole(user.role) || user.role === "MERCADERISTA") && (
+              {isManagerRole(user.role) && (
                 <NavLink to="/work-log" className={navLinkClassName}>
                   {t("nav.workLog", { ns: "common" })}
                 </NavLink>

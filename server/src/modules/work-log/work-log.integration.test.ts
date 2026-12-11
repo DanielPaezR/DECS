@@ -15,7 +15,7 @@ describe("cronometro de actividades y registro de trabajos", () => {
   it("Iniciar marca startedAt y Terminar completedAt; el registro calcula la duracion", async () => {
     const manager = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
     const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
-    const mary = await createAndLoginUser(app, { role: Role.MERCADERISTA });
+    const mercaderista = await createAndLoginUser(app, { role: Role.MERCADERISTA });
     const project = await createTestProject({ name: "Paraguana 7 D", createdById: manager.user.id });
     const activity = await createTestActivity({ projectId: project.id, assignedUserIds: [worker.user.id] });
 
@@ -38,10 +38,14 @@ describe("cronometro de actividades y registro de trabajos", () => {
     expect(new Date(done.body.activity.startedAt).getTime()).toBe(start.getTime());
     expect(new Date(done.body.activity.completedAt).getTime()).toBe(end.getTime());
 
+    // Mercaderista no ve horas trabajadas.
+    const denied = await request(app).get("/api/work-log").set(...authHeader(mercaderista.accessToken));
+    expect(denied.status).toBe(403);
+
     const log = await request(app)
       .get("/api/work-log")
       .query({ projectId: project.id })
-      .set(...authHeader(mary.accessToken));
+      .set(...authHeader(manager.accessToken));
     expect(log.status).toBe(200);
     expect(log.body.rows).toHaveLength(1);
     expect(log.body.rows[0].minutes).toBe(30);
@@ -51,7 +55,7 @@ describe("cronometro de actividades y registro de trabajos", () => {
     const file = await request(app)
       .get("/api/work-log/export")
       .query({ projectId: project.id, format: "xlsx" })
-      .set(...authHeader(mary.accessToken));
+      .set(...authHeader(manager.accessToken));
     expect(file.status).toBe(200);
     expect(file.headers["content-type"]).toContain("spreadsheetml");
   });
