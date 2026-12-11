@@ -60,6 +60,7 @@
     "count_one": "{{count}} aktividat",
     "count_other": "{{count}} aktividat",
     "open_one": "{{count}} pa hasi",
-    "open_other": "{{count}} pa hasi"
+    "open_other": "{{count}} pa hasi",
+    "backToDay": "Proyektonan di e dia"
   }
 }

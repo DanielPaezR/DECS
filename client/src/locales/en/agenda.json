@@ -60,6 +60,7 @@
     "count_one": "{{count}} activity",
     "count_other": "{{count}} activities",
     "open_one": "{{count}} to do",
-    "open_other": "{{count}} to do"
+    "open_other": "{{count}} to do",
+    "backToDay": "Projects of the day"
   }
 }

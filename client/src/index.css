@@ -5526,3 +5526,27 @@ th {
   color: var(--text-h);
   box-sizing: border-box;
 }
+
+/* Agenda: carpetas de proyectos del dia elegido, 2 por fila. */
+.agenda-project-grid--day {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 720px) {
+  .agenda-project-grid--day {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.agenda-day-section .agenda-project-current {
+  margin-bottom: 12px;
+}
+
+.agenda-day-section .agenda-project-back {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.agenda-project-back--bottom {
+  margin-top: 12px;
+}
