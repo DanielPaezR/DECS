@@ -3,6 +3,7 @@ import { ActivityTimeLine } from "./ActivityTimeLine";
 import { Link } from "react-router-dom";
 import { translateStatus } from "../i18n/statusLabel";
 import type { Activity } from "../types/activity";
+import { shortPersonName } from "../utils/personName";
 
 function activityStatusBadgeClassName(status: Activity["status"]): string {
   // Mismo criterio que ProjectDetailPage/MyActivityCard: OMITIDA reusa el
@@ -46,7 +47,7 @@ export function AgendaActivityCard({ activity }: AgendaActivityCardProps) {
       <span className="card-meta">
         {activity.assignments.length === 0
           ? t("unassigned", { ns: "activities" })
-          : `${t("assignedTo", { ns: "activities" })}: ${activity.assignments.map((assignment) => assignment.user.name).join(", ")}`}
+          : `${t("assignedTo", { ns: "activities" })}: ${activity.assignments.map((assignment) => shortPersonName(assignment.user.name)).join(", ")}`}
       </span>
 
       <ActivityTimeLine activity={activity} />

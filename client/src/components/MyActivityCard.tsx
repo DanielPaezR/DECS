@@ -75,6 +75,8 @@ interface MyActivityCardProps {
    * por estado (ver activity-card--stripe-* en index.css), sin duplicar el
    * resto de la tarjeta. */
   className?: string;
+  /** Dentro de la carpeta de un proyecto el nombre ya esta arriba: no repetirlo. */
+  hideProject?: boolean;
 }
 
 /**
@@ -104,7 +106,7 @@ function activityStatusBadgeClassName(status: ActivityStatus): string {
   return status === "OMITIDA" || status === "PAUSADA" ? "status-badge status-badge--warning" : "status-badge";
 }
 
-export function MyActivityCard({ activity, onActivityUpdated, className }: MyActivityCardProps) {
+export function MyActivityCard({ activity, onActivityUpdated, className, hideProject = false }: MyActivityCardProps) {
   const { t } = useTranslation(["activities", "stock", "common"]);
   const { user } = useAuth();
 
@@ -400,7 +402,7 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
         </span>
       </div>
 
-      {activity.project && (
+      {activity.project && !hideProject && (
         <span className="card-meta">
           {t("mine.project", { ns: "activities" })}: {activity.project.name}
         </span>

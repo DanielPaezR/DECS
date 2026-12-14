@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { Activity, ActivityPause } from "../types/activity";
 import { formatClockTime, pausedMinutes, workedMinutes, workerTimer } from "../utils/activityTimer";
 import { formatHoursFromMinutes } from "../utils/formatHours";
+import { shortPersonName } from "../utils/personName";
 
 interface Timer {
   startedAt: string | null;
@@ -80,7 +81,7 @@ export function ActivityTimeLine({
       .filter((assignment) => assignment.startedAt)
       .map((assignment) => ({
         key: assignment.userId,
-        name: assignment.user.name.split(" ")[0],
+        name: shortPersonName(assignment.user.name),
         text: timerText(t, workerTimer(activity, assignment.userId)!, done),
       }));
   } else {

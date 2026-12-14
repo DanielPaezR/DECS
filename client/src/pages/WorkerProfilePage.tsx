@@ -20,6 +20,7 @@ import type { WorkerProfile } from "../types/workerProfile";
 import { formatCurrency, formatHourlyRate } from "../utils/formatCurrency";
 import { timeAgo } from "../utils/timeAgo";
 import { formatHoursFromDecimal } from "../utils/formatHours";
+import { KebabMenu } from "../components/KebabMenu";
 
 interface EditFormState {
   name: string;
@@ -538,20 +539,34 @@ export function WorkerProfilePage() {
               {t("actions.edit", { ns: "common" })}
             </button>
             <ExportReportButtons type="worker" id={userId} />
-            <button type="button" onClick={() => setIsResetPasswordOpen(true)}>
-              {t("profile.resetPasswordButton", { ns: "users" })}
-            </button>
-            {profile.user.isActive ? (
-              <button type="button" className="danger-button" onClick={() => setIsDeactivateConfirmOpen(true)}>
-                {t("profile.deactivateButton", { ns: "users" })}
-              </button>
-            ) : (
+            {!profile.user.isActive && (
               <button type="button" onClick={() => void handleReactivate()} disabled={isReactivating}>
                 {isReactivating
                   ? t("profile.reactivating", { ns: "users" })
                   : t("profile.reactivateButton", { ns: "users" })}
               </button>
             )}
+            {/* Lo que se usa poco (y desactivar, que no se debe tocar sin querer) va en el menu. */}
+            <KebabMenu
+              label={t("actions.more", { ns: "common" })}
+              items={[
+                {
+                  key: "reset-password",
+                  label: t("profile.resetPasswordButton", { ns: "users" }),
+                  onSelect: () => setIsResetPasswordOpen(true),
+                },
+                ...(profile.user.isActive
+                  ? [
+                      {
+                        key: "deactivate",
+                        label: t("profile.deactivateButton", { ns: "users" }),
+                        onSelect: () => setIsDeactivateConfirmOpen(true),
+                        danger: true,
+                      },
+                    ]
+                  : []),
+              ]}
+            />
           </div>
         )}
       </PageHeader>

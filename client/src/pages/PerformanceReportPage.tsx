@@ -13,6 +13,7 @@ import type { Project } from "../types/project";
 import type { PerformanceReport } from "../types/performanceReport";
 import { formatCurrency } from "../utils/formatCurrency";
 import { formatHoursFromDecimal } from "../utils/formatHours";
+import { shortPersonName } from "../utils/personName";
 
 function toStartOfDayIso(dateStr: string): string {
   return `${dateStr}T00:00:00.000Z`;
@@ -274,7 +275,7 @@ export function PerformanceReportPage() {
                   <tbody>
                     {report.evidenceApproval.byWorker.map((row) => (
                       <tr key={row.userId}>
-                        <td>{row.userName}</td>
+                        <td title={row.userName}>{shortPersonName(row.userName)}</td>
                         <td>{row.approved}</td>
                         <td>{row.rejected}</td>
                         <td>{formatRate(row.rate, noDataLabel)}</td>
@@ -304,7 +305,7 @@ export function PerformanceReportPage() {
                   <tbody>
                     {report.productivityByWorker.map((row) => (
                       <tr key={row.userId}>
-                        <td>{row.userName}</td>
+                        <td title={row.userName}>{shortPersonName(row.userName)}</td>
                         <td>{row.completedActivities}</td>
                         <td>{formatHoursFromDecimal(row.hoursWorked)}</td>
                         <td>{row.activitiesPerHour === null ? noDataLabel : row.activitiesPerHour}</td>

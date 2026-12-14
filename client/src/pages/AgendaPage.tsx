@@ -477,6 +477,8 @@ export function AgendaPage() {
         </span>
       </div>
 
+      {/* El tecnico solo ve lo suyo: los filtros le ocupan media pantalla sin servirle. */}
+      {canManageAgenda && (
       <FilterBar
         onClear={() => {
           setFilterUserId("");
@@ -508,6 +510,7 @@ export function AgendaPage() {
           </select>
         </label>
       </FilterBar>
+      )}
 
       {isLoading && <p className="page-loading">{t("loading", { ns: "common" })}</p>}
 
@@ -630,7 +633,7 @@ export function AgendaPage() {
                     <ul className="card-list">
                       {selectedDayActivities.map((activity) =>
                         isWorker || activity.assignments?.some((assignment) => assignment.userId === user?.id) ? (
-                          <MyActivityCard key={activity.id} activity={activity} onActivityUpdated={handleActivityUpdated} />
+                          <MyActivityCard key={activity.id} activity={activity} onActivityUpdated={handleActivityUpdated} hideProject />
                         ) : (
                           <AgendaActivityCard key={activity.id} activity={activity} />
                         ),

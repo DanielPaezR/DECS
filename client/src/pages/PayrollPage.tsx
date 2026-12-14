@@ -325,7 +325,7 @@ export function PayrollPage() {
       <section>
         <h2 className="section-label">{t("listTitle")}</h2>
 
-        <div className="card-actions">
+        <div className="payroll-run-filters">
           <label>
             {t("filterWorkerLabel")}
             <select value={filterUserId} onChange={(event) => setFilterUserId(event.target.value)}>

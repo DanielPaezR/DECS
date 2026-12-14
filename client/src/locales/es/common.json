@@ -15,7 +15,8 @@
     "delete": "Eliminar",
     "deleting": "Eliminando...",
     "close": "Cerrar",
-    "back": "Atrás"
+    "back": "Atrás",
+    "more": "Más opciones"
   },
   "filters": {
     "title": "Filtros",

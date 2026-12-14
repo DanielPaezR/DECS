@@ -20,6 +20,7 @@ import { StockReportButtons } from "../components/StockReportButtons";
 import { useAuth } from "../context/AuthContext";
 import { isTopManagerRole } from "../types/auth";
 import type { StockItem, StockRow, TechnicianDetail, TechnicianSummary } from "../types/stock";
+import { shortPersonName } from "../utils/personName";
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
@@ -279,7 +280,7 @@ export function InventoryTechniciansPage() {
                       technician.inventoryEmoji || "👷"
                     )}
                   </span>
-                  <span className="folder-card__name">{technician.name}</span>
+                  <span className="folder-card__name" title={technician.name}>{shortPersonName(technician.name)}</span>
                   {!technician.isActive && <span className="status-badge status-badge--muted">{t("inactiveBadge", { ns: "stock" })}</span>}
                   <span className="folder-card__count">{t("toolCount", { ns: "stock", count: technician.toolCount })}</span>
                   <span className="folder-card__count">

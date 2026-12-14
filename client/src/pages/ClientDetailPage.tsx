@@ -13,6 +13,7 @@ import { isManagerRole, isTopManagerRole } from "../types/auth";
 import type { ClientDetail } from "../types/client";
 import type { ClientPaymentsListResponse } from "../types/payment";
 import { formatCurrency } from "../utils/formatCurrency";
+import { KebabMenu } from "../components/KebabMenu";
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
@@ -159,10 +160,12 @@ export function ClientDetailPage() {
               {t("actions.edit", { ns: "common" })}
             </button>
             {isTopManagerRole(user.role) && <ExportReportButtons type="client" id={clientId} />}
+            {/* Eliminar va en el menu: que no se toque sin querer. */}
             {isTopManagerRole(user.role) && (
-              <button type="button" className="danger-button" onClick={() => setIsDeleteOpen(true)}>
-                {t("actions.delete", { ns: "common" })}
-              </button>
+              <KebabMenu
+                label={t("actions.more", { ns: "common" })}
+                items={[{ key: "delete", label: t("actions.delete", { ns: "common" }), onSelect: () => setIsDeleteOpen(true), danger: true }]}
+              />
             )}
           </div>
         )}

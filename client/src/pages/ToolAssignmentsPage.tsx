@@ -10,6 +10,7 @@ import { isInventoryRole } from "../types/auth";
 import type { User } from "../types/auth";
 import type { InventoryItem, ToolAssignment, ToolAssignmentVehicle } from "../types/inventory";
 import type { Vehicle } from "../types/vehicle";
+import { shortPersonName } from "../utils/personName";
 
 function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -23,7 +24,7 @@ function vehicleLabel(vehicle: ToolAssignmentVehicle): string {
  * es una persona O un vehiculo (la Ban como mini-inventario movil) --
  * exactamente uno de los dos llega no-null. */
 function holderName(user: { name: string } | null, vehicle: ToolAssignmentVehicle | null): string {
-  return user?.name ?? (vehicle ? vehicleLabel(vehicle) : "—");
+  return user ? shortPersonName(user.name) : vehicle ? vehicleLabel(vehicle) : "—";
 }
 
 export function ToolAssignmentsPage() {
@@ -263,7 +264,7 @@ export function ToolAssignmentsPage() {
                 {assignment.condition && <p className="card-description">{assignment.condition}</p>}
 
                 {assignment.pendingTransferRequest && (
-                  <span className="status-badge status-badge--warning">
+                  <span className="status-badge status-badge--warning status-badge--wrap">
                     {t("pendingTransferBadge", {
                       ns: "toolAssignments",
                       name: holderName(

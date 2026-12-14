@@ -29,6 +29,7 @@ import type { HistoryFilterValue } from "../utils/historyFilter";
 import { isValidGoogleMapsUrl, resolveMapsUrl } from "../utils/mapsUrl";
 import { downloadReportExport } from "../utils/reportExport";
 import type { ReportExportFormat } from "../utils/reportExport";
+import { shortPersonName } from "../utils/personName";
 
 interface ProjectEditFormState {
   name: string;
@@ -758,7 +759,7 @@ export function ProjectDetailPage() {
                     {activity.assignments.length === 0
                       ? t("unassigned", { ns: "activities" })
                       : `${t("assignedTo", { ns: "activities" })}: ${activity.assignments
-                          .map((assignment) => assignment.user.name)
+                          .map((assignment) => shortPersonName(assignment.user.name))
                           .join(", ")}`}
                   </span>
                   <span className="card-meta">

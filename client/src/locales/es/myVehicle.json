@@ -149,7 +149,7 @@
     },
     "sending": "Enviando...",
     "transferHint": "No se mueve nada hasta que el otro técnico lo acepte en su app.",
-    "returnHint": "No se mueve nada hasta que el Depósito (Mary) lo acepte.",
+    "returnHint": "No se mueve nada hasta que el Depósito lo acepte.",
     "transferSent": "Listo: le llegó la notificación y tiene que aceptarlo.",
     "returnSent": "Listo: el Depósito tiene que aceptar la devolución.",
     "toolFromDeposit": "El Depósito te envió esta herramienta",

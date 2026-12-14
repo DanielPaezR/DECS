@@ -13,6 +13,7 @@ import { isManagerRole } from "../types/auth";
 import type { User } from "../types/auth";
 import type { TimeEntry, UserDaySummary } from "../types/timeEntry";
 import { formatHoursFromMinutes } from "../utils/formatHours";
+import { shortPersonName } from "../utils/personName";
 
 type RowStatus = "working" | "onBreak" | "finished" | "absent";
 
@@ -177,7 +178,7 @@ export function HoursTeamPage() {
                         />
                       )}
                       <div>
-                        <strong>{row.name}</strong>
+                        <strong title={row.name}>{shortPersonName(row.name)}</strong>
                         <br />
                         <span
                           className={

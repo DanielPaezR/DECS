@@ -13,6 +13,7 @@ import type { User } from "../types/auth";
 import type { DaySummary, UserDaySummary } from "../types/timeEntry";
 import { addDays, dayKey, getWeekDays } from "../utils/calendarDays";
 import { formatHoursFromMinutes } from "../utils/formatHours";
+import { shortPersonName } from "../utils/personName";
 
 interface Row {
   userId: string;
@@ -215,7 +216,7 @@ export function HoursTimesheetsPage() {
               {rows.map((row) => (
                 <tr key={row.userId}>
                   <td>
-                    <strong>{row.name}</strong>
+                    <strong title={row.name}>{shortPersonName(row.name)}</strong>
                   </td>
                   {weekKeys.map((key) => {
                     const day = dayOf(row, key);

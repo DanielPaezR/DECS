@@ -195,7 +195,8 @@ export function SupervisorDashboardPage() {
           <p>{t("supervisor.empty", { ns: "dashboard" })}</p>
         ) : (
           <div className="status-columns">
-            {STATUS_ORDER.map((status) => (
+            {/* Solo los estados que tienen algo hoy (cajas vacias solo ocupan pantalla). */}
+            {STATUS_ORDER.filter((status) => (data.activitiesToday.byStatus[status] ?? []).length > 0).map((status) => (
               <div key={status} className="status-column">
                 <h3>{translateStatus(t, "common", "activityStatus", status)}</h3>
                 <ul>

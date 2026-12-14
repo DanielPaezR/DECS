@@ -5956,3 +5956,61 @@ form.inline-form,
     display: block;
   }
 }
+
+/* Ningun selector se sale de la pantalla en celular (nombres largos en las opciones). */
+select {
+  max-width: 100%;
+}
+
+.payroll-run-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.payroll-run-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 200px;
+  font-size: 14px;
+}
+
+.payroll-run-filters select {
+  width: 100%;
+  min-height: 44px;
+  font-size: 16px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-h);
+}
+
+.status-badge--wrap {
+  white-space: normal;
+}
+
+/* Tarjetas de numeros: de a dos en celular (antes una por fila, cada una
+   ocupaba media pantalla). */
+@media (max-width: 599px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .stat-card {
+    padding: 12px;
+  }
+
+  .stat-card__value {
+    font-size: 22px;
+  }
+
+  .stat-card__label {
+    font-size: 11px;
+  }
+}
