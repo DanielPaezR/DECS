@@ -658,7 +658,7 @@ export function ProjectDetailPage() {
           <div className="page-header">
             <h2>{t("listTitle", { ns: "activities" })}</h2>
             {canManage && (
-              <button type="button" onClick={() => setIsFormOpen((open) => !open)}>
+              <button type="button" onClick={() => setIsFormOpen(true)}>
                 {t("createButton", { ns: "activities" })}
               </button>
             )}
@@ -690,15 +690,20 @@ export function ProjectDetailPage() {
             </label>
           )}
 
+          {/* Ventana encima de todo (como en Agenda): dentro de la pagina
+              quedaba debajo del calendario y parecia que el boton no hacia nada. */}
           {canManage && isFormOpen && projectId && (
-            <ActivityCreateForm
-              projectId={projectId}
-              onCreated={async () => {
-                setIsFormOpen(false);
-                await loadProject(projectId);
-              }}
-              onCancel={() => setIsFormOpen(false)}
-            />
+            <div className="modal-overlay" role="presentation" onClick={() => setIsFormOpen(false)}>
+              <ActivityCreateForm
+                className="modal-panel agenda-form-panel inline-form"
+                projectId={projectId}
+                onCreated={async () => {
+                  setIsFormOpen(false);
+                  await loadProject(projectId);
+                }}
+                onCancel={() => setIsFormOpen(false)}
+              />
+            </div>
           )}
 
           {project.activities.length === 0 ? (

@@ -7,6 +7,7 @@ import { useAuth } from "../context/AuthContext";
 import { useGeofenceCheck } from "../hooks/useGeofenceCheck";
 import { useMyUnresolvedEmergencies } from "../hooks/useMyUnresolvedEmergencies";
 import { useNavAlerts } from "../hooks/useNavAlerts";
+import { useRevealOpenedPanels } from "../hooks/useRevealOpenedPanels";
 import { flushEvidenceQueue } from "../offline/evidenceQueue";
 import { getHoursTabs, isHoursPath } from "../utils/hoursTabs";
 import { isInventoryRole, isManagerRole, isTimeTrackingRole, isTopManagerRole, isInventoryHolderRole } from "../types/auth";
@@ -38,6 +39,7 @@ export function Layout() {
   const { user, permissions, logout } = useAuth();
   const location = useLocation();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  useRevealOpenedPanels();
   // Colapsado por defecto cada vez que se abre el drawer (ver openDrawer) —
   // no debe "recordar" el estado expandido de una apertura anterior.
   const [isQuickSettingsOpen, setIsQuickSettingsOpen] = useState(false);

@@ -5845,3 +5845,13 @@ th {
   padding: 8px 4px;
   line-height: 1.2;
 }
+
+/* Formularios/paneles que se abren dentro de la pagina: al deslizar hasta
+   ellos (useRevealOpenedPanels) no quedan tapados por la barra de arriba. */
+form.inline-form,
+.salary-panel,
+.material-usage-panel,
+.evidence-list,
+.work-log-edit {
+  scroll-margin-top: 72px;
+}
