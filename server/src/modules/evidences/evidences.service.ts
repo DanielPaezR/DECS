@@ -4,7 +4,9 @@ import {
   deleteImage,
   ensureMediaWithinSizeLimit,
   EVIDENCES_FOLDER,
+  findUploadedVideo,
   isVideoMimeType,
+  signDirectVideoUpload,
   uploadImage,
 } from "../../config/storage";
 import { ApiError } from "../../utils/ApiError";
@@ -110,6 +112,54 @@ export async function uploadEvidence(
   // Fire-and-forget, mismo criterio que emergencies.service.ts::assignWorker:
   // subir una evidencia debe sentirse rapido para el trabajador en el
   // campo, no esperar el push de cada manager antes de responder.
+  notifyManagersOfNewEvidence(activity.title, activity.project.name).catch((error) => {
+    console.error(`No se pudo notificar la nueva evidencia de la actividad ${activityId}:`, error);
+  });
+
+  return evidence;
+}
+
+/** Firma para subir un video de evidencia directo a Cloudinary (ver signDirectVideoUpload). */
+export async function signEvidenceVideoUpload(user: AuthUser, activityId: string) {
+  await ensureActivityAccess(user, activityId);
+  return signDirectVideoUpload(EVIDENCES_FOLDER);
+}
+
+/** Registra como evidencia un video que el telefono ya subio directo a
+ * Cloudinary. Solo se acepta algo dentro de la carpeta de evidencias y que
+ * Cloudinary confirme que existe. */
+export async function registerUploadedEvidenceVideo(
+  user: AuthUser,
+  activityId: string,
+  publicId: string,
+  description?: string,
+) {
+  const activity = await ensureActivityAccess(user, activityId);
+  if (!publicId.startsWith(`${EVIDENCES_FOLDER}/`)) {
+    throw ApiError.badRequest(ErrorCode.UPLOAD_ERROR, "El video no corresponde a una evidencia");
+  }
+  const existing = await prisma.evidence.findFirst({ where: { imagePublicId: publicId }, include: evidenceInclude });
+  if (existing) {
+    // Reintento del mismo registro (se corto la señal justo despues de subir).
+    return existing;
+  }
+  const uploaded = await findUploadedVideo(publicId);
+  if (!uploaded) {
+    throw ApiError.badRequest(ErrorCode.UPLOAD_ERROR, "No se encontró el video subido");
+  }
+
+  const evidence = await prisma.evidence.create({
+    data: {
+      activityId,
+      uploadedById: user.id,
+      imageUrl: uploaded.url,
+      imagePublicId: uploaded.publicId,
+      mediaType: MediaType.VIDEO,
+      description,
+    },
+    include: evidenceInclude,
+  });
+
   notifyManagersOfNewEvidence(activity.title, activity.project.name).catch((error) => {
     console.error(`No se pudo notificar la nueva evidencia de la actividad ${activityId}:`, error);
   });

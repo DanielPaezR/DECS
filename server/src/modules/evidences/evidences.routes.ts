@@ -15,6 +15,9 @@ export const activityEvidencesRouter = Router({ mergeParams: true });
 activityEvidencesRouter.use(authenticate);
 activityEvidencesRouter.get("/", evidencesController.listForActivity);
 activityEvidencesRouter.post("/", mediaUpload.single("image"), evidencesController.upload);
+// Videos: el telefono los sube directo a Cloudinary en pedazos (ver signDirectVideoUpload).
+activityEvidencesRouter.post("/video-upload", evidencesController.signVideoUpload);
+activityEvidencesRouter.post("/video", evidencesController.registerVideo);
 
 /** Se monta en /api/evidences — cola de revision, con su "portón" propio.
  * TRABAJADOR_CAMPO igual puede llegar al DELETE (borrar su propia evidencia

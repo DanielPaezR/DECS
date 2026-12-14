@@ -2,6 +2,7 @@ import axios from "axios";
 import { openDB, type IDBPDatabase } from "idb";
 import { apiClient } from "../api/client";
 import { getApiErrorCode } from "../api/apiError";
+import { isVideoFile, uploadEvidenceVideoDirect, VideoTooLargeError } from "../utils/directVideoUpload";
 
 const DB_NAME = "decs-offline-evidences";
 const DB_VERSION = 1;
@@ -158,12 +159,21 @@ export async function flushEvidenceQueue(): Promise<void> {
     for (const item of toUpload) {
       await updatePendingEvidence(item.id, { status: "uploading" });
       try {
-        const formData = new FormData();
-        formData.append("image", item.file);
-        formData.append("description", item.description);
-        await apiClient.post(`/activities/${item.activityId}/evidences`, formData);
+        if (isVideoFile(item.file)) {
+          // Videos: directo a Cloudinary en pedazos (ver directVideoUpload.ts).
+          await uploadEvidenceVideoDirect(item.activityId, item.file, item.description);
+        } else {
+          const formData = new FormData();
+          formData.append("image", item.file);
+          formData.append("description", item.description);
+          await apiClient.post(`/activities/${item.activityId}/evidences`, formData);
+        }
         await discardPendingEvidence(item.id);
       } catch (error) {
+        if (error instanceof VideoTooLargeError) {
+          await updatePendingEvidence(item.id, { status: "failed", lastErrorCode: "VIDEO_TOO_LARGE" });
+          continue;
+        }
         if (isNetworkError(error)) {
           await updatePendingEvidence(item.id, { status: "pending" });
           break;

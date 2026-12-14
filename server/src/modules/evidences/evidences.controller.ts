@@ -4,7 +4,7 @@ import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
 import { asyncHandler } from "../../utils/asyncHandler";
 import * as evidencesService from "./evidences.service";
-import { listEvidencesQuerySchema, reviewEvidenceSchema, uploadEvidenceSchema } from "./evidences.validators";
+import { listEvidencesQuerySchema, reviewEvidenceSchema, uploadEvidenceSchema, registerEvidenceVideoSchema } from "./evidences.validators";
 
 export const listForActivity = asyncHandler(async (req: Request, res: Response) => {
   const evidences = await evidencesService.listForActivity(req.user!, req.params.activityId);
@@ -24,6 +24,24 @@ export const upload = asyncHandler(async (req: Request, res: Response) => {
 
   const { description } = uploadEvidenceSchema.parse(req.body);
   const evidence = await evidencesService.uploadEvidence(req.user!, req.params.activityId, req.file, description);
+  res.status(201).json({ evidence });
+});
+
+// Video directo a Cloudinary (en pedazos, desde el telefono): primero la firma...
+export const signVideoUpload = asyncHandler(async (req: Request, res: Response) => {
+  const upload = await evidencesService.signEvidenceVideoUpload(req.user!, req.params.activityId);
+  res.json({ upload });
+});
+
+// ...y cuando termino de subir, se registra como evidencia.
+export const registerVideo = asyncHandler(async (req: Request, res: Response) => {
+  const { publicId, description } = registerEvidenceVideoSchema.parse(req.body);
+  const evidence = await evidencesService.registerUploadedEvidenceVideo(
+    req.user!,
+    req.params.activityId,
+    publicId,
+    description,
+  );
   res.status(201).json({ evidence });
 });
 

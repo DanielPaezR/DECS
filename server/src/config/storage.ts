@@ -132,6 +132,54 @@ export function uploadImage(
   });
 }
 
+/** Maximo de un video subido directo del telefono a Cloudinary (limite del plan). */
+export const MAX_DIRECT_VIDEO_SIZE_BYTES = 100 * 1024 * 1024;
+
+export interface SignedVideoUpload {
+  uploadUrl: string;
+  apiKey: string;
+  timestamp: number;
+  signature: string;
+  folder: string;
+  chunkSize: number;
+  maxBytes: number;
+}
+
+/**
+ * Firma para que el telefono suba un video DIRECTO a Cloudinary, en pedazos
+ * (sin pasar el archivo entero por el servidor): con mala señal, si un
+ * pedazo falla se reintenta solo ese pedazo, no el video completo, y se ve
+ * el porcentaje real. El secreto nunca sale del servidor: solo la firma de
+ * {folder, timestamp}, valida ~1 hora.
+ */
+export function signDirectVideoUpload(folder: string): SignedVideoUpload {
+  const timestamp = Math.round(Date.now() / 1000);
+  const signature = cloudinary.utils.api_sign_request({ folder, timestamp }, env.cloudinaryApiSecret);
+  return {
+    uploadUrl: `https://api.cloudinary.com/v1_1/${env.cloudinaryCloudName}/video/upload`,
+    apiKey: env.cloudinaryApiKey,
+    timestamp,
+    signature,
+    folder,
+    chunkSize: 6 * 1024 * 1024,
+    maxBytes: MAX_DIRECT_VIDEO_SIZE_BYTES,
+  };
+}
+
+/** Datos reales del video ya subido (se consulta a Cloudinary, no se confia
+ * en lo que mande el telefono). null si no existe. */
+export async function findUploadedVideo(publicId: string): Promise<UploadedImage | null> {
+  try {
+    const resource = (await cloudinary.api.resource(publicId, { resource_type: "video" })) as {
+      secure_url: string;
+      public_id: string;
+    };
+    return { url: resource.secure_url, publicId: resource.public_id };
+  } catch {
+    return null;
+  }
+}
+
 /** resourceType default "image" (todos los llamadores existentes, que solo
  * manejan fotos); evidencias/referencia de actividad lo pasan explicito
  * segun el mediaType guardado — Cloudinary no encuentra el asset para

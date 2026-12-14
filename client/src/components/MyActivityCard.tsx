@@ -29,6 +29,7 @@ import { apiClient } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useOfflineEvidenceQueue } from "../hooks/useOfflineEvidenceQueue";
 import { sendOrQueue } from "../offline/outbox";
+import { isVideoFile, uploadEvidenceVideoDirect, VideoTooLargeError } from "../utils/directVideoUpload";
 import { ActivityTimeLine } from "./ActivityTimeLine";
 import { MaterialUsagePanel } from "./MaterialUsagePanel";
 import { translateStatus } from "../i18n/statusLabel";
@@ -258,14 +259,27 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
       // Uno por uno (cada archivo es una evidencia con la misma descripcion).
       while (remaining.length > 0) {
         const file = remaining[0];
-        setUploadProgress(t("mine.uploadingProgress", { ns: "activities", current: uploaded + 1, total: selectedFiles.length }));
+        const current = uploaded + 1;
+        setUploadProgress(t("mine.uploadingProgress", { ns: "activities", current, total: selectedFiles.length }));
         try {
-          const formData = new FormData();
-          formData.append("image", file);
-          formData.append("description", uploadDescription);
-          await apiClient.post(`/activities/${activity.id}/evidences`, formData);
+          if (isVideoFile(file)) {
+            // Video: directo a Cloudinary en pedazos, con reintentos y porcentaje real.
+            await uploadEvidenceVideoDirect(activity.id, file, uploadDescription, (percent) =>
+              setUploadProgress(
+                t("mine.uploadingVideoProgress", { ns: "activities", current, total: selectedFiles.length, percent }),
+              ),
+            );
+          } else {
+            const formData = new FormData();
+            formData.append("image", file);
+            formData.append("description", uploadDescription);
+            await apiClient.post(`/activities/${activity.id}/evidences`, formData);
+          }
           uploaded += 1;
         } catch (error) {
+          if (error instanceof VideoTooLargeError) {
+            throw error;
+          }
           // Sin respuesta del servidor (offline, DNS, timeout): no es un rechazo
           // real, se guarda en el telefono y se sube sola cuando vuelva la señal
           // (ver evidenceQueue.ts / Layout.tsx). Un 4xx/5xx real se muestra.
@@ -291,7 +305,11 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
     } catch (error) {
       // Lo que ya subio se quita de la lista; queda lo que falta para reintentar.
       setSelectedFiles(remaining);
-      setUploadError(translateApiError(t, error));
+      setUploadError(
+        error instanceof VideoTooLargeError
+          ? translateErrorCode(t, "VIDEO_TOO_LARGE")
+          : translateApiError(t, error),
+      );
     } finally {
       setIsUploading(false);
       setUploadProgress(null);

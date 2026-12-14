@@ -16,5 +16,10 @@ export const listEvidencesQuerySchema = z.object({
   activityId: z.string().optional(),
 });
 
+export const registerEvidenceVideoSchema = z.object({
+  publicId: z.string().trim().min(1).max(300),
+  description: z.string().trim().min(1, "La descripción es obligatoria").max(500),
+});
+
 export type UploadEvidenceInput = z.infer<typeof uploadEvidenceSchema>;
 export type ReviewEvidenceInput = z.infer<typeof reviewEvidenceSchema>;

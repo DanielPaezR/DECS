@@ -95,7 +95,8 @@
     "recordVideo": "Record video",
     "multipleHint": "You can add several photos and videos (up to 50 MB per video).",
     "removeSelected": "Remove",
-    "uploadingProgress": "Uploading {{current}} of {{total}}..."
+    "uploadingProgress": "Uploading {{current}} of {{total}}...",
+    "uploadingVideoProgress": "Uploading video {{current}} of {{total}}… {{percent}}%"
   },
   "searchPlaceholder": "Search activity or technician",
   "noFilterResults": "No activities match these filters.",

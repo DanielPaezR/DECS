@@ -95,7 +95,8 @@
     "recordVideo": "Grabar video",
     "multipleHint": "Puedes agregar varias fotos y videos (hasta 50 MB por video).",
     "removeSelected": "Quitar",
-    "uploadingProgress": "Subiendo {{current}} de {{total}}..."
+    "uploadingProgress": "Subiendo {{current}} de {{total}}...",
+    "uploadingVideoProgress": "Subiendo video {{current}} de {{total}}… {{percent}}%"
   },
   "searchPlaceholder": "Buscar actividad o técnico",
   "noFilterResults": "No hay actividades con esos filtros.",

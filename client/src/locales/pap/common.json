@@ -258,7 +258,9 @@
       "PUNCH_TOO_OLD": "E marka ta di mas di 7 dia: pidi pa agregá e for di e hoha di ora",
       "PUNCH_IN_FUTURE": "E ora di e marka ta den futuro (revisá e ora di bo telefòn)",
       "MANUAL_PUNCH_IN_FUTURE": "No por karga un markashon ku un ora ku ainda no a yega.",
-      "PUNCH_OUT_OF_ORDER": "Ya tin marka despues di e ora aki"
+      "PUNCH_OUT_OF_ORDER": "Ya tin marka despues di e ora aki",
+      "VIDEO_TOO_LARGE": "E video ta pisa mas cu 100 MB. Graba un video mas cortico (of di menos calidad) i purba atrobe.",
+      "WORK_LOG_INVALID_TIMES": "E ora di cuminsá mester ta prome cu e ora di caba, i un actividad caba mester tin ora di caba."
     }
   },
   "notifications": {

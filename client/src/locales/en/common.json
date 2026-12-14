@@ -258,7 +258,9 @@
       "PUNCH_TOO_OLD": "This clock event is older than 7 days: ask to have it added from the timesheet",
       "PUNCH_IN_FUTURE": "The clock time is in the future (check the phone's clock)",
       "MANUAL_PUNCH_IN_FUTURE": "You can't add a punch with a time that hasn't happened yet.",
-      "PUNCH_OUT_OF_ORDER": "There are already clock events after this time"
+      "PUNCH_OUT_OF_ORDER": "There are already clock events after this time",
+      "VIDEO_TOO_LARGE": "The video is larger than 100 MB. Record a shorter (or lower quality) video and try again.",
+      "WORK_LOG_INVALID_TIMES": "The start time must be before the end time, and a completed activity needs an end time."
     }
   },
   "notifications": {
