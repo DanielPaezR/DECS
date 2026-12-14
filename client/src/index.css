@@ -1783,11 +1783,13 @@ button {
   width: 100%;
 }
 
+/* Sin imagen de referencia: solo una franja con el icono del tipo de
+   trabajo (antes ocupaba 160px y empujaba los botones fuera de la pantalla). */
 .activity-reference-placeholder {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 160px;
+  height: 48px;
   background: var(--accent-bg);
   color: var(--accent);
 }
@@ -5449,6 +5451,11 @@ th {
   gap: 8px;
 }
 
+/* Dos columnas: si queda un boton solo al final, ocupa todo el ancho. */
+.activity-actions-grid > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
 .activity-actions-grid .activity-action-button {
   justify-content: center;
   white-space: normal;
@@ -5476,6 +5483,10 @@ th {
 @media (min-width: 720px) {
   .activity-actions-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .activity-actions-grid > :last-child:nth-child(odd) {
+    grid-column: auto;
   }
 }
 
@@ -5681,6 +5692,14 @@ th {
   color: var(--text-h);
 }
 
+/* Una linea por tecnico, siempre una debajo de la otra. */
+.activity-time-lines {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
 .activity-time-line > svg {
   flex-shrink: 0;
   margin-top: 0.2em;
@@ -5854,4 +5873,86 @@ form.inline-form,
 .evidence-list,
 .work-log-edit {
   scroll-margin-top: 72px;
+}
+
+/* Registro de trabajos: tarjetas en celular, tabla desde 900px. */
+.work-log-table-wrapper {
+  display: none;
+}
+
+.work-log-cards li {
+  list-style: none;
+}
+
+.work-log-project-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.work-log-card-hours {
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.work-log-card-total {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-h);
+  white-space: nowrap;
+}
+
+.work-log-card-edit {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+@media (max-width: 599px) {
+  /* Los 3 totales en una fila compacta. */
+  .work-log-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .work-log-stats .stat-card {
+    padding: 10px;
+  }
+
+  .work-log-stats .stat-card__icon {
+    display: none;
+  }
+
+  .work-log-stats .stat-card__label {
+    font-size: 10px;
+  }
+
+  .work-log-stats .stat-card__value {
+    font-size: 20px;
+  }
+
+  .work-log-stats .card-meta {
+    font-size: 11px;
+  }
+}
+
+@media (min-width: 900px) {
+  .work-log-cards {
+    display: none;
+  }
+
+  .work-log-table-wrapper {
+    display: block;
+  }
 }

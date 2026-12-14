@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Clock } from "lucide-react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -12,7 +13,7 @@ interface Timer {
 }
 
 /** "Desde 4:00 p. m. hasta 4:30 p. m. · Total 30m", "Pausada desde ..." o "Iniciada a las ...". */
-function timerText(t: TFunction, timer: Timer, done: boolean): string | null {
+function timerText(t: TFunction, timer: Timer, done: boolean, now?: number): string | null {
   const { startedAt, endedAt, pauses } = timer;
   const openPause = pauses.find((pause) => !pause.resumedAt);
   if (done && endedAt) {
@@ -31,7 +32,11 @@ function timerText(t: TFunction, timer: Timer, done: boolean): string | null {
     return t("timer.pausedAt", { time: formatClockTime(openPause.pausedAt), reason: t(`pauseReason.${openPause.reason}`) });
   }
   if (!done && startedAt) {
-    return t("timer.startedAt", { time: formatClockTime(startedAt) });
+    // Solo en la tarjeta del propio tecnico: cuanto lleva trabajado (sin pausas).
+    const sofar = now ? workedMinutes(startedAt, new Date(now).toISOString(), pauses) : null;
+    return sofar !== null
+      ? t("timer.running", { time: formatClockTime(startedAt), total: formatHoursFromMinutes(sofar) })
+      : t("timer.startedAt", { time: formatClockTime(startedAt) });
   }
   return null;
 }
@@ -49,6 +54,17 @@ export function ActivityTimeLine({
   userId?: string;
 }) {
   const { t } = useTranslation("activities");
+  const mineRunning = !!userId && workerTimer(activity, userId)?.state === "running";
+  const [now, setNow] = useState(() => Date.now());
+  // Mientras su tiempo corre, se actualiza cada minuto.
+  useEffect(() => {
+    if (!mineRunning) {
+      return;
+    }
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(id);
+  }, [mineRunning]);
   const done = activity.status === "COMPLETADA";
   const active = done || activity.status === "EN_PROGRESO" || activity.status === "PAUSADA";
   if (!active) {
@@ -58,7 +74,7 @@ export function ActivityTimeLine({
   const mine = userId ? workerTimer(activity, userId) : null;
   let lines: { key: string; name?: string; text: string | null }[];
   if (mine) {
-    lines = [{ key: "me", text: timerText(t, mine, done) }];
+    lines = [{ key: "me", text: timerText(t, mine, done, mineRunning ? now : undefined) }];
   } else if (activity.assignments.some((assignment) => assignment.startedAt)) {
     lines = activity.assignments
       .filter((assignment) => assignment.startedAt)
@@ -82,7 +98,7 @@ export function ActivityTimeLine({
     return null;
   }
   return (
-    <>
+    <div className="activity-time-lines">
       {visible.map((line) => (
         <span key={line.key} className="card-meta activity-time-line">
           <Clock size={14} aria-hidden="true" />
@@ -92,6 +108,6 @@ export function ActivityTimeLine({
           </span>
         </span>
       ))}
-    </>
+    </div>
   );
 }

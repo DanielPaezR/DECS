@@ -381,7 +381,7 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
           />
         ) : (
           <div className="activity-reference-placeholder">
-            <ReferencePlaceholderIcon size={40} aria-hidden="true" />
+            <ReferencePlaceholderIcon size={24} aria-hidden="true" />
           </div>
         )}
       </div>

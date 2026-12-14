@@ -437,7 +437,8 @@ export function AgendaPage() {
         </motion.div>
       )}
 
-      <p className="agenda-shared-note">{t("sharedNote", { ns: "agenda" })}</p>
+      {/* Nota de quien ve que eventos: le sirve a gestion, al tecnico solo le ocupa pantalla. */}
+      {canManageAgenda && <p className="agenda-shared-note">{t("sharedNote", { ns: "agenda" })}</p>}
 
       <div className="agenda-controls">
         <div className="agenda-period-selector">

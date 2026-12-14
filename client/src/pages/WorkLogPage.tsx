@@ -321,7 +321,7 @@ export function WorkLogPage() {
 
       {rows && (
         <>
-          <div className="stat-grid">
+          <div className="stat-grid work-log-stats">
             <div className="stat-card">
               <div className="stat-card__icon">
                 <Clock size={20} aria-hidden="true" />
@@ -354,7 +354,24 @@ export function WorkLogPage() {
           {!projectId && totals.byProject.length > 1 && (
             <section>
               <h2 className="section-label">{t("workLog.byProjectTitle")}</h2>
-              <div className="report-table-wrapper">
+              {/* Celular: tarjetas (la tabla no cabe). */}
+              <ul className="card-list work-log-cards">
+                {totals.byProject.map((entry) => (
+                  <li key={entry.id}>
+                    <button type="button" className="card work-log-project-card" onClick={() => setProjectId(entry.id)}>
+                      <span className="card-title">{entry.name}</span>
+                      <span className="card-meta">
+                        {entry.client !== "—" ? `${entry.client} · ` : ""}
+                        {t("workLog.activities")}: {entry.count}
+                      </span>
+                      <span className="work-log-card-hours">
+                        {formatHoursFromMinutes(entry.minutes)} · {t("workLog.manHours")} {formatHoursFromMinutes(entry.manMinutes)}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className="report-table-wrapper work-log-table-wrapper">
                 <table className="report-table">
                   <thead>
                     <tr>
@@ -418,7 +435,46 @@ export function WorkLogPage() {
             {visible.length === 0 ? (
               <p>{rows.length === 0 ? t("workLog.empty") : t("workLog.noResults")}</p>
             ) : (
-              <div className="report-table-wrapper">
+              <>
+              <ul className="card-list work-log-cards">
+                {visible.map((row) => (
+                  <li key={row.id} className="card work-log-card">
+                    <div className="card-header">
+                      <span className="card-title">{row.workers.map((worker) => worker.name).join(" - ") || "—"}</span>
+                      <span className="work-log-card-total">
+                        {row.minutes === null ? (
+                          <span className="status-badge">{translateStatus(t, "common", "activityStatus", row.status)}</span>
+                        ) : (
+                          formatHoursFromMinutes(row.minutes)
+                        )}
+                      </span>
+                    </div>
+                    <span className="work-log-card-hours">
+                      {formatDay(row.day)} · {row.startedAt ? formatClockTime(row.startedAt) : "—"} →{" "}
+                      {row.completedAt ? formatClockTime(row.completedAt) : "…"}
+                    </span>
+                    {row.pauses.length > 0 && (
+                      <span className="card-meta">
+                        {t("workLog.columns.pauses")}: {formatHoursFromMinutes(row.pausedMinutes)} (
+                        {[...new Set(row.pauses.map((pause) => t(`pauseReason.${pause.reason}`, { ns: "activities" })))].join(", ")})
+                      </span>
+                    )}
+                    <span className="card-meta">
+                      <Link to={`/projects/${row.project.id}`}>{row.project.name}</Link>
+                      {row.client ? ` · ${row.client.name}` : ""}
+                    </span>
+                    <span className="card-description">
+                      {row.title}
+                      {row.category ? ` · ${translateStatus(t, "activities", "category", row.category)}` : ""}
+                    </span>
+                    <button type="button" className="work-log-card-edit" onClick={() => startEditing(row)}>
+                      <Pencil size={14} aria-hidden="true" />
+                      {t("workLog.editTimes")}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className="report-table-wrapper work-log-table-wrapper">
                 <table className="report-table work-log-table">
                   <thead>
                     <tr>
@@ -486,6 +542,7 @@ export function WorkLogPage() {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </section>
         </>

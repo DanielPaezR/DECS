@@ -108,7 +108,8 @@
     "finishedAt": "Terminada a las {{time}}",
     "range": "Desde {{from}} hasta {{to}} · Total {{total}}",
     "rangeWithPauses": "Desde {{from}} hasta {{to}} · Pausas {{paused}} · Total {{total}}",
-    "pausedAt": "Pausada desde las {{time}} ({{reason}})"
+    "pausedAt": "Pausada desde las {{time}} ({{reason}})",
+    "running": "Iniciada a las {{time}} · Llevas {{total}}"
   },
   "pauseReason": {
     "EMERGENCIA": "Emergencia",

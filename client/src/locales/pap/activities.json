@@ -108,7 +108,8 @@
     "finishedAt": "A caba na {{time}}",
     "range": "Di {{from}} te {{to}} · Total {{total}}",
     "rangeWithPauses": "Di {{from}} te {{to}} · Pausa {{paused}} · Total {{total}}",
-    "pausedAt": "Pausá desde {{time}} ({{reason}})"
+    "pausedAt": "Pausá desde {{time}} ({{reason}})",
+    "running": "A cuminsá na {{time}} · Bo tin {{total}}"
   },
   "pauseReason": {
     "EMERGENCIA": "Emergencia",
