@@ -140,6 +140,45 @@ describe("GET /api/alerts — contadores pendientes por rol", () => {
     const anonymous = await request(app).get("/api/alerts");
     expect(anonymous.status).toBe(401);
   });
+
+  it("Mi vehiculo: cuenta lo que el tecnico tiene por aceptar y baja al aceptarlo", async () => {
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    const other = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    const mercaderista = await createAndLoginUser(app, { role: Role.MERCADERISTA });
+    const cable = await createInventoryItem({ type: InventoryItemType.MATERIAL, name: "Cable", stockQuantity: 50 });
+    const breaker = await createInventoryItem({ type: InventoryItemType.MATERIAL, name: "Breaker", stockQuantity: 5 });
+    const tool = await createInventoryItem({ name: "Indicador de fase" });
+
+    const get = async (token: string) =>
+      (await request(app).get("/api/alerts").set(...authHeader(token))).body.counts as Record<string, number>;
+    expect((await get(worker.accessToken)).myVehicle).toBe(0);
+
+    // Un envio del Deposito con dos materiales cuenta como uno (se acepta junto).
+    const delivery = await request(app)
+      .post("/api/stock/deliveries")
+      .set(...authHeader(mercaderista.accessToken))
+      .send({ toUserId: worker.user.id, items: [{ itemId: cable.id, quantity: 10 }, { itemId: breaker.id, quantity: 1 }] });
+    expect(delivery.status).toBe(201);
+    const assignment = await request(app)
+      .post("/api/tool-assignments")
+      .set(...authHeader(mercaderista.accessToken))
+      .send({ itemId: tool.id, userId: worker.user.id });
+    expect(assignment.status).toBe(201);
+
+    expect((await get(worker.accessToken)).myVehicle).toBe(2);
+    expect((await get(other.accessToken)).myVehicle).toBe(0);
+    expect(sendPushMock).toHaveBeenCalledWith(worker.user.id, expect.objectContaining({ url: "/my-vehicle/materials" }));
+
+    await request(app)
+      .patch(`/api/stock/deliveries/batches/${delivery.body.deliveries[0].batchId}/resolve`)
+      .set(...authHeader(worker.accessToken))
+      .send({ approved: true });
+    await request(app)
+      .patch(`/api/tool-assignments/${assignment.body.assignment.id}/accept`)
+      .set(...authHeader(worker.accessToken))
+      .send({ approved: true });
+    expect((await get(worker.accessToken)).myVehicle).toBe(0);
+  });
 });
 
 describe("notificaciones de reportes de herramienta y de vehiculo", () => {
