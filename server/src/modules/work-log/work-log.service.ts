@@ -1,4 +1,5 @@
-import { ActivityStatus, Prisma } from "@prisma/client";
+import { ActivityPauseReason, ActivityStatus, Prisma } from "@prisma/client";
+import { pausedMinutes, workedMinutes } from "../activities/activityTimer";
 import { prisma } from "../../config/prisma";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
@@ -13,7 +14,7 @@ import type { WorkLogFilters } from "./work-log.validators";
  * actividades que se iniciaron o terminaron: el boton Iniciar marca
  * startedAt y Terminar marca completedAt.
  */
-const WORK_LOG_STATUSES: ActivityStatus[] = [ActivityStatus.EN_PROGRESO, ActivityStatus.COMPLETADA];
+const WORK_LOG_STATUSES: ActivityStatus[] = [ActivityStatus.EN_PROGRESO, ActivityStatus.PAUSADA, ActivityStatus.COMPLETADA];
 
 const workLogSelect = {
   id: true,
@@ -26,6 +27,7 @@ const workLogSelect = {
   completedAt: true,
   project: { select: { id: true, name: true, client: { select: { id: true, name: true } } } },
   assignments: { select: { user: { select: { id: true, name: true } } }, orderBy: { assignedAt: "asc" } },
+  pauses: { select: { pausedAt: true, resumedAt: true, reason: true, automatic: true }, orderBy: { pausedAt: "asc" } },
 } satisfies Prisma.ActivitySelect;
 
 type WorkLogActivity = Prisma.ActivityGetPayload<{ select: typeof workLogSelect }>;
@@ -40,8 +42,11 @@ export interface WorkLogRow {
   category: string | null;
   startedAt: string | null;
   completedAt: string | null;
-  /** Minutos entre Iniciar y Terminar; null si falta alguno de los dos. */
+  /** Minutos trabajados (Iniciar a Terminar menos pausas); null si falta alguno de los dos. */
   minutes: number | null;
+  /** Minutos en pausa (hasta Terminar, o hasta ahora si sigue abierta). */
+  pausedMinutes: number;
+  pauses: { pausedAt: string; resumedAt: string | null; reason: ActivityPauseReason; automatic: boolean }[];
   project: { id: string; name: string };
   client: { id: string; name: string } | null;
   workers: { id: string; name: string }[];
@@ -49,10 +54,8 @@ export interface WorkLogRow {
 
 function toRow(activity: WorkLogActivity): WorkLogRow {
   const reference = activity.startedAt ?? activity.completedAt ?? activity.scheduledDate;
-  const minutes =
-    activity.startedAt && activity.completedAt
-      ? Math.max(0, Math.round((activity.completedAt.getTime() - activity.startedAt.getTime()) / 60000))
-      : null;
+  const minutes = workedMinutes(activity.startedAt, activity.completedAt, activity.pauses);
+  const paused = pausedMinutes(activity.pauses, activity.completedAt ?? new Date());
   return {
     id: activity.id,
     day: reference ? arubaDateKey(reference) : "",
@@ -63,6 +66,13 @@ function toRow(activity: WorkLogActivity): WorkLogRow {
     startedAt: activity.startedAt?.toISOString() ?? null,
     completedAt: activity.completedAt?.toISOString() ?? null,
     minutes,
+    pausedMinutes: paused,
+    pauses: activity.pauses.map((pause) => ({
+      pausedAt: pause.pausedAt.toISOString(),
+      resumedAt: pause.resumedAt?.toISOString() ?? null,
+      reason: pause.reason,
+      automatic: pause.automatic,
+    })),
     project: { id: activity.project.id, name: activity.project.name },
     client: activity.project.client,
     workers: activity.assignments.map((assignment) => assignment.user),
@@ -158,6 +168,21 @@ const CATEGORY_LABELS: Record<string, string> = {
   OTRO: "Otro",
 };
 
+const PAUSE_REASON_LABELS: Record<ActivityPauseReason, string> = {
+  EMERGENCIA: "Emergencia",
+  OTRA_ACTIVIDAD: "Otra actividad",
+  OTRO: "Otro",
+};
+
+/** "45m (Emergencia, Otra actividad)" o "" si no hubo pausas. */
+function pauseSummary(row: WorkLogRow): string {
+  if (row.pauses.length === 0) {
+    return "";
+  }
+  const reasons = [...new Set(row.pauses.map((pause) => PAUSE_REASON_LABELS[pause.reason]))].join(", ");
+  return `${formatHoursLabel(row.pausedMinutes / 60)} (${reasons})`;
+}
+
 export async function exportWorkLog(filters: WorkLogFilters, format: "pdf" | "xlsx") {
   const rows = await listWorkLog(filters);
   const totalMinutes = rows.reduce((sum, row) => sum + (row.minutes ?? 0), 0);
@@ -197,7 +222,7 @@ export async function exportWorkLog(filters: WorkLogFilters, format: "pdf" | "xl
     sections: [
       {
         title: "Trabajos",
-        columns: ["Colaborador", "Fecha", "Proyecto", "Cliente", "Hora inicio", "Hora fin", "Total", "Zona", "Actividad"],
+        columns: ["Colaborador", "Fecha", "Proyecto", "Cliente", "Hora inicio", "Hora fin", "Pausas", "Total", "Zona", "Actividad"],
         rows: rows.map((row) => [
           row.workers.map((w) => w.name).join(" - ") || "—",
           formatDay(row.day),
@@ -205,6 +230,7 @@ export async function exportWorkLog(filters: WorkLogFilters, format: "pdf" | "xl
           row.client?.name ?? "—",
           formatTime(row.startedAt),
           formatTime(row.completedAt),
+          pauseSummary(row),
           row.minutes === null ? "—" : formatHoursLabel(row.minutes / 60),
           row.category ? (CATEGORY_LABELS[row.category] ?? row.category) : "—",
           row.description ? `${row.title}: ${row.description}` : row.title,

@@ -12,6 +12,7 @@ import { useShiftPunch } from "../hooks/useShiftPunch";
 import { monthLong, monthShort, weekdayLong, weekdayShort } from "../i18n/calendarLabels";
 import { addDays, dayKey, endOfDay, getWeekDays, isSameDay, startOfDay } from "../utils/calendarDays";
 import type { AgendaEvent } from "../types/agenda";
+import { applyActivityUpdate } from "../utils/activityTimer";
 import type { Activity, ActivityStatus } from "../types/activity";
 
 type ViewMode = "day" | "week";
@@ -74,9 +75,7 @@ export function TodayPage() {
   }, [from.getTime(), to.getTime()]);
 
   function handleActivityUpdated(updated: Activity) {
-    setActivities(
-      (current) => current?.map((activity) => (activity.id === updated.id ? { ...activity, ...updated } : activity)) ?? null,
-    );
+    setActivities((current) => (current ? applyActivityUpdate(current, updated, user?.id) : null));
   }
 
   const entriesByDay = new Map<string, DayEntry[]>();

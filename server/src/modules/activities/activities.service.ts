@@ -1,4 +1,4 @@
-import { ActivityStatus, EvidenceStatus, MediaType, Role } from "@prisma/client";
+import { ActivityPauseReason, ActivityStatus, EvidenceStatus, MediaType, Role } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import {
   ACTIVITY_REFERENCE_IMAGES_FOLDER,
@@ -23,6 +23,10 @@ const MANAGERS: Role[] = [Role.ADMINISTRADOR, Role.GERENTE, Role.SUPERVISOR];
 const activityInclude = {
   assignments: { include: { user: { select: { id: true, name: true } } } },
   skippedBy: { select: { id: true, name: true } },
+  pauses: {
+    select: { id: true, pausedAt: true, resumedAt: true, reason: true, automatic: true },
+    orderBy: { pausedAt: "asc" },
+  },
   _count: { select: { evidences: true } },
 } as const;
 
@@ -213,7 +217,11 @@ export async function deleteActivity(activityId: string) {
   await prisma.activity.delete({ where: { id: activityId } });
 }
 
-const WORKER_ALLOWED_TRANSITIONS: ActivityStatus[] = [ActivityStatus.EN_PROGRESO, ActivityStatus.COMPLETADA];
+const WORKER_ALLOWED_TRANSITIONS: ActivityStatus[] = [
+  ActivityStatus.EN_PROGRESO,
+  ActivityStatus.PAUSADA,
+  ActivityStatus.COMPLETADA,
+];
 
 const MAX_CLIENT_TIME_AGE_MS = 3 * 24 * 60 * 60 * 1000;
 
@@ -229,7 +237,13 @@ function resolveStatusTime(at: Date | undefined): Date {
   return at;
 }
 
-export async function updateActivityStatus(user: AuthUser, activityId: string, status: ActivityStatus, at?: Date) {
+export async function updateActivityStatus(
+  user: AuthUser,
+  activityId: string,
+  status: ActivityStatus,
+  at?: Date,
+  pauseReason: ActivityPauseReason = ActivityPauseReason.OTRO,
+) {
   const activity = await prisma.activity.findUnique({
     where: { id: activityId },
     include: { assignments: true },
@@ -247,7 +261,7 @@ export async function updateActivityStatus(user: AuthUser, activityId: string, s
     if (!WORKER_ALLOWED_TRANSITIONS.includes(status)) {
       throw ApiError.forbidden(
         ErrorCode.INVALID_STATUS_TRANSITION,
-        "Un trabajador de campo solo puede marcar En Progreso o Completada",
+        "Un trabajador de campo solo puede marcar En Progreso, Pausada o Completada",
       );
     }
   } else if (!MANAGERS.includes(user.role)) {
@@ -272,9 +286,15 @@ export async function updateActivityStatus(user: AuthUser, activityId: string, s
     }
   }
 
+  // Solo se pausa lo que esta en progreso.
+  if (status === ActivityStatus.PAUSADA && activity.status !== ActivityStatus.EN_PROGRESO) {
+    throw ApiError.badRequest(ErrorCode.INVALID_STATUS_TRANSITION, "Solo se puede pausar una actividad en progreso");
+  }
+
   // Cronometro: Iniciar marca startedAt (si ya se habia iniciado antes, se
   // conserva la primera hora); Terminar marca completedAt. Volver a
-  // PENDIENTE limpia ambos.
+  // PENDIENTE limpia ambos (y las pausas). Pausar abre una pausa; Reanudar o
+  // Terminar la cierran: ese tiempo no cuenta como trabajado.
   const time = resolveStatusTime(at);
   let startedAt: Date | null = activity.startedAt;
   if (status === ActivityStatus.EN_PROGRESO) {
@@ -290,14 +310,49 @@ export async function updateActivityStatus(user: AuthUser, activityId: string, s
     }
   }
 
-  return prisma.activity.update({
-    where: { id: activityId },
-    data: { status, startedAt, completedAt },
-    include: activityInclude,
+  return prisma.$transaction(async (tx) => {
+    if (status === ActivityStatus.PENDIENTE) {
+      await tx.activityPause.deleteMany({ where: { activityId } });
+    } else if (status === ActivityStatus.EN_PROGRESO || status === ActivityStatus.COMPLETADA) {
+      await tx.activityPause.updateMany({ where: { activityId, resumedAt: null }, data: { resumedAt: time } });
+    } else if (status === ActivityStatus.PAUSADA) {
+      await tx.activityPause.create({ data: { activityId, pausedAt: time, reason: pauseReason, pausedById: user.id } });
+    }
+
+    // Pausa automatica: si el que inicia esta actividad tiene otra en
+    // progreso, esa se pausa sola (no se cuentan las dos a la vez).
+    if (status === ActivityStatus.EN_PROGRESO && activity.assignments.some((a) => a.userId === user.id)) {
+      const others = await tx.activity.findMany({
+        where: {
+          id: { not: activityId },
+          status: ActivityStatus.EN_PROGRESO,
+          assignments: { some: { userId: user.id } },
+        },
+        select: { id: true },
+      });
+      for (const other of others) {
+        await tx.activity.update({ where: { id: other.id }, data: { status: ActivityStatus.PAUSADA } });
+        await tx.activityPause.create({
+          data: {
+            activityId: other.id,
+            pausedAt: time,
+            reason: ActivityPauseReason.OTRA_ACTIVIDAD,
+            automatic: true,
+            pausedById: user.id,
+          },
+        });
+      }
+    }
+
+    return tx.activity.update({
+      where: { id: activityId },
+      data: { status, startedAt, completedAt },
+      include: activityInclude,
+    });
   });
 }
 
-const SKIPPABLE_STATUSES: ActivityStatus[] = [ActivityStatus.PENDIENTE, ActivityStatus.EN_PROGRESO];
+const SKIPPABLE_STATUSES: ActivityStatus[] = [ActivityStatus.PENDIENTE, ActivityStatus.EN_PROGRESO, ActivityStatus.PAUSADA];
 
 /**
  * Omitir: el trabajador asignado (o Administrador/Gerente/Supervisor) marca

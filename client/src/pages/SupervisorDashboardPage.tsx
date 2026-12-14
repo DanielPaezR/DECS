@@ -44,7 +44,7 @@ interface SupervisorDashboardData {
   stats: SupervisorStats;
 }
 
-const STATUS_ORDER = ["PENDIENTE", "EN_PROGRESO", "COMPLETADA", "CANCELADA"];
+const STATUS_ORDER = ["PENDIENTE", "EN_PROGRESO", "PAUSADA", "COMPLETADA", "CANCELADA"];
 
 export function SupervisorDashboardPage() {
   const { t } = useTranslation(["dashboard", "common", "projects"]);

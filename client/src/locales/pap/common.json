@@ -129,6 +129,7 @@
   "activityStatus": {
     "PENDIENTE": "Pendiente",
     "EN_PROGRESO": "Na progreso",
+    "PAUSADA": "Pausá",
     "COMPLETADA": "Kompletá",
     "CANCELADA": "Kanselá",
     "OMITIDA": "Omití"

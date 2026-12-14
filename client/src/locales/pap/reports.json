@@ -95,6 +95,7 @@
       "client": "Cliente",
       "start": "Ora di cuminsá",
       "end": "Ora di caba",
+      "pauses": "Pausa",
       "total": "Total",
       "zone": "Zona",
       "activity": "Actividad"

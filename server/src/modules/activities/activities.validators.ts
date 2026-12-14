@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ActivityCategory, ActivityStatus } from "@prisma/client";
+import { ActivityCategory, ActivityPauseReason, ActivityStatus } from "@prisma/client";
 
 export const createActivitySchema = z.object({
   title: z.string().min(2),
@@ -33,6 +33,8 @@ export const updateActivityStatusSchema = z.object({
   // cronometro tomaria la hora de envio. El service la acota (no futuro,
   // no mas de 3 dias atras).
   at: z.coerce.date().optional(),
+  // Solo para status PAUSADA: por que se pauso.
+  pauseReason: z.nativeEnum(ActivityPauseReason).optional(),
 });
 
 export const listActivitiesQuerySchema = z.object({

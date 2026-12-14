@@ -13,6 +13,7 @@ import {
   MapPin,
   MessageCircle,
   Package,
+  Pause,
   Play,
   RotateCw,
   SkipForward,
@@ -33,7 +34,8 @@ import { isVideoFile, uploadEvidenceVideoDirect, VideoTooLargeError } from "../u
 import { ActivityTimeLine } from "./ActivityTimeLine";
 import { MaterialUsagePanel } from "./MaterialUsagePanel";
 import { translateStatus } from "../i18n/statusLabel";
-import type { Activity, ActivityStatus } from "../types/activity";
+import { ACTIVITY_PAUSE_REASONS } from "../types/activity";
+import type { Activity, ActivityPauseReason, ActivityStatus } from "../types/activity";
 import type { Evidence } from "../types/evidence";
 import type { ProjectWorkType } from "../types/project";
 import { resolveMapsUrl } from "../utils/mapsUrl";
@@ -81,17 +83,20 @@ function nextStatusFor(status: ActivityStatus): ActivityStatus | null {
   if (status === "EN_PROGRESO") {
     return "COMPLETADA";
   }
+  if (status === "PAUSADA") {
+    return "EN_PROGRESO";
+  }
   return null;
 }
 
 // Solo se puede omitir una actividad todavia activa (mismo criterio que el backend).
-const SKIPPABLE_STATUSES: ActivityStatus[] = ["PENDIENTE", "EN_PROGRESO"];
+const SKIPPABLE_STATUSES: ActivityStatus[] = ["PENDIENTE", "EN_PROGRESO", "PAUSADA"];
 
 function activityStatusBadgeClassName(status: ActivityStatus): string {
   // OMITIDA reusa el mismo tono de "atencion" que otros estados que
   // requieren accion (pago devuelto, factura devuelta) — para no confundirla
   // con CANCELADA, que es neutra.
-  return status === "OMITIDA" ? "status-badge status-badge--warning" : "status-badge";
+  return status === "OMITIDA" || status === "PAUSADA" ? "status-badge status-badge--warning" : "status-badge";
 }
 
 export function MyActivityCard({ activity, onActivityUpdated, className }: MyActivityCardProps) {
@@ -99,6 +104,7 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
   const { user } = useAuth();
 
   const [isChangingStatus, setIsChangingStatus] = useState(false);
+  const [isPauseChoiceOpen, setIsPauseChoiceOpen] = useState(false);
   const [statusError, setStatusError] = useState<string | null>(null);
 
   const [isSkipFormOpen, setIsSkipFormOpen] = useState(false);
@@ -138,10 +144,11 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
   const ReferencePlaceholderIcon = activity.project?.workType ? WORK_TYPE_ICONS[activity.project.workType] : ImageIcon;
   const directionsUrl = resolveMapsUrl(activity.project?.mapsUrl, activity.project?.address);
 
-  async function handleStatusChange() {
-    if (!nextStatus) {
+  async function handleStatusChange(target: ActivityStatus | null = nextStatus, pauseReason?: ActivityPauseReason) {
+    if (!target) {
       return;
     }
+    setIsPauseChoiceOpen(false);
     setStatusError(null);
     setIsChangingStatus(true);
     // Hora real del toque (si no hay senal, el envio llega despues).
@@ -153,19 +160,26 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
         label: t("offline.label.activityStatus", { ns: "common", title: activity.title }),
         method: "patch",
         url: `/activities/${activity.id}/status`,
-        json: { status: nextStatus, at },
+        json: { status: target, at, ...(pauseReason ? { pauseReason } : {}) },
         // Si ya estaba en ese estado (el envio anterior si llego), no hay nada que corregir.
         okErrorCodes: ["INVALID_STATUS_TRANSITION"],
       });
-      reportLocation(user?.id, "ACTIVIDAD", `${translateStatus(t, "common", "activityStatus", nextStatus)}: ${activity.title}`);
+      reportLocation(user?.id, "ACTIVIDAD", `${translateStatus(t, "common", "activityStatus", target)}: ${activity.title}`);
       // Sin conexion: se muestra el nuevo estado ya, y se confirma al enviarse.
       onActivityUpdated(
         result.queued
           ? {
               ...activity,
-              status: nextStatus,
-              startedAt: nextStatus === "EN_PROGRESO" ? (activity.startedAt ?? at) : activity.startedAt,
-              completedAt: nextStatus === "COMPLETADA" ? at : activity.completedAt,
+              status: target,
+              startedAt: target === "EN_PROGRESO" ? (activity.startedAt ?? at) : activity.startedAt,
+              completedAt: target === "COMPLETADA" ? at : activity.completedAt,
+              pauses:
+                target === "PAUSADA"
+                  ? [
+                      ...(activity.pauses ?? []),
+                      { id: `local-${at}`, pausedAt: at, resumedAt: null, reason: pauseReason ?? "OTRO", automatic: false },
+                    ]
+                  : (activity.pauses ?? []).map((pause) => (pause.resumedAt ? pause : { ...pause, resumedAt: at })),
             }
           : result.data.activity,
       );
@@ -424,10 +438,42 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
             )}
             <span>
               {nextStatus === "EN_PROGRESO"
-                ? t("mine.startButton", { ns: "activities" })
+                ? activity.status === "PAUSADA"
+                  ? t("mine.resumeButton", { ns: "activities" })
+                  : t("mine.startButton", { ns: "activities" })
                 : t("mine.completeButton", { ns: "activities" })}
             </span>
           </button>
+        )}
+        {activity.status === "EN_PROGRESO" && !isPauseChoiceOpen && (
+          <button
+            type="button"
+            className="activity-action-button activity-action-button--secondary activity-action-button--wide"
+            onClick={() => setIsPauseChoiceOpen(true)}
+            disabled={isChangingStatus}
+          >
+            <Pause size={18} aria-hidden="true" />
+            <span>{t("mine.pauseButton", { ns: "activities" })}</span>
+          </button>
+        )}
+        {activity.status === "EN_PROGRESO" && isPauseChoiceOpen && (
+          <div className="activity-pause-choice" role="group" aria-label={t("mine.pauseWhy", { ns: "activities" })}>
+            <span className="activity-pause-choice__title">{t("mine.pauseWhy", { ns: "activities" })}</span>
+            {ACTIVITY_PAUSE_REASONS.map((reason) => (
+              <button
+                key={reason}
+                type="button"
+                className="activity-action-button activity-action-button--secondary"
+                disabled={isChangingStatus}
+                onClick={() => void handleStatusChange("PAUSADA", reason)}
+              >
+                {t(`pauseReason.${reason}`, { ns: "activities" })}
+              </button>
+            ))}
+            <button type="button" className="activity-skip-link" onClick={() => setIsPauseChoiceOpen(false)}>
+              {t("actions.cancel", { ns: "common" })}
+            </button>
+          </div>
         )}
         <div className="activity-actions-grid">
           <button

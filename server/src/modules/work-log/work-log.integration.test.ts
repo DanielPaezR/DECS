@@ -108,4 +108,46 @@ describe("cronometro de actividades y registro de trabajos", () => {
     expect(ok.body.row.minutes).toBe(30);
     expect(ok.body.row.day).toBe("2026-12-10");
   });
+
+  it("pausar descuenta el tiempo; iniciar otra actividad pausa sola la que estaba en progreso", async () => {
+    const manager = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
+    const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    const project = await createTestProject({ createdById: manager.user.id });
+    const a = await createTestActivity({ projectId: project.id, assignedUserIds: [worker.user.id] });
+    const b = await createTestActivity({ projectId: project.id, assignedUserIds: [worker.user.id] });
+    const ago = (minutes: number) => new Date(Date.now() - minutes * 60000).toISOString();
+    const setStatus = (id: string, body: Record<string, unknown>) =>
+      request(app).patch(`/api/activities/${id}/status`).set(...authHeader(worker.accessToken)).send(body);
+
+    expect((await setStatus(a.id, { status: "EN_PROGRESO", at: ago(120) })).status).toBe(200);
+    // Inicia B: A se pausa sola.
+    expect((await setStatus(b.id, { status: "EN_PROGRESO", at: ago(90) })).status).toBe(200);
+    const autoPaused = await prisma.activity.findUniqueOrThrow({ where: { id: a.id }, include: { pauses: true } });
+    expect(autoPaused.status).toBe("PAUSADA");
+    expect(autoPaused.pauses).toHaveLength(1);
+    expect(autoPaused.pauses[0]).toMatchObject({ reason: "OTRA_ACTIVIDAD", automatic: true, resumedAt: null });
+
+    // B: pausa por emergencia 20 minutos y termina.
+    const paused = await setStatus(b.id, { status: "PAUSADA", pauseReason: "EMERGENCIA", at: ago(80) });
+    expect(paused.status).toBe(200);
+    expect(paused.body.activity.pauses[0].reason).toBe("EMERGENCIA");
+    // No se puede pausar dos veces.
+    expect((await setStatus(b.id, { status: "PAUSADA", at: ago(79) })).status).toBe(400);
+    expect((await setStatus(b.id, { status: "EN_PROGRESO", at: ago(60) })).status).toBe(200);
+    await approvedEvidence(b.id, worker.user.id);
+    expect((await setStatus(b.id, { status: "COMPLETADA", at: ago(50) })).status).toBe(200);
+
+    // A: se reanuda y termina (estuvo pausada de -90 a -40).
+    expect((await setStatus(a.id, { status: "EN_PROGRESO", at: ago(40) })).status).toBe(200);
+    await approvedEvidence(a.id, worker.user.id);
+    expect((await setStatus(a.id, { status: "COMPLETADA", at: ago(30) })).status).toBe(200);
+
+    const log = await request(app)
+      .get("/api/work-log")
+      .query({ projectId: project.id })
+      .set(...authHeader(manager.accessToken));
+    const byId = Object.fromEntries(log.body.rows.map((row: { id: string }) => [row.id, row]));
+    expect(byId[b.id]).toMatchObject({ minutes: 20, pausedMinutes: 20 });
+    expect(byId[a.id]).toMatchObject({ minutes: 40, pausedMinutes: 50 });
+  });
 });

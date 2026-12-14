@@ -95,6 +95,7 @@
       "client": "Client",
       "start": "Start time",
       "end": "End time",
+      "pauses": "Pauses",
       "total": "Total",
       "zone": "Zone",
       "activity": "Activity"

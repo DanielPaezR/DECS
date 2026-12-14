@@ -91,7 +91,7 @@ function formatScheduledDate(iso: string): string {
 // requieren accion (pago/factura devuelta) — para no confundirla con
 // CANCELADA, que es un badge neutro.
 function activityStatusBadgeClassName(status: Activity["status"]): string {
-  return status === "OMITIDA" ? "status-badge status-badge--warning" : "status-badge";
+  return status === "OMITIDA" || status === "PAUSADA" ? "status-badge status-badge--warning" : "status-badge";
 }
 
 export function ProjectDetailPage() {

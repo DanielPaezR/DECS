@@ -92,6 +92,10 @@ export async function getProject(user: AuthUser, projectId: string) {
         orderBy: { scheduledDate: { sort: "asc", nulls: "last" } },
         include: {
           assignments: { include: { user: { select: { id: true, name: true } } } },
+          pauses: {
+            select: { id: true, pausedAt: true, resumedAt: true, reason: true, automatic: true },
+            orderBy: { pausedAt: "asc" },
+          },
           _count: { select: { evidences: true } },
         },
       },

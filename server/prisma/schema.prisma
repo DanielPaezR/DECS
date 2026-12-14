@@ -103,6 +103,9 @@ enum ProjectStatus {
 enum ActivityStatus {
   PENDIENTE
   EN_PROGRESO
+  // Se pauso (ej. salio a una emergencia o empezo otra actividad); el tiempo
+  // en pausa no cuenta en el cronometro (ver ActivityPause).
+  PAUSADA
   COMPLETADA
   CANCELADA
   // Distinta de CANCELADA: OMITIDA implica que hay que reprogramarla (sigue
@@ -338,6 +341,7 @@ model User {
   reviewedInvoices         Invoice[]              @relation("InvoiceReviewedBy")
   recordedPayments         Payment[]              @relation("PaymentRecordedBy")
   skippedActivities        Activity[]             @relation("ActivitySkippedBy")
+  pausedActivities         ActivityPause[]        @relation("ActivityPausedBy")
   chatMessages             ChatMessage[]
   chatReadStates           ChatReadState[]
   refreshTokens            RefreshToken[]
@@ -522,6 +526,7 @@ model Activity {
   project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   assignments ActivityAssignment[]
+  pauses      ActivityPause[]
   timeEntries TimeEntry[]
   evidences   Evidence[]
   materialUsages MaterialUsage[]
@@ -535,6 +540,31 @@ model Activity {
 
 // Relación N:M entre Activity y User (un trabajador puede tener varias
 // actividades asignadas y una actividad puede tener varios trabajadores)
+enum ActivityPauseReason {
+  EMERGENCIA
+  OTRA_ACTIVIDAD
+  OTRO
+}
+
+// Cada pausa de una actividad (Pausar -> Reanudar). resumedAt null = sigue
+// pausada. El tiempo entre pausedAt y resumedAt se descuenta del total
+// trabajado (Desde/Hasta del cronometro y Registro de trabajos).
+model ActivityPause {
+  id         String              @id @default(cuid())
+  activityId String
+  activity   Activity            @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  pausedAt   DateTime
+  resumedAt  DateTime?
+  reason     ActivityPauseReason @default(OTRO)
+  // true = se pauso sola porque el tecnico inicio otra actividad.
+  automatic  Boolean             @default(false)
+  pausedById String?
+  pausedBy   User?               @relation("ActivityPausedBy", fields: [pausedById], references: [id], onDelete: SetNull)
+
+  @@index([activityId])
+  @@map("activity_pauses")
+}
+
 model ActivityAssignment {
   id         String   @id @default(cuid())
   activityId String

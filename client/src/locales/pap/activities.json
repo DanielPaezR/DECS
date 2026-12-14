@@ -96,13 +96,23 @@
     "multipleHint": "Bo por agregá vários foto i video (te 50 MB pa video).",
     "removeSelected": "Kita",
     "uploadingProgress": "Ta subi {{current}} di {{total}}...",
-    "uploadingVideoProgress": "Ta subi video {{current}} di {{total}}… {{percent}}%"
+    "uploadingVideoProgress": "Ta subi video {{current}} di {{total}}… {{percent}}%",
+    "pauseButton": "Pausa",
+    "resumeButton": "Sigui",
+    "pauseWhy": "Pakiko bo ta pausé?"
   },
   "searchPlaceholder": "Buska aktividat òf téknico",
   "noFilterResults": "No tin aktividat ku e filtronan aki.",
   "timer": {
     "startedAt": "A cuminsá na {{time}}",
     "finishedAt": "A caba na {{time}}",
-    "range": "Di {{from}} te {{to}} · Total {{total}}"
+    "range": "Di {{from}} te {{to}} · Total {{total}}",
+    "rangeWithPauses": "Di {{from}} te {{to}} · Pausa {{paused}} · Total {{total}}",
+    "pausedAt": "Pausá desde {{time}} ({{reason}})"
+  },
+  "pauseReason": {
+    "EMERGENCIA": "Emergencia",
+    "OTRA_ACTIVIDAD": "Otro actividad",
+    "OTRO": "Otro"
   }
 }

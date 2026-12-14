@@ -96,13 +96,23 @@
     "multipleHint": "You can add several photos and videos (up to 50 MB per video).",
     "removeSelected": "Remove",
     "uploadingProgress": "Uploading {{current}} of {{total}}...",
-    "uploadingVideoProgress": "Uploading video {{current}} of {{total}}… {{percent}}%"
+    "uploadingVideoProgress": "Uploading video {{current}} of {{total}}… {{percent}}%",
+    "pauseButton": "Pause",
+    "resumeButton": "Resume",
+    "pauseWhy": "Why are you pausing?"
   },
   "searchPlaceholder": "Search activity or technician",
   "noFilterResults": "No activities match these filters.",
   "timer": {
     "startedAt": "Started at {{time}}",
     "finishedAt": "Finished at {{time}}",
-    "range": "From {{from}} to {{to}} · Total {{total}}"
+    "range": "From {{from}} to {{to}} · Total {{total}}",
+    "rangeWithPauses": "From {{from}} to {{to}} · Paused {{paused}} · Total {{total}}",
+    "pausedAt": "Paused since {{time}} ({{reason}})"
+  },
+  "pauseReason": {
+    "EMERGENCIA": "Emergency",
+    "OTRA_ACTIVIDAD": "Another activity",
+    "OTRO": "Other"
   }
 }

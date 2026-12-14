@@ -96,13 +96,23 @@
     "multipleHint": "Puedes agregar varias fotos y videos (hasta 50 MB por video).",
     "removeSelected": "Quitar",
     "uploadingProgress": "Subiendo {{current}} de {{total}}...",
-    "uploadingVideoProgress": "Subiendo video {{current}} de {{total}}… {{percent}}%"
+    "uploadingVideoProgress": "Subiendo video {{current}} de {{total}}… {{percent}}%",
+    "pauseButton": "Pausar",
+    "resumeButton": "Reanudar",
+    "pauseWhy": "¿Por qué la pausas?"
   },
   "searchPlaceholder": "Buscar actividad o técnico",
   "noFilterResults": "No hay actividades con esos filtros.",
   "timer": {
     "startedAt": "Iniciada a las {{time}}",
     "finishedAt": "Terminada a las {{time}}",
-    "range": "Desde {{from}} hasta {{to}} · Total {{total}}"
+    "range": "Desde {{from}} hasta {{to}} · Total {{total}}",
+    "rangeWithPauses": "Desde {{from}} hasta {{to}} · Pausas {{paused}} · Total {{total}}",
+    "pausedAt": "Pausada desde las {{time}} ({{reason}})"
+  },
+  "pauseReason": {
+    "EMERGENCIA": "Emergencia",
+    "OTRA_ACTIVIDAD": "Otra actividad",
+    "OTRO": "Otro"
   }
 }

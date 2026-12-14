@@ -1749,6 +1749,10 @@ button {
   border-left: 4px solid var(--gold-500);
 }
 
+.activity-card--stripe-pausada {
+  border-left: 4px dashed var(--gold-500);
+}
+
 .activity-card--stripe-completada {
   border-left: 4px solid var(--lime-500);
 }
@@ -5808,4 +5812,31 @@ th {
   .invoice-view-button {
     align-self: stretch;
   }
+}
+
+/* Pausar actividad: motivos (Emergencia / Otra actividad / Otro). */
+.activity-pause-choice {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  align-items: center;
+}
+
+.activity-pause-choice__title {
+  grid-column: 1 / -1;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.activity-pause-choice .activity-skip-link {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
+.activity-pause-choice .activity-action-button {
+  white-space: normal;
+  text-align: center;
+  justify-content: center;
+  padding: 8px 4px;
+  line-height: 1.2;
 }

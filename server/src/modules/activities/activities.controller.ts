@@ -52,8 +52,8 @@ export const remove = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const updateStatus = asyncHandler(async (req: Request, res: Response) => {
-  const { status, at } = updateActivityStatusSchema.parse(req.body);
-  const activity = await activitiesService.updateActivityStatus(req.user!, req.params.activityId, status, at);
+  const { status, at, pauseReason } = updateActivityStatusSchema.parse(req.body);
+  const activity = await activitiesService.updateActivityStatus(req.user!, req.params.activityId, status, at, pauseReason);
   res.json({ activity });
 });
 

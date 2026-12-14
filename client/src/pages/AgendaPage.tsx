@@ -22,6 +22,7 @@ import { addDays, dayKey, getWeekDays, isSameDay, startOfWeek } from "../utils/c
 import { AGENDA_EVENT_TYPES } from "../types/agenda";
 import type { AgendaEvent, AgendaEventType } from "../types/agenda";
 import { ACTIVITY_STATUSES } from "../types/activity";
+import { applyActivityUpdate } from "../utils/activityTimer";
 import type { Activity, ActivityStatus } from "../types/activity";
 import type { Feature } from "../types/permissions";
 
@@ -250,7 +251,7 @@ export function AgendaPage() {
       const id = activity.projectId;
       const folder = byId.get(id) ?? { id, name: activity.project?.name ?? "", total: 0, open: 0 };
       folder.total += 1;
-      if (activity.status === "PENDIENTE" || activity.status === "EN_PROGRESO") {
+      if (activity.status === "PENDIENTE" || activity.status === "EN_PROGRESO" || activity.status === "PAUSADA") {
         folder.open += 1;
       }
       byId.set(id, folder);
@@ -378,9 +379,7 @@ export function AgendaPage() {
   }
 
   function handleActivityUpdated(updated: Activity) {
-    setActivities(
-      (current) => current?.map((activity) => (activity.id === updated.id ? { ...activity, ...updated } : activity)) ?? null,
-    );
+    setActivities((current) => (current ? applyActivityUpdate(current, updated, user?.id) : null));
   }
 
   if (!user) {

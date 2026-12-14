@@ -8,7 +8,7 @@ import { FilterBar } from "../components/FilterBar";
 import { HistoryFilters } from "../components/HistoryFilters";
 import { PageHeader } from "../components/PageHeader";
 import { translateStatus } from "../i18n/statusLabel";
-import type { ActivityCategory, ActivityStatus } from "../types/activity";
+import type { ActivityCategory, ActivityPauseReason, ActivityStatus } from "../types/activity";
 import { formatClockTime } from "../utils/activityTimer";
 import { formatHoursFromMinutes } from "../utils/formatHours";
 import { EMPTY_HISTORY_FILTER, matchesHistory } from "../utils/historyFilter";
@@ -26,6 +26,8 @@ interface WorkLogRow {
   startedAt: string | null;
   completedAt: string | null;
   minutes: number | null;
+  pausedMinutes: number;
+  pauses: { pausedAt: string; resumedAt: string | null; reason: ActivityPauseReason; automatic: boolean }[];
   project: { id: string; name: string };
   client: { id: string; name: string } | null;
   workers: { id: string; name: string }[];
@@ -409,6 +411,7 @@ export function WorkLogPage() {
                       <th>{t("workLog.columns.client")}</th>
                       <th>{t("workLog.columns.start")}</th>
                       <th>{t("workLog.columns.end")}</th>
+                      <th>{t("workLog.columns.pauses")}</th>
                       <th>{t("workLog.columns.total")}</th>
                       <th>{t("workLog.columns.zone")}</th>
                       <th>{t("workLog.columns.activity")}</th>
@@ -430,6 +433,18 @@ export function WorkLogPage() {
                               formatClockTime(row.completedAt)
                             ) : (
                               <span className="status-badge">{translateStatus(t, "common", "activityStatus", row.status)}</span>
+                            )}
+                          </td>
+                          <td className="work-log-wrap">
+                            {row.pauses.length === 0 ? (
+                              "—"
+                            ) : (
+                              <>
+                                {formatHoursFromMinutes(row.pausedMinutes)}
+                                <span className="work-log-description">
+                                  {[...new Set(row.pauses.map((pause) => t(`pauseReason.${pause.reason}`, { ns: "activities" })))].join(", ")}
+                                </span>
+                              </>
                             )}
                           </td>
                           <td className="work-log-total">{row.minutes === null ? "—" : formatHoursFromMinutes(row.minutes)}</td>

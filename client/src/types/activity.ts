@@ -1,7 +1,7 @@
 import type { MediaType } from "./media";
 import type { ProjectWorkType } from "./project";
 
-export const ACTIVITY_STATUSES = ["PENDIENTE", "EN_PROGRESO", "COMPLETADA", "CANCELADA", "OMITIDA"] as const;
+export const ACTIVITY_STATUSES = ["PENDIENTE", "EN_PROGRESO", "PAUSADA", "COMPLETADA", "CANCELADA", "OMITIDA"] as const;
 export type ActivityStatus = (typeof ACTIVITY_STATUSES)[number];
 
 export const ACTIVITY_CATEGORIES = [
@@ -15,6 +15,19 @@ export const ACTIVITY_CATEGORIES = [
   "OTRO",
 ] as const;
 export type ActivityCategory = (typeof ACTIVITY_CATEGORIES)[number];
+
+export const ACTIVITY_PAUSE_REASONS = ["EMERGENCIA", "OTRA_ACTIVIDAD", "OTRO"] as const;
+export type ActivityPauseReason = (typeof ACTIVITY_PAUSE_REASONS)[number];
+
+/** Una pausa (Pausar -> Reanudar); resumedAt null = sigue pausada. */
+export interface ActivityPause {
+  id: string;
+  pausedAt: string;
+  resumedAt: string | null;
+  reason: ActivityPauseReason;
+  /** Se pauso sola porque el tecnico inicio otra actividad. */
+  automatic: boolean;
+}
 
 export interface ActivityAssignment {
   id: string;
@@ -50,6 +63,7 @@ export interface Activity {
   createdAt: string;
   updatedAt: string;
   assignments: ActivityAssignment[];
+  pauses?: ActivityPause[];
   _count?: { evidences: number };
   /** Solo presente en GET /api/activities/mine. */
   project?: {

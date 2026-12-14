@@ -326,6 +326,7 @@ async function buildClientReport(clientId: string): Promise<ReportDocument> {
 const ACTIVITY_STATUS_LABELS: Record<ActivityStatus, string> = {
   PENDIENTE: "Pendiente",
   EN_PROGRESO: "En progreso",
+  PAUSADA: "Pausada",
   COMPLETADA: "Completada",
   CANCELADA: "Cancelada",
   OMITIDA: "Omitida",

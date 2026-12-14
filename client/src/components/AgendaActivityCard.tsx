@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { ActivityTimeLine } from "./ActivityTimeLine";
 import { Link } from "react-router-dom";
 import { translateStatus } from "../i18n/statusLabel";
 import type { Activity } from "../types/activity";
@@ -6,7 +7,7 @@ import type { Activity } from "../types/activity";
 function activityStatusBadgeClassName(status: Activity["status"]): string {
   // Mismo criterio que ProjectDetailPage/MyActivityCard: OMITIDA reusa el
   // tono de "atencion" para no confundirse con CANCELADA (badge neutro).
-  return status === "OMITIDA" ? "status-badge status-badge--warning" : "status-badge";
+  return status === "OMITIDA" || status === "PAUSADA" ? "status-badge status-badge--warning" : "status-badge";
 }
 
 interface AgendaActivityCardProps {
@@ -47,6 +48,8 @@ export function AgendaActivityCard({ activity }: AgendaActivityCardProps) {
           ? t("unassigned", { ns: "activities" })
           : `${t("assignedTo", { ns: "activities" })}: ${activity.assignments.map((assignment) => assignment.user.name).join(", ")}`}
       </span>
+
+      <ActivityTimeLine activity={activity} />
 
       <Link to={`/projects/${activity.projectId}`} className="button-link">
         {t("agendaViewInProjectButton", { ns: "activities" })}
