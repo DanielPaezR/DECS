@@ -5675,10 +5675,15 @@ th {
 /* Cronometro de actividad: "Desde 4:00 p. m. hasta 4:30 p. m. · Total 30m" */
 .activity-time-line {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
   font-weight: 600;
   color: var(--text-h);
+}
+
+.activity-time-line > svg {
+  flex-shrink: 0;
+  margin-top: 0.2em;
 }
 
 /* Registro de trabajos (tabla de horas por actividad) */

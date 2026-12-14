@@ -1,4 +1,4 @@
-import { ActivityPauseReason, ActivityStatus, EvidenceStatus, MediaType, Role } from "@prisma/client";
+import { ActivityPauseReason, ActivityStatus, EvidenceStatus, MediaType, Prisma, Role } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import {
   ACTIVITY_REFERENCE_IMAGES_FOLDER,
@@ -24,7 +24,7 @@ const activityInclude = {
   assignments: { include: { user: { select: { id: true, name: true } } } },
   skippedBy: { select: { id: true, name: true } },
   pauses: {
-    select: { id: true, pausedAt: true, resumedAt: true, reason: true, automatic: true },
+    select: { id: true, userId: true, pausedAt: true, resumedAt: true, reason: true, automatic: true },
     orderBy: { pausedAt: "asc" },
   },
   _count: { select: { evidences: true } },
@@ -286,70 +286,145 @@ export async function updateActivityStatus(
     }
   }
 
-  // Solo se pausa lo que esta en progreso.
-  if (status === ActivityStatus.PAUSADA && activity.status !== ActivityStatus.EN_PROGRESO) {
-    throw ApiError.badRequest(ErrorCode.INVALID_STATUS_TRANSITION, "Solo se puede pausar una actividad en progreso");
-  }
-
-  // Cronometro: Iniciar marca startedAt (si ya se habia iniciado antes, se
-  // conserva la primera hora); Terminar marca completedAt. Volver a
-  // PENDIENTE limpia ambos (y las pausas). Pausar abre una pausa; Reanudar o
-  // Terminar la cierran: ese tiempo no cuenta como trabajado.
   const time = resolveStatusTime(at);
-  let startedAt: Date | null = activity.startedAt;
-  if (status === ActivityStatus.EN_PROGRESO) {
-    startedAt = activity.startedAt ?? time;
-  } else if (status === ActivityStatus.PENDIENTE) {
-    startedAt = null;
-  }
-  let completedAt: Date | null = null;
-  if (status === ActivityStatus.COMPLETADA) {
-    completedAt = time;
-    if (startedAt && startedAt.getTime() > completedAt.getTime()) {
-      startedAt = completedAt;
+  const isAssigned = activity.assignments.some((a) => a.userId === user.id);
+  // Cada tecnico lleva su propio cronometro: el asignado mueve solo el suyo.
+  // Un Administrador/Gerente/Supervisor que no esta asignado actua por toda
+  // la cuadrilla.
+  const workerIds = isAssigned ? [user.id] : activity.assignments.map((a) => a.userId);
+
+  if (status === ActivityStatus.PAUSADA) {
+    const runningIds = await runningWorkerIds(prisma, activityId);
+    const toPause = workerIds.filter((id) => runningIds.includes(id));
+    if (activity.status !== ActivityStatus.EN_PROGRESO || (activity.assignments.length > 0 && toPause.length === 0)) {
+      throw ApiError.badRequest(ErrorCode.INVALID_STATUS_TRANSITION, "Solo se puede pausar un tiempo en progreso");
     }
   }
 
   return prisma.$transaction(async (tx) => {
     if (status === ActivityStatus.PENDIENTE) {
       await tx.activityPause.deleteMany({ where: { activityId } });
-    } else if (status === ActivityStatus.EN_PROGRESO || status === ActivityStatus.COMPLETADA) {
-      await tx.activityPause.updateMany({ where: { activityId, resumedAt: null }, data: { resumedAt: time } });
-    } else if (status === ActivityStatus.PAUSADA) {
-      await tx.activityPause.create({ data: { activityId, pausedAt: time, reason: pauseReason, pausedById: user.id } });
-    }
-
-    // Pausa automatica: si el que inicia esta actividad tiene otra en
-    // progreso, esa se pausa sola (no se cuentan las dos a la vez).
-    if (status === ActivityStatus.EN_PROGRESO && activity.assignments.some((a) => a.userId === user.id)) {
-      const others = await tx.activity.findMany({
-        where: {
-          id: { not: activityId },
-          status: ActivityStatus.EN_PROGRESO,
-          assignments: { some: { userId: user.id } },
-        },
-        select: { id: true },
-      });
-      for (const other of others) {
-        await tx.activity.update({ where: { id: other.id }, data: { status: ActivityStatus.PAUSADA } });
-        await tx.activityPause.create({
-          data: {
-            activityId: other.id,
-            pausedAt: time,
-            reason: ActivityPauseReason.OTRA_ACTIVIDAD,
-            automatic: true,
-            pausedById: user.id,
-          },
-        });
+      await tx.activityAssignment.updateMany({ where: { activityId }, data: { startedAt: null, endedAt: null } });
+      await tx.activity.update({ where: { id: activityId }, data: { status, startedAt: null, completedAt: null } });
+    } else if (status === ActivityStatus.EN_PROGRESO) {
+      // Iniciar / Reanudar: arranca (o sigue) el tiempo de cada tecnico, y
+      // si ese tecnico tenia otra actividad corriendo, esa se pausa sola.
+      for (const workerId of workerIds) {
+        await startWorkerTimer(tx, activityId, workerId, time);
+        await autoPauseOtherActivities(tx, workerId, activityId, time);
       }
+      await tx.activity.update({
+        where: { id: activityId },
+        data: { status, startedAt: activity.startedAt ?? time, completedAt: null },
+      });
+    } else if (status === ActivityStatus.PAUSADA) {
+      // Pausar: solo el tiempo de quien pausa; los demas siguen.
+      for (const workerId of workerIds) {
+        await pauseWorkerTimer(tx, activityId, workerId, time, pauseReason, false);
+      }
+      if (activity.assignments.length === 0) {
+        await tx.activity.update({ where: { id: activityId }, data: { status } });
+      }
+      await syncRunningStatus(tx, activityId);
+    } else if (status === ActivityStatus.COMPLETADA) {
+      // Terminar cierra el tiempo de todos los que estaban en la actividad.
+      await tx.activityPause.updateMany({ where: { activityId, resumedAt: null }, data: { resumedAt: time } });
+      await tx.activityAssignment.updateMany({
+        where: { activityId, startedAt: { gt: time } },
+        data: { startedAt: time },
+      });
+      await tx.activityAssignment.updateMany({
+        where: { activityId, startedAt: { not: null }, endedAt: null },
+        data: { endedAt: time },
+      });
+      const startedAt = activity.startedAt && activity.startedAt.getTime() > time.getTime() ? time : activity.startedAt;
+      await tx.activity.update({ where: { id: activityId }, data: { status, startedAt, completedAt: time } });
+    } else {
+      await tx.activity.update({ where: { id: activityId }, data: { status, completedAt: null } });
     }
 
-    return tx.activity.update({
-      where: { id: activityId },
-      data: { status, startedAt, completedAt },
-      include: activityInclude,
-    });
+    return tx.activity.findUniqueOrThrow({ where: { id: activityId }, include: activityInclude });
   });
+}
+
+type Tx = Prisma.TransactionClient;
+
+/** Tecnicos con el tiempo corriendo (iniciado, sin terminar y sin pausa abierta). */
+async function runningWorkerIds(db: Tx | typeof prisma, activityId: string): Promise<string[]> {
+  const [assignments, openPauses] = await Promise.all([
+    db.activityAssignment.findMany({
+      where: { activityId, startedAt: { not: null }, endedAt: null },
+      select: { userId: true },
+    }),
+    db.activityPause.findMany({ where: { activityId, resumedAt: null }, select: { userId: true } }),
+  ]);
+  const pausedIds = new Set(openPauses.map((pause) => pause.userId));
+  return assignments.map((a) => a.userId).filter((id) => !pausedIds.has(id));
+}
+
+async function startWorkerTimer(tx: Tx, activityId: string, userId: string, time: Date) {
+  await tx.activityAssignment.updateMany({ where: { activityId, userId, startedAt: null }, data: { startedAt: time } });
+  await tx.activityAssignment.updateMany({ where: { activityId, userId }, data: { endedAt: null } });
+  await tx.activityPause.updateMany({ where: { activityId, userId, resumedAt: null }, data: { resumedAt: time } });
+}
+
+/** Pausa el tiempo de un tecnico si lo tenia corriendo. */
+async function pauseWorkerTimer(
+  tx: Tx,
+  activityId: string,
+  userId: string,
+  time: Date,
+  reason: ActivityPauseReason,
+  automatic: boolean,
+): Promise<boolean> {
+  const running = await runningWorkerIds(tx, activityId);
+  if (!running.includes(userId)) {
+    return false;
+  }
+  await tx.activityPause.create({ data: { activityId, userId, pausedAt: time, reason, automatic } });
+  return true;
+}
+
+/**
+ * Estado de la actividad segun los tiempos: En progreso mientras al menos un
+ * tecnico este trabajando; Pausada cuando todos los que la iniciaron estan
+ * en pausa.
+ */
+async function syncRunningStatus(tx: Tx, activityId: string) {
+  const activity = await tx.activity.findUnique({
+    where: { id: activityId },
+    select: { status: true, assignments: { select: { startedAt: true, endedAt: true } } },
+  });
+  if (!activity || (activity.status !== ActivityStatus.EN_PROGRESO && activity.status !== ActivityStatus.PAUSADA)) {
+    return;
+  }
+  if (!activity.assignments.some((a) => a.startedAt && !a.endedAt)) {
+    return;
+  }
+  const running = await runningWorkerIds(tx, activityId);
+  const status = running.length > 0 ? ActivityStatus.EN_PROGRESO : ActivityStatus.PAUSADA;
+  if (status !== activity.status) {
+    await tx.activity.update({ where: { id: activityId }, data: { status } });
+  }
+}
+
+/** Un tecnico no suma tiempo en dos actividades a la vez: al iniciar una, se pausa la otra. */
+async function autoPauseOtherActivities(tx: Tx, userId: string, exceptActivityId: string, time: Date) {
+  const others = await tx.activityAssignment.findMany({
+    where: {
+      userId,
+      activityId: { not: exceptActivityId },
+      startedAt: { not: null },
+      endedAt: null,
+      activity: { status: { in: [ActivityStatus.EN_PROGRESO, ActivityStatus.PAUSADA] } },
+    },
+    select: { activityId: true },
+  });
+  for (const other of others) {
+    if (await pauseWorkerTimer(tx, other.activityId, userId, time, ActivityPauseReason.OTRA_ACTIVIDAD, true)) {
+      await syncRunningStatus(tx, other.activityId);
+    }
+  }
 }
 
 const SKIPPABLE_STATUSES: ActivityStatus[] = [ActivityStatus.PENDIENTE, ActivityStatus.EN_PROGRESO, ActivityStatus.PAUSADA];

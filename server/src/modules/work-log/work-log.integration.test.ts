@@ -103,10 +103,10 @@ describe("cronometro de actividades y registro de trabajos", () => {
     const ok = await request(app)
       .patch(`/api/work-log/${activity.id}`)
       .set(...authHeader(manager.accessToken))
-      .send({ startedAt: "2026-12-10T20:00:00Z", completedAt: "2026-12-10T20:30:00Z" });
+      .send({ userId: worker.user.id, startedAt: "2026-12-10T20:00:00Z", completedAt: "2026-12-10T20:30:00Z" });
     expect(ok.status).toBe(200);
-    expect(ok.body.row.minutes).toBe(30);
-    expect(ok.body.row.day).toBe("2026-12-10");
+    expect(ok.body.rows[0].minutes).toBe(30);
+    expect(ok.body.rows[0].day).toBe("2026-12-10");
   });
 
   it("pausar descuenta el tiempo; iniciar otra actividad pausa sola la que estaba en progreso", async () => {
@@ -146,8 +146,50 @@ describe("cronometro de actividades y registro de trabajos", () => {
       .get("/api/work-log")
       .query({ projectId: project.id })
       .set(...authHeader(manager.accessToken));
-    const byId = Object.fromEntries(log.body.rows.map((row: { id: string }) => [row.id, row]));
+    const byId = Object.fromEntries(log.body.rows.map((row: { activityId: string }) => [row.activityId, row]));
     expect(byId[b.id]).toMatchObject({ minutes: 20, pausedMinutes: 20 });
     expect(byId[a.id]).toMatchObject({ minutes: 40, pausedMinutes: 50 });
+  });
+
+  it("con dos tecnicos cada uno lleva su tiempo: si uno pausa, el otro sigue", async () => {
+    const manager = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
+    const w1 = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    const w2 = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
+    const project = await createTestProject({ createdById: manager.user.id });
+    const activity = await createTestActivity({ projectId: project.id, assignedUserIds: [w1.user.id, w2.user.id] });
+    const ago = (minutes: number) => new Date(Date.now() - minutes * 60000).toISOString();
+    const setStatus = (token: string, body: Record<string, unknown>) =>
+      request(app).patch(`/api/activities/${activity.id}/status`).set(...authHeader(token)).send(body);
+    const status = async () => (await prisma.activity.findUniqueOrThrow({ where: { id: activity.id } })).status;
+
+    expect((await setStatus(w1.accessToken, { status: "EN_PROGRESO", at: ago(60) })).status).toBe(200);
+    expect((await setStatus(w2.accessToken, { status: "EN_PROGRESO", at: ago(60) })).status).toBe(200);
+
+    // El tecnico 2 sale a una emergencia: solo se pausa su tiempo.
+    expect((await setStatus(w2.accessToken, { status: "PAUSADA", pauseReason: "EMERGENCIA", at: ago(50) })).status).toBe(200);
+    expect(await status()).toBe("EN_PROGRESO");
+    const w1Pauses = await prisma.activityPause.count({ where: { activityId: activity.id, userId: w1.user.id } });
+    expect(w1Pauses).toBe(0);
+
+    // Si el tecnico 1 tambien pausa, la actividad queda pausada; al reanudar
+    // el, el tecnico 2 sigue en pausa.
+    expect((await setStatus(w1.accessToken, { status: "PAUSADA", at: ago(40) })).status).toBe(200);
+    expect(await status()).toBe("PAUSADA");
+    expect((await setStatus(w1.accessToken, { status: "EN_PROGRESO", at: ago(35) })).status).toBe(200);
+    expect(await status()).toBe("EN_PROGRESO");
+    expect(await prisma.activityPause.count({ where: { activityId: activity.id, userId: w2.user.id, resumedAt: null } })).toBe(1);
+
+    await approvedEvidence(activity.id, w1.user.id);
+    expect((await setStatus(w1.accessToken, { status: "COMPLETADA", at: ago(30) })).status).toBe(200);
+
+    const log = await request(app)
+      .get("/api/work-log")
+      .query({ projectId: project.id })
+      .set(...authHeader(manager.accessToken));
+    const byWorker = Object.fromEntries(
+      log.body.rows.map((row: { workers: { id: string }[] }) => [row.workers[0].id, row]),
+    );
+    expect(byWorker[w1.user.id]).toMatchObject({ minutes: 25, pausedMinutes: 5, activityMinutes: 25 });
+    expect(byWorker[w2.user.id]).toMatchObject({ minutes: 10, pausedMinutes: 20, activityMinutes: 25 });
   });
 });

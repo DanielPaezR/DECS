@@ -36,6 +36,8 @@ import { MaterialUsagePanel } from "./MaterialUsagePanel";
 import { translateStatus } from "../i18n/statusLabel";
 import { ACTIVITY_PAUSE_REASONS } from "../types/activity";
 import type { Activity, ActivityPauseReason, ActivityStatus } from "../types/activity";
+import { applyLocalStatus, workerTimer } from "../utils/activityTimer";
+import type { WorkerTimer } from "../utils/activityTimer";
 import type { Evidence } from "../types/evidence";
 import type { ProjectWorkType } from "../types/project";
 import { resolveMapsUrl } from "../utils/mapsUrl";
@@ -75,15 +77,18 @@ interface MyActivityCardProps {
   className?: string;
 }
 
-/** Próximo estado al que el trabajador asignado puede pasar, o null si ya está en un estado final para él. */
-function nextStatusFor(status: ActivityStatus): ActivityStatus | null {
+/**
+ * Próximo estado al que el trabajador asignado puede pasar, segun SU tiempo
+ * (cada tecnico inicia, pausa y reanuda el suyo), o null si ya no hay nada.
+ */
+function nextStatusFor(status: ActivityStatus, timer: WorkerTimer | null): ActivityStatus | null {
   if (status === "PENDIENTE") {
     return "EN_PROGRESO";
   }
-  if (status === "EN_PROGRESO") {
-    return "COMPLETADA";
-  }
-  if (status === "PAUSADA") {
+  if (status === "EN_PROGRESO" || status === "PAUSADA") {
+    if (!timer || timer.state === "running") {
+      return status === "EN_PROGRESO" ? "COMPLETADA" : "EN_PROGRESO";
+    }
     return "EN_PROGRESO";
   }
   return null;
@@ -139,7 +144,13 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
   const { pendingEvidences, enqueue: enqueueOfflineEvidence, discard: discardOfflineEvidence, retry: retryOfflineEvidence } =
     useOfflineEvidenceQueue(activity.id);
 
-  const nextStatus = nextStatusFor(activity.status);
+  const myTimer = user ? workerTimer(activity, user.id) : null;
+  const nextStatus = nextStatusFor(activity.status, myTimer);
+  // Lo que ve el tecnico es su propio estado: si el pauso, su tarjeta dice
+  // Pausada aunque el companero siga trabajando.
+  const myStatus: ActivityStatus =
+    myTimer?.state === "paused" ? "PAUSADA" : myTimer?.state === "running" ? "EN_PROGRESO" : activity.status;
+  const canPause = myTimer ? myTimer.state === "running" : activity.status === "EN_PROGRESO";
   const isSkippable = SKIPPABLE_STATUSES.includes(activity.status);
   const ReferencePlaceholderIcon = activity.project?.workType ? WORK_TYPE_ICONS[activity.project.workType] : ImageIcon;
   const directionsUrl = resolveMapsUrl(activity.project?.mapsUrl, activity.project?.address);
@@ -168,19 +179,7 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
       // Sin conexion: se muestra el nuevo estado ya, y se confirma al enviarse.
       onActivityUpdated(
         result.queued
-          ? {
-              ...activity,
-              status: target,
-              startedAt: target === "EN_PROGRESO" ? (activity.startedAt ?? at) : activity.startedAt,
-              completedAt: target === "COMPLETADA" ? at : activity.completedAt,
-              pauses:
-                target === "PAUSADA"
-                  ? [
-                      ...(activity.pauses ?? []),
-                      { id: `local-${at}`, pausedAt: at, resumedAt: null, reason: pauseReason ?? "OTRO", automatic: false },
-                    ]
-                  : (activity.pauses ?? []).map((pause) => (pause.resumedAt ? pause : { ...pause, resumedAt: at })),
-            }
+          ? applyLocalStatus(activity, user!.id, target, at, pauseReason)
           : result.data.activity,
       );
     } catch (error) {
@@ -390,8 +389,8 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
       <div className="card-header">
         <span className="card-title">{activity.title}</span>
         <span className="card-header-badges">
-          <span className={activityStatusBadgeClassName(activity.status)}>
-            {translateStatus(t, "common", "activityStatus", activity.status)}
+          <span className={activityStatusBadgeClassName(myStatus)}>
+            {translateStatus(t, "common", "activityStatus", myStatus)}
           </span>
           {activity.category && (
             <span className="status-badge status-badge--muted">
@@ -413,7 +412,7 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
         </span>
       )}
 
-      <ActivityTimeLine activity={activity} />
+      <ActivityTimeLine activity={activity} userId={user?.id} />
 
       {activity.status === "OMITIDA" && activity.skipReason && (
         <p className="card-description">
@@ -438,14 +437,14 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
             )}
             <span>
               {nextStatus === "EN_PROGRESO"
-                ? activity.status === "PAUSADA"
+                ? myTimer?.state === "paused" || (!myTimer && activity.status === "PAUSADA")
                   ? t("mine.resumeButton", { ns: "activities" })
                   : t("mine.startButton", { ns: "activities" })
                 : t("mine.completeButton", { ns: "activities" })}
             </span>
           </button>
         )}
-        {activity.status === "EN_PROGRESO" && !isPauseChoiceOpen && (
+        {canPause && !isPauseChoiceOpen && (
           <button
             type="button"
             className="activity-action-button activity-action-button--secondary activity-action-button--wide"
@@ -456,7 +455,7 @@ export function MyActivityCard({ activity, onActivityUpdated, className }: MyAct
             <span>{t("mine.pauseButton", { ns: "activities" })}</span>
           </button>
         )}
-        {activity.status === "EN_PROGRESO" && isPauseChoiceOpen && (
+        {canPause && isPauseChoiceOpen && (
           <div className="activity-pause-choice" role="group" aria-label={t("mine.pauseWhy", { ns: "activities" })}>
             <span className="activity-pause-choice__title">{t("mine.pauseWhy", { ns: "activities" })}</span>
             {ACTIVITY_PAUSE_REASONS.map((reason) => (

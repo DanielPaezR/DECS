@@ -341,7 +341,7 @@ model User {
   reviewedInvoices         Invoice[]              @relation("InvoiceReviewedBy")
   recordedPayments         Payment[]              @relation("PaymentRecordedBy")
   skippedActivities        Activity[]             @relation("ActivitySkippedBy")
-  pausedActivities         ActivityPause[]        @relation("ActivityPausedBy")
+  activityPauses           ActivityPause[]        @relation("ActivityPausedBy")
   chatMessages             ChatMessage[]
   chatReadStates           ChatReadState[]
   refreshTokens            RefreshToken[]
@@ -558,8 +558,10 @@ model ActivityPause {
   reason     ActivityPauseReason @default(OTRO)
   // true = se pauso sola porque el tecnico inicio otra actividad.
   automatic  Boolean             @default(false)
-  pausedById String?
-  pausedBy   User?               @relation("ActivityPausedBy", fields: [pausedById], references: [id], onDelete: SetNull)
+  // Tecnico cuyo cronometro se pauso: cada tecnico pausa solo su tiempo
+  // (la columna se llama pausedById desde la primera version).
+  userId     String?             @map("pausedById")
+  user       User?               @relation("ActivityPausedBy", fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([activityId])
   @@map("activity_pauses")
@@ -572,6 +574,11 @@ model ActivityAssignment {
   userId     String
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   assignedAt DateTime @default(now())
+  // Cronometro de cada tecnico en la actividad: startedAt cuando toca
+  // Iniciar, endedAt cuando la actividad se termina. Sus pausas son las
+  // ActivityPause con su userId. Asi cada uno suma sus propias horas.
+  startedAt  DateTime?
+  endedAt    DateTime?
 
   @@unique([activityId, userId])
   @@map("activity_assignments")

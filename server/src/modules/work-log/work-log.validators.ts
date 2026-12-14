@@ -19,6 +19,8 @@ export const workLogExportQuerySchema = workLogFiltersSchema.extend({
 });
 
 export const updateWorkLogTimesSchema = z.object({
+  /** Tecnico cuya hora se corrige (sin el, la actividad sin asignados). */
+  userId: z.string().nullish(),
   startedAt: z.coerce.date().nullable(),
   completedAt: z.coerce.date().nullable(),
 });

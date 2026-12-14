@@ -18,7 +18,7 @@ export const exportFile = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const updateTimes = asyncHandler(async (req: Request, res: Response) => {
-  const { startedAt, completedAt } = updateWorkLogTimesSchema.parse(req.body);
-  const row = await workLogService.updateWorkLogTimes(req.params.activityId, startedAt, completedAt);
-  res.json({ row });
+  const { userId, startedAt, completedAt } = updateWorkLogTimesSchema.parse(req.body);
+  const rows = await workLogService.updateWorkLogTimes(req.params.activityId, userId ?? null, startedAt, completedAt);
+  res.json({ rows });
 });

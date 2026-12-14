@@ -16,8 +16,10 @@ import type { HistoryFilterValue } from "../utils/historyFilter";
 import { downloadWorkLogExport } from "../utils/reportExport";
 import type { ReportExportFormat } from "../utils/reportExport";
 
+/** Una fila por tecnico y actividad (cada uno lleva su propio tiempo). */
 interface WorkLogRow {
   id: string;
+  activityId: string;
   day: string;
   title: string;
   description: string | null;
@@ -28,6 +30,8 @@ interface WorkLogRow {
   minutes: number | null;
   pausedMinutes: number;
   pauses: { pausedAt: string; resumedAt: string | null; reason: ActivityPauseReason; automatic: boolean }[];
+  /** Tiempo en que al menos un tecnico estaba trabajando (igual en todas las filas de la actividad). */
+  activityMinutes: number | null;
   project: { id: string; name: string };
   client: { id: string; name: string } | null;
   workers: { id: string; name: string }[];
@@ -147,14 +151,20 @@ export function WorkLogPage() {
     let minutes = 0;
     let manMinutes = 0;
     let withoutTimes = 0;
+    // Horas de la actividad una sola vez; horas-hombre = suma de cada tecnico.
+    const seen = new Set<string>();
     const byProject = new Map<string, { name: string; client: string; count: number; minutes: number; manMinutes: number }>();
     for (const row of visible) {
       const rowMinutes = row.minutes ?? 0;
+      const firstOfActivity = !seen.has(row.activityId);
+      seen.add(row.activityId);
       if (row.minutes === null) {
         withoutTimes += 1;
       }
-      minutes += rowMinutes;
-      manMinutes += rowMinutes * Math.max(1, row.workers.length);
+      if (firstOfActivity) {
+        minutes += row.activityMinutes ?? 0;
+      }
+      manMinutes += rowMinutes;
       const entry = byProject.get(row.project.id) ?? {
         name: row.project.name,
         client: row.client?.name ?? "—",
@@ -162,15 +172,18 @@ export function WorkLogPage() {
         minutes: 0,
         manMinutes: 0,
       };
-      entry.count += 1;
-      entry.minutes += rowMinutes;
-      entry.manMinutes += rowMinutes * Math.max(1, row.workers.length);
+      if (firstOfActivity) {
+        entry.count += 1;
+        entry.minutes += row.activityMinutes ?? 0;
+      }
+      entry.manMinutes += rowMinutes;
       byProject.set(row.project.id, entry);
     }
     return {
       minutes,
       manMinutes,
       withoutTimes,
+      activities: seen.size,
       byProject: [...byProject.entries()]
         .map(([id, entry]) => ({ id, ...entry }))
         .sort((a, b) => b.minutes - a.minutes),
@@ -210,11 +223,14 @@ export function WorkLogPage() {
     setIsSaving(true);
     setEditError(null);
     try {
-      const response = await apiClient.patch<{ row: WorkLogRow }>(`/work-log/${row.id}`, {
+      const response = await apiClient.patch<{ rows: WorkLogRow[] }>(`/work-log/${row.activityId}`, {
+        userId: row.workers[0]?.id ?? null,
         startedAt: fromArubaInput(editStart),
         completedAt: row.status === "COMPLETADA" ? fromArubaInput(editEnd) : null,
       });
-      setRows((current) => current?.map((item) => (item.id === row.id ? response.data.row : item)) ?? null);
+      // La correccion cambia la duracion de la actividad en todas sus filas.
+      const updated = new Map(response.data.rows.map((item) => [item.id, item]));
+      setRows((current) => current?.map((item) => updated.get(item.id) ?? item) ?? null);
       setEditingId(null);
     } catch (error) {
       setEditError(translateApiError(t, error));
@@ -331,7 +347,7 @@ export function WorkLogPage() {
                 <ListChecks size={20} aria-hidden="true" />
               </div>
               <span className="stat-card__label">{t("workLog.activities")}</span>
-              <span className="stat-card__value">{visible.length}</span>
+              <span className="stat-card__value">{totals.activities}</span>
             </div>
           </div>
 
@@ -368,7 +384,8 @@ export function WorkLogPage() {
           {editingRow && (
             <section className="card work-log-edit" ref={editPanelRef}>
               <strong>
-                {t("workLog.editTimes")}: {editingRow.title} · {editingRow.project.name}
+                {t("workLog.editTimes")}: {editingRow.workers[0] ? `${editingRow.workers[0].name} · ` : ""}
+                {editingRow.title} · {editingRow.project.name}
               </strong>
               <label>
                 {t("workLog.columns.start")}
@@ -421,7 +438,7 @@ export function WorkLogPage() {
                   <tbody>
                     {visible.map((row) => (
                         <tr key={row.id}>
-                          <td className="work-log-wrap">{row.workers.map((worker) => worker.name.split(" ")[0]).join(" - ") || "—"}</td>
+                          <td className="work-log-wrap">{row.workers.map((worker) => worker.name).join(" - ") || "—"}</td>
                           <td>{formatDay(row.day)}</td>
                           <td className="work-log-wrap">
                             <Link to={`/projects/${row.project.id}`}>{row.project.name}</Link>

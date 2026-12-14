@@ -1,49 +1,97 @@
 import { Clock } from "lucide-react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import type { Activity } from "../types/activity";
-import { formatClockTime, pausedMinutes, workedMinutes } from "../utils/activityTimer";
+import type { Activity, ActivityPause } from "../types/activity";
+import { formatClockTime, pausedMinutes, workedMinutes, workerTimer } from "../utils/activityTimer";
 import { formatHoursFromMinutes } from "../utils/formatHours";
 
-/** "Desde 4:00 p. m. hasta 4:30 p. m. · Total 30m" (o "Iniciada a las ..."
- * mientras esta en progreso). Nada si la actividad no tiene horas. */
+interface Timer {
+  startedAt: string | null;
+  endedAt: string | null;
+  pauses: ActivityPause[];
+}
+
+/** "Desde 4:00 p. m. hasta 4:30 p. m. · Total 30m", "Pausada desde ..." o "Iniciada a las ...". */
+function timerText(t: TFunction, timer: Timer, done: boolean): string | null {
+  const { startedAt, endedAt, pauses } = timer;
+  const openPause = pauses.find((pause) => !pause.resumedAt);
+  if (done && endedAt) {
+    const minutes = workedMinutes(startedAt, endedAt, pauses);
+    const paused = pausedMinutes(pauses, endedAt);
+    return startedAt && minutes !== null
+      ? t(paused > 0 ? "timer.rangeWithPauses" : "timer.range", {
+          from: formatClockTime(startedAt),
+          to: formatClockTime(endedAt),
+          paused: formatHoursFromMinutes(paused),
+          total: formatHoursFromMinutes(minutes),
+        })
+      : t("timer.finishedAt", { time: formatClockTime(endedAt) });
+  }
+  if (!done && openPause) {
+    return t("timer.pausedAt", { time: formatClockTime(openPause.pausedAt), reason: t(`pauseReason.${openPause.reason}`) });
+  }
+  if (!done && startedAt) {
+    return t("timer.startedAt", { time: formatClockTime(startedAt) });
+  }
+  return null;
+}
+
+/**
+ * Horas de la actividad. Cada tecnico lleva su propio tiempo: con userId se
+ * muestra solo el de ese tecnico (su tarjeta); sin el, una linea por
+ * tecnico que la inicio (vista de gestion). Nada si no hay horas.
+ */
 export function ActivityTimeLine({
   activity,
+  userId,
 }: {
-  activity: Pick<Activity, "status" | "startedAt" | "completedAt" | "pauses">;
+  activity: Pick<Activity, "status" | "startedAt" | "completedAt" | "pauses" | "assignments">;
+  userId?: string;
 }) {
   const { t } = useTranslation("activities");
-  const { status, startedAt, completedAt, pauses } = activity;
-  const openPause = (pauses ?? []).find((pause) => !pause.resumedAt);
-
-  let text: string | null = null;
-  if (status === "COMPLETADA" && completedAt) {
-    const minutes = workedMinutes(startedAt, completedAt, pauses);
-    const paused = pausedMinutes(pauses, completedAt);
-    text =
-      startedAt && minutes !== null
-        ? t(paused > 0 ? "timer.rangeWithPauses" : "timer.range", {
-            from: formatClockTime(startedAt),
-            to: formatClockTime(completedAt),
-            paused: formatHoursFromMinutes(paused),
-            total: formatHoursFromMinutes(minutes),
-          })
-        : t("timer.finishedAt", { time: formatClockTime(completedAt) });
-  } else if (status === "PAUSADA" && openPause) {
-    text = t("timer.pausedAt", {
-      time: formatClockTime(openPause.pausedAt),
-      reason: t(`pauseReason.${openPause.reason}`),
-    });
-  } else if (status === "EN_PROGRESO" && startedAt) {
-    text = t("timer.startedAt", { time: formatClockTime(startedAt) });
+  const done = activity.status === "COMPLETADA";
+  const active = done || activity.status === "EN_PROGRESO" || activity.status === "PAUSADA";
+  if (!active) {
+    return null;
   }
 
-  if (!text) {
+  const mine = userId ? workerTimer(activity, userId) : null;
+  let lines: { key: string; name?: string; text: string | null }[];
+  if (mine) {
+    lines = [{ key: "me", text: timerText(t, mine, done) }];
+  } else if (activity.assignments.some((assignment) => assignment.startedAt)) {
+    lines = activity.assignments
+      .filter((assignment) => assignment.startedAt)
+      .map((assignment) => ({
+        key: assignment.userId,
+        name: assignment.user.name.split(" ")[0],
+        text: timerText(t, workerTimer(activity, assignment.userId)!, done),
+      }));
+  } else {
+    // Actividades sin tiempo por tecnico (iniciadas antes de este cambio).
+    lines = [
+      {
+        key: "activity",
+        text: timerText(t, { startedAt: activity.startedAt, endedAt: activity.completedAt, pauses: activity.pauses ?? [] }, done),
+      },
+    ];
+  }
+
+  const visible = lines.filter((line) => line.text);
+  if (visible.length === 0) {
     return null;
   }
   return (
-    <span className="card-meta activity-time-line">
-      <Clock size={14} aria-hidden="true" />
-      {text}
-    </span>
+    <>
+      {visible.map((line) => (
+        <span key={line.key} className="card-meta activity-time-line">
+          <Clock size={14} aria-hidden="true" />
+          <span>
+            {line.name && <strong>{line.name}: </strong>}
+            {line.text}
+          </span>
+        </span>
+      ))}
+    </>
   );
 }

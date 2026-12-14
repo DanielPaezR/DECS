@@ -1,5 +1,5 @@
 import { ActivityPauseReason, ActivityStatus, Prisma } from "@prisma/client";
-import { pausedMinutes, workedMinutes } from "../activities/activityTimer";
+import { pausedMinutes, unionMinutes, workIntervals, workedMinutes } from "../activities/activityTimer";
 import { prisma } from "../../config/prisma";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
@@ -26,63 +26,101 @@ const workLogSelect = {
   startedAt: true,
   completedAt: true,
   project: { select: { id: true, name: true, client: { select: { id: true, name: true } } } },
-  assignments: { select: { user: { select: { id: true, name: true } } }, orderBy: { assignedAt: "asc" } },
-  pauses: { select: { pausedAt: true, resumedAt: true, reason: true, automatic: true }, orderBy: { pausedAt: "asc" } },
+  assignments: {
+    select: { startedAt: true, endedAt: true, user: { select: { id: true, name: true } } },
+    orderBy: { assignedAt: "asc" },
+  },
+  pauses: {
+    select: { userId: true, pausedAt: true, resumedAt: true, reason: true, automatic: true },
+    orderBy: { pausedAt: "asc" },
+  },
 } satisfies Prisma.ActivitySelect;
 
 type WorkLogActivity = Prisma.ActivityGetPayload<{ select: typeof workLogSelect }>;
 
+/**
+ * Una fila por tecnico y actividad: cada uno inicia, pausa y reanuda su
+ * propio tiempo, asi que sus horas son independientes.
+ */
 export interface WorkLogRow {
+  /** activityId:userId */
   id: string;
+  activityId: string;
   /** Dia (Aruba) en que se hizo: el de inicio, o el de cierre si no hay inicio. */
   day: string;
   title: string;
   description: string | null;
   status: ActivityStatus;
   category: string | null;
+  /** Hora en que este tecnico inicio / termino. */
   startedAt: string | null;
   completedAt: string | null;
-  /** Minutos trabajados (Iniciar a Terminar menos pausas); null si falta alguno de los dos. */
+  /** Minutos trabajados por este tecnico (menos sus pausas); null si falta inicio o fin. */
   minutes: number | null;
-  /** Minutos en pausa (hasta Terminar, o hasta ahora si sigue abierta). */
+  /** Minutos en pausa de este tecnico (hasta el fin, o hasta ahora si sigue abierta). */
   pausedMinutes: number;
   pauses: { pausedAt: string; resumedAt: string | null; reason: ActivityPauseReason; automatic: boolean }[];
+  /** Duracion de la actividad: tiempo en que al menos un tecnico estaba trabajando (igual en todas sus filas). */
+  activityMinutes: number | null;
   project: { id: string; name: string };
   client: { id: string; name: string } | null;
+  /** El tecnico de esta fila (lista de uno; vacia si la actividad no tiene asignados). */
   workers: { id: string; name: string }[];
 }
 
-function toRow(activity: WorkLogActivity): WorkLogRow {
-  const reference = activity.startedAt ?? activity.completedAt ?? activity.scheduledDate;
-  const minutes = workedMinutes(activity.startedAt, activity.completedAt, activity.pauses);
-  const paused = pausedMinutes(activity.pauses, activity.completedAt ?? new Date());
-  return {
-    id: activity.id,
-    day: reference ? arubaDateKey(reference) : "",
-    title: activity.title,
-    description: activity.description,
-    status: activity.status,
-    category: activity.category,
-    startedAt: activity.startedAt?.toISOString() ?? null,
-    completedAt: activity.completedAt?.toISOString() ?? null,
-    minutes,
-    pausedMinutes: paused,
-    pauses: activity.pauses.map((pause) => ({
-      pausedAt: pause.pausedAt.toISOString(),
-      resumedAt: pause.resumedAt?.toISOString() ?? null,
-      reason: pause.reason,
-      automatic: pause.automatic,
-    })),
-    project: { id: activity.project.id, name: activity.project.name },
-    client: activity.project.client,
-    workers: activity.assignments.map((assignment) => assignment.user),
-  };
+type PauseRow = WorkLogActivity["pauses"][number];
+
+function toRows(activity: WorkLogActivity): WorkLogRow[] {
+  const timers =
+    activity.assignments.length > 0
+      ? activity.assignments
+          .filter((assignment) => assignment.startedAt || activity.completedAt)
+          .map((assignment) => ({
+            worker: assignment.user,
+            startedAt: assignment.startedAt,
+            endedAt: assignment.endedAt,
+            pauses: activity.pauses.filter((pause) => pause.userId === assignment.user.id),
+          }))
+      : [{ worker: null, startedAt: activity.startedAt, endedAt: activity.completedAt, pauses: activity.pauses }];
+
+  const intervals = timers.flatMap((timer) =>
+    timer.startedAt && timer.endedAt ? workIntervals(timer.startedAt, timer.endedAt, timer.pauses) : [],
+  );
+  const activityMinutes = activity.completedAt && intervals.length > 0 ? unionMinutes(intervals) : activity.completedAt ? 0 : null;
+
+  return timers.map((timer) => {
+    const reference = timer.startedAt ?? activity.completedAt ?? activity.scheduledDate;
+    const end = timer.endedAt ?? new Date();
+    return {
+      id: `${activity.id}:${timer.worker?.id ?? "-"}`,
+      activityId: activity.id,
+      day: reference ? arubaDateKey(reference) : "",
+      title: activity.title,
+      description: activity.description,
+      status: activity.status,
+      category: activity.category,
+      startedAt: timer.startedAt?.toISOString() ?? null,
+      completedAt: timer.endedAt?.toISOString() ?? null,
+      minutes: workedMinutes(timer.startedAt, timer.endedAt, timer.pauses),
+      pausedMinutes: pausedMinutes(timer.pauses, end),
+      pauses: timer.pauses.map((pause: PauseRow) => ({
+        pausedAt: pause.pausedAt.toISOString(),
+        resumedAt: pause.resumedAt?.toISOString() ?? null,
+        reason: pause.reason,
+        automatic: pause.automatic,
+      })),
+      activityMinutes,
+      project: { id: activity.project.id, name: activity.project.name },
+      client: activity.project.client,
+      workers: timer.worker ? [timer.worker] : [],
+    };
+  });
 }
 
 function normalize(text: string): string {
   return text
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 }
 
@@ -101,7 +139,8 @@ export async function listWorkLog(filters: WorkLogFilters = {}): Promise<WorkLog
 
   const query = filters.q ? normalize(filters.q.trim()) : "";
   return activities
-    .map(toRow)
+    .flatMap(toRows)
+    .filter((row) => !filters.workerId || row.workers.some((worker) => worker.id === filters.workerId))
     .filter((row) => (!filters.from || row.day >= filters.from) && (!filters.to || row.day <= filters.to))
     .filter((row) => {
       if (!query) {
@@ -115,9 +154,21 @@ export async function listWorkLog(filters: WorkLogFilters = {}): Promise<WorkLog
     .sort((a, b) => (a.day === b.day ? (b.startedAt ?? "").localeCompare(a.startedAt ?? "") : b.day.localeCompare(a.day)));
 }
 
-/** Correccion manual de las horas (ej. el tecnico olvido tocar Terminar). */
-export async function updateWorkLogTimes(activityId: string, startedAt: Date | null, completedAt: Date | null) {
-  const activity = await prisma.activity.findUnique({ where: { id: activityId }, select: { id: true, status: true } });
+/**
+ * Correccion manual de las horas de un tecnico (ej. olvido tocar Iniciar).
+ * Devuelve todas las filas de la actividad (la duracion de la actividad
+ * cambia para todas).
+ */
+export async function updateWorkLogTimes(
+  activityId: string,
+  userId: string | null,
+  startedAt: Date | null,
+  completedAt: Date | null,
+): Promise<WorkLogRow[]> {
+  const activity = await prisma.activity.findUnique({
+    where: { id: activityId },
+    select: { id: true, status: true, assignments: { select: { userId: true } } },
+  });
   if (!activity) {
     throw ApiError.notFound(ErrorCode.ACTIVITY_NOT_FOUND, "Actividad no encontrada");
   }
@@ -130,12 +181,30 @@ export async function updateWorkLogTimes(activityId: string, startedAt: Date | n
   if (activity.status !== ActivityStatus.COMPLETADA && completedAt) {
     throw ApiError.badRequest(ErrorCode.WORK_LOG_INVALID_TIMES, "La actividad todavia no esta completada");
   }
-  const updated = await prisma.activity.update({
-    where: { id: activityId },
-    data: { startedAt, completedAt },
-    select: workLogSelect,
-  });
-  return toRow(updated);
+
+  if (userId) {
+    if (!activity.assignments.some((assignment) => assignment.userId === userId)) {
+      throw ApiError.notFound(ErrorCode.ACTIVITY_NOT_FOUND, "Ese tecnico no esta en la actividad");
+    }
+    await prisma.$transaction(async (tx) => {
+      await tx.activityAssignment.update({
+        where: { activityId_userId: { activityId, userId } },
+        data: { startedAt, endedAt: startedAt ? completedAt : null },
+      });
+      // La actividad empieza con el primer tecnico que inicio.
+      const first = await tx.activityAssignment.findFirst({
+        where: { activityId, startedAt: { not: null } },
+        orderBy: { startedAt: "asc" },
+        select: { startedAt: true },
+      });
+      await tx.activity.update({ where: { id: activityId }, data: { startedAt: first?.startedAt ?? null } });
+    });
+  } else {
+    await prisma.activity.update({ where: { id: activityId }, data: { startedAt, completedAt } });
+  }
+
+  const updated = await prisma.activity.findUniqueOrThrow({ where: { id: activityId }, select: workLogSelect });
+  return toRows(updated);
 }
 
 const TIME_FORMATTER = new Intl.DateTimeFormat("es", {
@@ -185,10 +254,13 @@ function pauseSummary(row: WorkLogRow): string {
 
 export async function exportWorkLog(filters: WorkLogFilters, format: "pdf" | "xlsx") {
   const rows = await listWorkLog(filters);
-  const totalMinutes = rows.reduce((sum, row) => sum + (row.minutes ?? 0), 0);
-  const manMinutes = rows.reduce((sum, row) => sum + (row.minutes ?? 0) * Math.max(1, row.workers.length), 0);
+  // Duracion de cada actividad una sola vez; horas-hombre = suma de cada tecnico.
+  const activityMinutes = new Map(rows.map((row) => [row.activityId, row.activityMinutes ?? 0]));
+  const totalMinutes = [...activityMinutes.values()].reduce((sum, minutes) => sum + minutes, 0);
+  const manMinutes = rows.reduce((sum, row) => sum + (row.minutes ?? 0), 0);
 
   const byProject = new Map<string, { name: string; client: string; count: number; minutes: number; manMinutes: number }>();
+  const counted = new Set<string>();
   for (const row of rows) {
     const entry = byProject.get(row.project.id) ?? {
       name: row.project.name,
@@ -197,9 +269,12 @@ export async function exportWorkLog(filters: WorkLogFilters, format: "pdf" | "xl
       minutes: 0,
       manMinutes: 0,
     };
-    entry.count += 1;
-    entry.minutes += row.minutes ?? 0;
-    entry.manMinutes += (row.minutes ?? 0) * Math.max(1, row.workers.length);
+    if (!counted.has(row.activityId)) {
+      counted.add(row.activityId);
+      entry.count += 1;
+      entry.minutes += row.activityMinutes ?? 0;
+    }
+    entry.manMinutes += row.minutes ?? 0;
     byProject.set(row.project.id, entry);
   }
 
@@ -215,7 +290,7 @@ export async function exportWorkLog(filters: WorkLogFilters, format: "pdf" | "xl
     subtitle: rangeLabel,
     generatedAt: new Date(),
     summary: [
-      { label: "Actividades", value: String(rows.length) },
+      { label: "Actividades", value: String(activityMinutes.size) },
       { label: "Horas trabajadas", value: formatHoursLabel(totalMinutes / 60) },
       { label: "Horas-hombre", value: formatHoursLabel(manMinutes / 60) },
     ],

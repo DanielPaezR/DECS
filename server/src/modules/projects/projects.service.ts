@@ -93,7 +93,7 @@ export async function getProject(user: AuthUser, projectId: string) {
         include: {
           assignments: { include: { user: { select: { id: true, name: true } } } },
           pauses: {
-            select: { id: true, pausedAt: true, resumedAt: true, reason: true, automatic: true },
+            select: { id: true, userId: true, pausedAt: true, resumedAt: true, reason: true, automatic: true },
             orderBy: { pausedAt: "asc" },
           },
           _count: { select: { evidences: true } },

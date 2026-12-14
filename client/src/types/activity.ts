@@ -22,6 +22,8 @@ export type ActivityPauseReason = (typeof ACTIVITY_PAUSE_REASONS)[number];
 /** Una pausa (Pausar -> Reanudar); resumedAt null = sigue pausada. */
 export interface ActivityPause {
   id: string;
+  /** Tecnico cuyo tiempo se pauso (cada uno pausa solo el suyo). */
+  userId: string | null;
   pausedAt: string;
   resumedAt: string | null;
   reason: ActivityPauseReason;
@@ -34,6 +36,9 @@ export interface ActivityAssignment {
   activityId: string;
   userId: string;
   assignedAt: string;
+  /** Cronometro propio del tecnico: cuando toco Iniciar y cuando se termino la actividad. */
+  startedAt?: string | null;
+  endedAt?: string | null;
   user: { id: string; name: string };
 }
 

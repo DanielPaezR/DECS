@@ -12,7 +12,7 @@ import { useShiftPunch } from "../hooks/useShiftPunch";
 import { monthLong, monthShort, weekdayLong, weekdayShort } from "../i18n/calendarLabels";
 import { addDays, dayKey, endOfDay, getWeekDays, isSameDay, startOfDay } from "../utils/calendarDays";
 import type { AgendaEvent } from "../types/agenda";
-import { applyActivityUpdate } from "../utils/activityTimer";
+import { applyActivityUpdate, workerTimer } from "../utils/activityTimer";
 import type { Activity, ActivityStatus } from "../types/activity";
 
 type ViewMode = "day" | "week";
@@ -217,7 +217,9 @@ export function TodayPage() {
                         key={activity.id}
                         activity={activity}
                         onActivityUpdated={handleActivityUpdated}
-                        className={stripeClassFor(activity.status)}
+                        className={stripeClassFor(
+                          user && workerTimer(activity, user.id)?.state === "paused" ? "PAUSADA" : activity.status,
+                        )}
                       />
                     ))}
                   </ul>

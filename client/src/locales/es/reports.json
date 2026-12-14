@@ -80,7 +80,7 @@
     "withoutTimes_one": "{{count}} actividad sin hora de inicio",
     "withoutTimes_other": "{{count}} actividades sin hora de inicio",
     "manHours": "Horas-hombre",
-    "manHoursHint": "Horas × técnicos en cada actividad",
+    "manHoursHint": "Suma del tiempo de cada técnico",
     "activities": "Actividades",
     "byProjectTitle": "Total por proyecto",
     "tableTitle": "Trabajos",

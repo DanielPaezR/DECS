@@ -80,7 +80,7 @@
     "withoutTimes_one": "{{count}} actividad sin ora di cuminsá",
     "withoutTimes_other": "{{count}} actividad sin ora di cuminsá",
     "manHours": "Ora-hende",
-    "manHoursHint": "Ora × técnico na cada actividad",
+    "manHoursHint": "Suma di e tempu di cada técnico",
     "activities": "Actividad",
     "byProjectTitle": "Total pa proyecto",
     "tableTitle": "Trabounan",
