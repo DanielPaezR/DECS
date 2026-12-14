@@ -3,7 +3,12 @@ import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
 import { asyncHandler } from "../../utils/asyncHandler";
 import * as invoicesService from "./invoices.service";
-import { listInvoicesQuerySchema, returnInvoiceSchema, uploadInvoiceBodySchema } from "./invoices.validators";
+import {
+  invoiceNoteBodySchema,
+  listInvoicesQuerySchema,
+  returnInvoiceSchema,
+  uploadInvoiceBodySchema,
+} from "./invoices.validators";
 
 export const listForProject = asyncHandler(async (req: Request, res: Response) => {
   const invoices = await invoicesService.listForProject(req.params.projectId);
@@ -25,7 +30,8 @@ export const upload = asyncHandler(async (req: Request, res: Response) => {
     throw ApiError.badRequest(ErrorCode.FILE_REQUIRED, "Falta el archivo (campo 'file')");
   }
   const projectId = req.params.projectId ?? uploadInvoiceBodySchema.parse(req.body).projectId;
-  const invoice = await invoicesService.uploadInvoice(req.user!, projectId, req.file);
+  const { note } = invoiceNoteBodySchema.parse(req.body);
+  const invoice = await invoicesService.uploadInvoice(req.user!, projectId, req.file, note);
   res.status(201).json({ invoice });
 });
 
@@ -44,6 +50,13 @@ export const resubmit = asyncHandler(async (req: Request, res: Response) => {
   if (!req.file) {
     throw ApiError.badRequest(ErrorCode.FILE_REQUIRED, "Falta el archivo (campo 'file')");
   }
-  const invoice = await invoicesService.resubmitInvoice(req.user!, req.params.invoiceId, req.file);
+  const { note } = invoiceNoteBodySchema.parse(req.body);
+  const invoice = await invoicesService.resubmitInvoice(req.user!, req.params.invoiceId, req.file, note);
+  res.json({ invoice });
+});
+
+export const updateNote = asyncHandler(async (req: Request, res: Response) => {
+  const { note } = invoiceNoteBodySchema.parse(req.body);
+  const invoice = await invoicesService.updateInvoiceNote(req.user!, req.params.invoiceId, note);
   res.json({ invoice });
 });

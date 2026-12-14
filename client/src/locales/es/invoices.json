@@ -35,5 +35,10 @@
     "DEVUELTA": "Devuelta"
   },
   "searchPlaceholder": "Buscar proyecto o quién la subió",
-  "noFilterResults": "No hay facturas con estos filtros."
+  "noFilterResults": "No hay facturas con estos filtros.",
+  "noteLabel": "Comentario (opcional)",
+  "notePlaceholder": "Ej.: falta el pago del anticipo, revisar la línea 3…",
+  "addNote": "Agregar comentario",
+  "editNote": "Editar comentario",
+  "resubmitNoteLabel": "¿Qué se corrigió? (opcional)"
 }

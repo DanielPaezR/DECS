@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import { FileText } from "lucide-react";
+import { FileText, MessageSquare } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
@@ -56,6 +56,12 @@ export function InvoiceQueueItem({ invoice, onReviewed }: InvoiceQueueItemProps)
   const [isResubmitting, setIsResubmitting] = useState(false);
   const [resubmitError, setResubmitError] = useState<string | null>(null);
 
+  const [isNoteFormOpen, setIsNoteFormOpen] = useState(false);
+  const [noteDraft, setNoteDraft] = useState(invoice.note ?? "");
+  const [isSavingNote, setIsSavingNote] = useState(false);
+  const [noteError, setNoteError] = useState<string | null>(null);
+  const [resubmitNote, setResubmitNote] = useState("");
+
   const [lightboxMedia, setLightboxMedia] = useState<LightboxMedia | null>(null);
 
   async function handleApprove() {
@@ -89,6 +95,23 @@ export function InvoiceQueueItem({ invoice, onReviewed }: InvoiceQueueItemProps)
     }
   }
 
+  async function handleSaveNote(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setNoteError(null);
+    setIsSavingNote(true);
+    try {
+      const response = await apiClient.patch<{ invoice: InvoiceWithProject }>(`/invoices/${invoice.id}/note`, {
+        note: noteDraft,
+      });
+      setIsNoteFormOpen(false);
+      onReviewed({ ...response.data.invoice, project: invoice.project });
+    } catch (error) {
+      setNoteError(translateApiError(t, error));
+    } finally {
+      setIsSavingNote(false);
+    }
+  }
+
   async function handleResubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!resubmitFile) {
@@ -100,8 +123,12 @@ export function InvoiceQueueItem({ invoice, onReviewed }: InvoiceQueueItemProps)
     try {
       const formData = new FormData();
       formData.append("file", resubmitFile);
+      if (resubmitNote.trim()) {
+        formData.append("note", resubmitNote.trim());
+      }
       const response = await apiClient.patch<{ invoice: InvoiceWithProject }>(`/invoices/${invoice.id}/resubmit`, formData);
       setResubmitFile(null);
+      setResubmitNote("");
       setIsResubmitFormOpen(false);
       onReviewed({ ...response.data.invoice, project: invoice.project });
     } catch (error) {
@@ -137,6 +164,55 @@ export function InvoiceQueueItem({ invoice, onReviewed }: InvoiceQueueItemProps)
         <FileText size={18} aria-hidden="true" />
         <span>{t("viewButton", { ns: "invoices" })}</span>
       </button>
+
+      {invoice.note && !isNoteFormOpen && (
+        <p className="invoice-note">
+          <MessageSquare size={16} aria-hidden="true" />
+          <span>{invoice.note}</span>
+        </p>
+      )}
+
+      {canManage && !isNoteFormOpen && (
+        <button
+          type="button"
+          className="invoice-note-button"
+          onClick={() => {
+            setNoteDraft(invoice.note ?? "");
+            setIsNoteFormOpen(true);
+          }}
+        >
+          {invoice.note ? t("editNote", { ns: "invoices" }) : t("addNote", { ns: "invoices" })}
+        </button>
+      )}
+
+      {isNoteFormOpen && (
+        <form className="inline-form" onSubmit={(event) => void handleSaveNote(event)}>
+          <label>
+            {t("noteLabel", { ns: "invoices" })}
+            <textarea
+              value={noteDraft}
+              onChange={(event) => setNoteDraft(event.target.value)}
+              maxLength={1000}
+              rows={3}
+              placeholder={t("notePlaceholder", { ns: "invoices" })}
+              autoFocus
+            />
+          </label>
+          {noteError && (
+            <p className="form-error" role="alert">
+              {noteError}
+            </p>
+          )}
+          <div className="form-actions">
+            <button type="submit" disabled={isSavingNote}>
+              {t("actions.save", { ns: "common" })}
+            </button>
+            <button type="button" onClick={() => setIsNoteFormOpen(false)}>
+              {t("actions.cancel", { ns: "common" })}
+            </button>
+          </div>
+        </form>
+      )}
 
       {invoice.status === "PENDIENTE_REVISION" && canManage && (
         <>
@@ -206,6 +282,15 @@ export function InvoiceQueueItem({ invoice, onReviewed }: InvoiceQueueItemProps)
                   accept="application/pdf"
                   onChange={(event: ChangeEvent<HTMLInputElement>) => setResubmitFile(event.target.files?.[0] ?? null)}
                   required
+                />
+              </label>
+              <label>
+                {t("resubmitNoteLabel", { ns: "invoices" })}
+                <textarea
+                  value={resubmitNote}
+                  onChange={(event) => setResubmitNote(event.target.value)}
+                  maxLength={1000}
+                  rows={2}
                 />
               </label>
               {resubmitError && (
