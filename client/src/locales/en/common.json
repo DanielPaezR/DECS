@@ -262,7 +262,8 @@
       "MANUAL_PUNCH_IN_FUTURE": "You can't add a punch with a time that hasn't happened yet.",
       "PUNCH_OUT_OF_ORDER": "There are already clock events after this time",
       "VIDEO_TOO_LARGE": "The video is larger than 100 MB. Record a shorter (or lower quality) video and try again.",
-      "WORK_LOG_INVALID_TIMES": "The start time must be before the end time, and a completed activity needs an end time."
+      "WORK_LOG_INVALID_TIMES": "The start time must be before the end time, and a completed activity needs an end time.",
+      "TOOL_OUT_OF_STOCK": "No units of this tool left in the Warehouse. Edit it and add units when you buy more."
     }
   },
   "notifications": {

@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
-import type { InventoryItem, ToolAssignment } from "../types/inventory";
+import type { InventoryItem } from "../types/inventory";
 import type { TechnicianSummary } from "../types/stock";
 import { MaterialPicker } from "./MaterialPicker";
 import type { MaterialChoice } from "./MaterialPicker";
@@ -24,8 +24,9 @@ interface DeliverToolPanelProps {
 let nextKey = 1;
 
 /** Entrega de herramientas a un tecnico: varias de una vez. Cada herramienta
- * es una pieza fisica, asi que solo se ofrecen las que no estan asignadas a
- * nadie; queda como asignacion a su nombre (se devuelve desde su carpeta). */
+ * del catalogo tiene su cantidad en el Deposito: se ofrecen las que tienen
+ * unidades, cada entrega saca una y queda como asignacion a su nombre (se
+ * devuelve desde su carpeta y la unidad vuelve al Deposito). */
 export function DeliverToolPanel({ presetUserId, onDone, onCancel }: DeliverToolPanelProps) {
   const { t } = useTranslation(["stock", "common"]);
 
@@ -40,12 +41,8 @@ export function DeliverToolPanel({ presetUserId, onDone, onCancel }: DeliverTool
   const [success, setSuccess] = useState(false);
 
   async function loadTools() {
-    const [itemsResponse, assignmentsResponse] = await Promise.all([
-      apiClient.get<{ items: InventoryItem[] }>("/inventory", { params: { type: "HERRAMIENTA" } }),
-      apiClient.get<{ assignments: ToolAssignment[] }>("/tool-assignments", { params: { active: true } }),
-    ]);
-    const assigned = new Set(assignmentsResponse.data.assignments.map((assignment) => assignment.item.id));
-    setTools(itemsResponse.data.items.filter((item) => !assigned.has(item.id)));
+    const itemsResponse = await apiClient.get<{ items: InventoryItem[] }>("/inventory", { params: { type: "HERRAMIENTA" } });
+    setTools(itemsResponse.data.items.filter((item) => item.stockQuantity > 0));
   }
 
   useEffect(() => {
@@ -59,8 +56,11 @@ export function DeliverToolPanel({ presetUserId, onDone, onCancel }: DeliverTool
     loadTools().catch(() => undefined);
   }, []);
 
-  // Lo ya agregado no se vuelve a ofrecer en el buscador.
-  const availableTools = tools.filter((tool) => !lines.some((line) => line.itemId === tool.id));
+  // Se ofrece mientras queden unidades sin agregar; junto al nombre, cuantas hay.
+  const availableTools = tools
+    .map((tool) => ({ tool, left: tool.stockQuantity - lines.filter((line) => line.itemId === tool.id).length }))
+    .filter(({ left }) => left > 0)
+    .map(({ tool, left }) => ({ ...tool, unit: t("toolsAvailable", { ns: "stock", count: left }) }));
 
   function addDraft() {
     if (!draft?.itemId) {

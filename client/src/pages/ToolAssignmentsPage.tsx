@@ -158,7 +158,7 @@ export function ToolAssignmentsPage() {
             <select value={itemId} onChange={(event) => setItemId(event.target.value)} required>
               <option value="">{t("itemPlaceholder", { ns: "toolAssignments" })}</option>
               {tools.map((tool) => (
-                <option key={tool.id} value={tool.id}>
+                <option key={tool.id} value={tool.id} disabled={tool.stockQuantity < 1}>
                   {tool.name} ({t("stockAvailable", { ns: "toolAssignments", count: tool.stockQuantity })})
                 </option>
               ))}

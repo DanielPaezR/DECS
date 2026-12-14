@@ -118,9 +118,8 @@ export async function renameFolder(folderId: string, input: FolderBodyInput, pho
  * primero hay que moverlos. */
 /**
  * Elimina una carpeta. Vacia, siempre. Con items, solo con `emptyIt`: nada se
- * borra -- las herramientas que tiene un tecnico quedan sin carpeta (se ven en
- * la carpeta de ese tecnico, y al devolverse vuelven solas al Deposito) y todo
- * lo demas pasa al Deposito.
+ * borra, todo pasa al Deposito (las herramientas son del catalogo con su
+ * cantidad; las unidades que tiene un tecnico siguen a su nombre).
  */
 export async function deleteFolder(folderId: string, options: { emptyIt?: boolean } = {}) {
   const folder = await getFolderOrThrow(folderId);
@@ -134,10 +133,6 @@ export async function deleteFolder(folderId: string, options: { emptyIt?: boolea
   const deposit = await getDepositFolder();
   await prisma.$transaction(async (tx) => {
     if (itemCount > 0) {
-      await tx.inventoryItem.updateMany({
-        where: { folderId, type: InventoryItemType.HERRAMIENTA, toolAssignments: { some: { returnedAt: null } } },
-        data: { folderId: null },
-      });
       await tx.inventoryItem.updateMany({ where: { folderId }, data: { folderId: deposit.id } });
     }
     await tx.inventoryFolder.delete({ where: { id: folderId } });

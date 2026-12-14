@@ -129,7 +129,7 @@ describe("inventario por carpetas", () => {
 });
 
 describe("inventario — eliminar una carpeta con herramientas en uso (ej. Herramientas asignadas)", () => {
-  it("con emptyIt: las herramientas que tiene un tecnico quedan sin carpeta, el resto al Deposito; al devolverse vuelven al Deposito", async () => {
+  it("con emptyIt: todo pasa al Deposito (tambien las herramientas en uso) y la asignacion sigue intacta", async () => {
     const mercaderista = await createAndLoginUser(app, { role: Role.MERCADERISTA });
     const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
     const folder = await prisma.inventoryFolder.create({ data: { name: "Herramientas asignadas" } });
@@ -147,7 +147,7 @@ describe("inventario — eliminar una carpeta con herramientas en uso (ej. Herra
       .set(...authHeader(mercaderista.accessToken));
     expect(removed.status).toBe(204);
     expect(await prisma.inventoryFolder.findUnique({ where: { id: folder.id } })).toBeNull();
-    expect((await prisma.inventoryItem.findUniqueOrThrow({ where: { id: inUse.id } })).folderId).toBeNull();
+    expect((await prisma.inventoryItem.findUniqueOrThrow({ where: { id: inUse.id } })).folderId).toBe(deposit.id);
     expect((await prisma.inventoryItem.findUniqueOrThrow({ where: { id: free.id } })).folderId).toBe(deposit.id);
     // La asignacion sigue intacta.
     expect((await prisma.toolAssignment.findUniqueOrThrow({ where: { id: assignment.id } })).returnedAt).toBeNull();

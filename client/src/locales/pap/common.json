@@ -262,7 +262,8 @@
       "MANUAL_PUNCH_IN_FUTURE": "No por karga un markashon ku un ora ku ainda no a yega.",
       "PUNCH_OUT_OF_ORDER": "Ya tin marka despues di e ora aki",
       "VIDEO_TOO_LARGE": "E video ta pisa mas cu 100 MB. Graba un video mas cortico (of di menos calidad) i purba atrobe.",
-      "WORK_LOG_INVALID_TIMES": "E ora di cuminsá mester ta prome cu e ora di caba, i un actividad caba mester tin ora di caba."
+      "WORK_LOG_INVALID_TIMES": "E ora di cuminsá mester ta prome cu e ora di caba, i un actividad caba mester tin ora di caba.",
+      "TOOL_OUT_OF_STOCK": "No tin mas unidat di e heramenta aki den Depósito. Editá e i sumá unidat ora bo kumpra mas."
     }
   },
   "notifications": {
