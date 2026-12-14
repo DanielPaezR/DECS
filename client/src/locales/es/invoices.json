@@ -33,5 +33,7 @@
     "PENDIENTE_REVISION": "Pendiente de revisión",
     "APROBADA": "Aprobada",
     "DEVUELTA": "Devuelta"
-  }
+  },
+  "searchPlaceholder": "Buscar proyecto o quién la subió",
+  "noFilterResults": "No hay facturas con estos filtros."
 }

@@ -33,5 +33,7 @@
     "PENDIENTE_REVISION": "Pending review",
     "APROBADA": "Approved",
     "DEVUELTA": "Returned"
-  }
+  },
+  "searchPlaceholder": "Search project or uploader",
+  "noFilterResults": "No invoices match these filters."
 }

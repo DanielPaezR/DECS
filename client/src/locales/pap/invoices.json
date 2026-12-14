@@ -33,5 +33,7 @@
     "PENDIENTE_REVISION": "Pendiente di revishon",
     "APROBADA": "Aprobá",
     "DEVUELTA": "Debolví"
-  }
+  },
+  "searchPlaceholder": "Busca proyecto of ken a subi'é",
+  "noFilterResults": "No tin factura cu e filtronan aki."
 }

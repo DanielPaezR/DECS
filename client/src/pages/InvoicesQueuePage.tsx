@@ -5,6 +5,7 @@ import { Navigate, useSearchParams } from "react-router-dom";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { FilterBar } from "../components/FilterBar";
+import { HistoryFilters } from "../components/HistoryFilters";
 import { InvoiceQueueItem } from "../components/InvoiceQueueItem";
 import { PageHeader } from "../components/PageHeader";
 import { ProjectPicker } from "../components/ProjectPicker";
@@ -15,16 +16,10 @@ import type { Client } from "../types/client";
 import { INVOICE_STATUSES } from "../types/invoice";
 import type { InvoiceStatus, InvoiceWithProject } from "../types/invoice";
 import type { Project } from "../types/project";
+import { arubaDayKey, EMPTY_HISTORY_FILTER, matchesHistory } from "../utils/historyFilter";
+import type { HistoryFilterValue } from "../utils/historyFilter";
 
 type StatusFilter = "ALL" | InvoiceStatus;
-
-function toStartOfDayIso(dateStr: string): string {
-  return `${dateStr}T00:00:00.000Z`;
-}
-
-function toEndOfDayIso(dateStr: string): string {
-  return `${dateStr}T23:59:59.999Z`;
-}
 
 export function InvoicesQueuePage() {
   const { t } = useTranslation(["invoices", "projects", "common"]);
@@ -44,8 +39,9 @@ export function InvoicesQueuePage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(initialProjectId ? "ALL" : "PENDIENTE_REVISION");
   const [projectFilter, setProjectFilter] = useState(initialProjectId);
   const [clientFilter, setClientFilter] = useState("");
-  const [uploadedFrom, setUploadedFrom] = useState("");
-  const [uploadedTo, setUploadedTo] = useState("");
+  // Calendario del mes (como el resto de historiales): cuenta cuantas
+  // facturas se subieron cada dia y al tocar un dia deja solo esas.
+  const [historyFilter, setHistoryFilter] = useState<HistoryFilterValue>(EMPTY_HISTORY_FILTER);
 
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [clients, setClients] = useState<Client[] | null>(null);
@@ -84,8 +80,6 @@ export function InvoicesQueuePage() {
           status: statusFilter === "ALL" ? undefined : statusFilter,
           projectId: projectFilter || undefined,
           clientId: clientFilter || undefined,
-          uploadedFrom: uploadedFrom ? toStartOfDayIso(uploadedFrom) : undefined,
-          uploadedTo: uploadedTo ? toEndOfDayIso(uploadedTo) : undefined,
         },
       });
       setInvoices(response.data.invoices);
@@ -104,7 +98,15 @@ export function InvoicesQueuePage() {
   useEffect(() => {
     void loadInvoices();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statusFilter, projectFilter, clientFilter, uploadedFrom, uploadedTo]);
+  }, [statusFilter, projectFilter, clientFilter]);
+
+  const visibleInvoices = (invoices ?? []).filter((invoice) =>
+    matchesHistory(historyFilter, arubaDayKey(invoice.createdAt), [
+      invoice.project.name,
+      invoice.uploadedBy.name,
+      invoice.reviewComment,
+    ]),
+  );
 
   if (!user) {
     return null;
@@ -130,8 +132,7 @@ export function InvoicesQueuePage() {
     setStatusFilter("ALL");
     setProjectFilter("");
     setClientFilter("");
-    setUploadedFrom("");
-    setUploadedTo("");
+    setHistoryFilter(EMPTY_HISTORY_FILTER);
   }
 
   async function handleUpload(event: FormEvent<HTMLFormElement>) {
@@ -164,7 +165,7 @@ export function InvoicesQueuePage() {
 
   return (
     <div className="invoices-queue-page">
-      <PageHeader title={t("queueTitle", { ns: "invoices" })}>
+      <PageHeader title={t("queueTitle", { ns: "invoices" })} back={{}}>
         {canManage && (
           <button type="button" onClick={() => setIsUploadFormOpen((open) => !open)}>
             {t("uploadButton", { ns: "invoices" })}
@@ -244,15 +245,14 @@ export function InvoicesQueuePage() {
             ))}
           </select>
         </label>
-        <label>
-          {t("uploadedFromLabel", { ns: "invoices" })}
-          <input type="date" value={uploadedFrom} onChange={(event) => setUploadedFrom(event.target.value)} />
-        </label>
-        <label>
-          {t("uploadedToLabel", { ns: "invoices" })}
-          <input type="date" value={uploadedTo} onChange={(event) => setUploadedTo(event.target.value)} />
-        </label>
       </FilterBar>
+
+      <HistoryFilters
+        value={historyFilter}
+        onChange={setHistoryFilter}
+        placeholder={t("searchPlaceholder", { ns: "invoices" })}
+        dates={(invoices ?? []).map((invoice) => arubaDayKey(invoice.createdAt))}
+      />
 
       {isLoading && <p className="page-loading">{t("loading", { ns: "common" })}</p>}
 
@@ -265,11 +265,11 @@ export function InvoicesQueuePage() {
       {!isLoading &&
         !errorMessage &&
         invoices &&
-        (invoices.length === 0 ? (
-          <p>{t("queueEmpty", { ns: "invoices" })}</p>
+        (visibleInvoices.length === 0 ? (
+          <p>{invoices.length === 0 ? t("queueEmpty", { ns: "invoices" }) : t("noFilterResults", { ns: "invoices" })}</p>
         ) : (
           <ul className="card-list">
-            {invoices.map((invoice) => (
+            {visibleInvoices.map((invoice) => (
               <InvoiceQueueItem key={invoice.id} invoice={invoice} onReviewed={handleReviewed} />
             ))}
           </ul>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
+import { FileText } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
@@ -124,6 +125,7 @@ export function InvoiceQueueItem({ invoice, onReviewed }: InvoiceQueueItemProps)
       </span>
       <button
         type="button"
+        className="invoice-view-button"
         onClick={() =>
           setLightboxMedia({
             url: invoice.fileUrl,
@@ -132,7 +134,8 @@ export function InvoiceQueueItem({ invoice, onReviewed }: InvoiceQueueItemProps)
           })
         }
       >
-        {t("viewButton", { ns: "invoices" })}
+        <FileText size={18} aria-hidden="true" />
+        <span>{t("viewButton", { ns: "invoices" })}</span>
       </button>
 
       {invoice.status === "PENDIENTE_REVISION" && canManage && (
