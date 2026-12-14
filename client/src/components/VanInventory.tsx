@@ -18,6 +18,7 @@ import { MediaFilePreview } from "./MediaFilePreview";
 import { MediaLightbox } from "./MediaLightbox";
 import type { LightboxMedia } from "./MediaLightbox";
 import { MediaThumb } from "./MediaThumb";
+import { requestAlertsRefresh } from "../types/alerts";
 
 /** Suma por material lo que el tecnico tiene a su nombre y en sus Bans: para
  * el es un solo inventario ("su Ban"). */
@@ -165,6 +166,7 @@ export function VanInventory() {
     try {
       await call();
       reportLocation(user?.id, "INVENTARIO");
+      requestAlertsRefresh();
       await load();
     } catch (error) {
       setResolveError(translateApiError(t, error));

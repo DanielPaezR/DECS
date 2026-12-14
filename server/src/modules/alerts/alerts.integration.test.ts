@@ -142,6 +142,28 @@ describe("GET /api/alerts — contadores pendientes por rol", () => {
   });
 });
 
+describe("GET /api/alerts — lo que le enviaron al usuario y no ha aceptado", () => {
+  it("una herramienta enviada desde el Deposito a un Gerente cuenta en toAccept hasta que la acepta", async () => {
+    const mercaderista = await createAndLoginUser(app, { role: Role.MERCADERISTA });
+    const gerente = await createAndLoginUser(app, { role: Role.GERENTE });
+    const item = await createInventoryItem({ type: InventoryItemType.HERRAMIENTA, name: "Indicador de fase" });
+
+    const assigned = await request(app)
+      .post("/api/tool-assignments")
+      .set(...authHeader(mercaderista.accessToken))
+      .send({ itemId: item.id, userId: gerente.user.id });
+    expect(assigned.status).toBe(201);
+
+    const get = async (token: string) =>
+      (await request(app).get("/api/alerts").set(...authHeader(token))).body.counts as Record<string, number>;
+    expect((await get(gerente.accessToken)).toAccept).toBe(1);
+    expect((await get(mercaderista.accessToken)).toAccept).toBe(0);
+
+    await prisma.toolAssignment.update({ where: { id: assigned.body.assignment.id }, data: { pendingAcceptance: false } });
+    expect((await get(gerente.accessToken)).toAccept).toBe(0);
+  });
+});
+
 describe("notificaciones de reportes de herramienta y de vehiculo", () => {
   it("un reporte de herramienta avisa a los roles de inventario y, al atenderlo, al trabajador", async () => {
     const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO, name: "Luis Díaz" });

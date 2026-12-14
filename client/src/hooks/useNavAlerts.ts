@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { apiClient } from "../api/client";
-import { EMPTY_ALERT_COUNTS } from "../types/alerts";
+import { ALERTS_REFRESH_EVENT, EMPTY_ALERT_COUNTS } from "../types/alerts";
 import type { AlertCounts } from "../types/alerts";
 
 const POLL_INTERVAL_MS = 45_000;
@@ -48,11 +48,13 @@ export function useNavAlerts(enabled: boolean) {
     }
     document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("focus", refresh);
+    window.addEventListener(ALERTS_REFRESH_EVENT, refresh);
     navigator.serviceWorker?.addEventListener("message", handleServiceWorkerMessage);
     return () => {
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("focus", refresh);
+      window.removeEventListener(ALERTS_REFRESH_EVENT, refresh);
       navigator.serviceWorker?.removeEventListener("message", handleServiceWorkerMessage);
     };
   }, [enabled, refresh]);

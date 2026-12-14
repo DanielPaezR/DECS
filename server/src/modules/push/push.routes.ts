@@ -6,3 +6,4 @@ export const pushRouter = Router();
 
 pushRouter.use(authenticate);
 pushRouter.post("/subscribe", pushController.subscribe);
+pushRouter.post("/test", pushController.sendTest);

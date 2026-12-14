@@ -5,6 +5,7 @@ import {
   MaterialTransferStatus,
   Role,
   AdvanceRequestStatus,
+  ToolTransferStatus,
 } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { INVENTORY_ROLES } from "../../middleware/auth.middleware";
@@ -19,6 +20,8 @@ export interface AlertCounts {
   evidences: number;
   advances: number;
   vehicleIncidents: number;
+  /** Lo que le enviaron a este usuario (o a su vehiculo) y aun no acepta. */
+  toAccept: number;
 }
 
 const EVIDENCE_REVIEWERS: Role[] = [Role.ADMINISTRADOR, Role.GERENTE, Role.SUPERVISOR];
@@ -29,7 +32,7 @@ const TOP_MANAGERS: Role[] = [Role.ADMINISTRADOR, Role.GERENTE];
 export async function getAlertCounts(user: AuthUser): Promise<AlertCounts> {
   const forInventory = INVENTORY_ROLES.includes(user.role);
 
-  const [materialRequests, depositReturns, fuelRequests, toolIncidents, evidences, advances, vehicleIncidents] =
+  const [materialRequests, depositReturns, fuelRequests, toolIncidents, evidences, advances, vehicleIncidents, toAccept] =
     await Promise.all([
     forInventory ? prisma.materialRequest.count({ where: { status: MaterialRequestStatus.PENDIENTE } }) : 0,
     forInventory
@@ -43,7 +46,29 @@ export async function getAlertCounts(user: AuthUser): Promise<AlertCounts> {
       : 0,
     // Reportes de vehiculo: los atiende gestion, no Mercaderista.
     EVIDENCE_REVIEWERS.includes(user.role) ? prisma.vehicleIncidentReport.count({ where: { resolvedAt: null } }) : 0,
+    countPendingToAccept(user.id),
   ]);
 
-  return { materialRequests, depositReturns, fuelRequests, toolIncidents, evidences, advances, vehicleIncidents };
+  return { materialRequests, depositReturns, fuelRequests, toolIncidents, evidences, advances, vehicleIncidents, toAccept };
+}
+
+/** Lo mismo que muestra "Por aceptar" en Mi vehiculo: envios de materiales
+ * del Deposito (por envio, no por linea), herramientas asignadas,
+ * materiales que otro le pasa y herramientas que le transfieren a el o a su
+ * vehiculo. Cuenta para todos los roles: cualquiera puede recibir. */
+async function countPendingToAccept(userId: string): Promise<number> {
+  const [deliveryBatches, toolAssignments, materialTransfers, toolTransfers] = await Promise.all([
+    prisma.materialDelivery.groupBy({
+      by: ["batchId"],
+      where: { toUserId: userId, status: MaterialTransferStatus.PENDIENTE },
+    }),
+    prisma.toolAssignment.count({
+      where: { pendingAcceptance: true, returnedAt: null, OR: [{ userId }, { vehicle: { assignedToId: userId } }] },
+    }),
+    prisma.userMaterialTransfer.count({ where: { status: MaterialTransferStatus.PENDIENTE, toUserId: userId } }),
+    prisma.toolTransferRequest.count({
+      where: { status: ToolTransferStatus.PENDIENTE, OR: [{ toUserId: userId }, { toVehicle: { assignedToId: userId } }] },
+    }),
+  ]);
+  return deliveryBatches.length + toolAssignments + materialTransfers + toolTransfers;
 }

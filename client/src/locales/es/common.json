@@ -269,7 +269,16 @@
     "enablePrompt": "Activa las notificaciones para enterarte al instante de solicitudes y mensajes nuevos.",
     "blocked": "Las notificaciones están bloqueadas en este dispositivo. Actívalas en los ajustes del navegador (el candado junto a la dirección) para recibir avisos.",
     "enable": "Activar notificaciones",
-    "dismiss": "Ahora no"
+    "dismiss": "Ahora no",
+    "section": "Notificaciones",
+    "statusOn": "Activas en este dispositivo. Toca el botón para comprobar que llegan.",
+    "statusOff": "No están activas en este dispositivo: no te llegarán avisos de envíos, solicitudes ni mensajes.",
+    "unsupported": "Este navegador no permite notificaciones. En iPhone/iPad, agrega la app a la pantalla de inicio y ábrela desde ahí.",
+    "test": "Enviar notificación de prueba",
+    "testing": "Enviando...",
+    "testSent_one": "Prueba enviada. Si en unos segundos no aparece, revisa que el sistema (Windows o el teléfono) permita notificaciones para este navegador o la app.",
+    "testSent_other": "Prueba enviada a {{count}} dispositivos. Si en unos segundos no aparece aquí, revisa que el sistema (Windows o el teléfono) permita notificaciones para este navegador o la app.",
+    "notRegistered": "Este dispositivo no quedó registrado para notificaciones. Cierra y vuelve a abrir la app e inténtalo de nuevo."
   },
   "offline": {
     "down": "Sin conexión con el servidor. Sigue trabajando: lo que marques o registres se guarda en este teléfono y se envía solo cuando vuelva el servicio.",
