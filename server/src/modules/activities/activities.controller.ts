@@ -24,8 +24,8 @@ export const listMine = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const listScheduled = asyncHandler(async (req: Request, res: Response) => {
-  const { from, to } = listScheduledActivitiesQuerySchema.parse(req.query);
-  const activities = await activitiesService.listScheduledActivities(req.user!, from, to);
+  const { from, to, userId } = listScheduledActivitiesQuerySchema.parse(req.query);
+  const activities = await activitiesService.listScheduledActivities(req.user!, from, to, userId);
   res.json({ activities });
 });
 

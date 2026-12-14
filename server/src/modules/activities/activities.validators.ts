@@ -45,6 +45,8 @@ export const listActivitiesQuerySchema = z.object({
 export const listScheduledActivitiesQuerySchema = z.object({
   from: z.coerce.date(),
   to: z.coerce.date(),
+  /** Filtro "Trabajador" de la Agenda: solo las actividades asignadas a el. */
+  userId: z.string().optional(),
 });
 
 export const assignWorkerSchema = z.object({

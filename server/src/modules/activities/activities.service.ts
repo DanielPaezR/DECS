@@ -80,9 +80,12 @@ export async function listMyActivities(userId: string, filters: { status?: Activ
  * Trabajador de Campo solo las suyas asignadas (mismo visibilityWhere que
  * listMyActivities/getActivity, no se duplica el criterio).
  */
-export async function listScheduledActivities(user: AuthUser, from: Date, to: Date) {
+export async function listScheduledActivities(user: AuthUser, from: Date, to: Date, assignedUserId?: string) {
+  // El filtro por trabajador es de gestion; el Trabajador de Campo ya ve solo las suyas.
+  const assignedFilter =
+    assignedUserId && user.role !== Role.TRABAJADOR_CAMPO ? { assignments: { some: { userId: assignedUserId } } } : {};
   return prisma.activity.findMany({
-    where: { scheduledDate: { gte: from, lte: to }, ...visibilityWhere(user) },
+    where: { scheduledDate: { gte: from, lte: to }, ...visibilityWhere(user), ...assignedFilter },
     include: {
       ...activityInclude,
       // Mismo shape de project que listMyActivities (no solo id/name): el
