@@ -6040,3 +6040,15 @@ select {
     font-size: 11px;
   }
 }
+
+/* Evidencias: carpeta de proyecto abierta. */
+.evidence-folder {
+  scroll-margin-top: 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.evidence-folder__pending {
+  color: var(--accent);
+}

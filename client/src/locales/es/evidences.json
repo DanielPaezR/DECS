@@ -20,5 +20,10 @@
   "purgeTitle": "Liberar espacio",
   "purgeMessage_one": "¿Ya descargaste el archivo? Se borrará de la app y quedará solo el registro de la entrega (quién, cuándo, descripción y quién la aprobó). No se puede deshacer.",
   "purgeMessage_other": "¿Ya descargaste los {{count}} archivos? Se borrarán de la app y quedará solo el registro de la entrega (quién, cuándo, descripción y quién la aprobó). No se puede deshacer.",
-  "searchPlaceholder": "Buscar proyecto, actividad o técnico"
+  "searchPlaceholder": "Buscar proyecto, actividad o técnico",
+  "folders": {
+    "back": "Todas las carpetas",
+    "count_one": "{{count}} evidencia",
+    "count_other": "{{count}} evidencias"
+  }
 }
