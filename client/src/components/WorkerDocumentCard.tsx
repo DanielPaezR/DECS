@@ -4,6 +4,7 @@ import type { WorkerDocument } from "../types/workerDocument";
 import { inferDocumentMediaType } from "../utils/mediaType";
 import { MediaLightbox } from "./MediaLightbox";
 import type { LightboxMedia } from "./MediaLightbox";
+import { thumbnailUrl } from "../utils/cloudinaryUrl";
 
 interface WorkerDocumentCardProps {
   document: WorkerDocument;
@@ -55,7 +56,7 @@ export function WorkerDocumentCard({
         onClick={() => setLightboxMedia({ url: doc.fileUrl, mediaType, alt: doc.label })}
       >
         <span className={`document-card__thumb${isPdf ? " document-card__thumb--pdf" : ""}`}>
-          {isPdf ? <FileText size={26} aria-hidden="true" /> : <img src={doc.fileUrl} alt="" />}
+          {isPdf ? <FileText size={26} aria-hidden="true" /> : <img src={thumbnailUrl(doc.fileUrl)} alt="" loading="lazy" />}
         </span>
         <span className="document-card__info">
           <span className="card-title">{doc.label}</span>

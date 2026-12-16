@@ -17,6 +17,7 @@ import { LanguageIconSwitcher } from "./LanguageIconSwitcher";
 import { NotificationPrompt } from "./NotificationPrompt";
 import { OfflineBanner } from "./OfflineBanner";
 import { ThemeIconSwitcher } from "./ThemeIconSwitcher";
+import { avatarUrl } from "../utils/cloudinaryUrl";
 
 /** Numerito rojo estilo WhatsApp al lado de un item del menu. */
 function NavCount({ count }: { count: number }) {
@@ -329,7 +330,7 @@ export function Layout() {
               <div className="drawer-profile-row">
                 <NavLink to="/profile" className="drawer-profile-link" onClick={closeDrawer}>
                   {user.photoUrl ? (
-                    <img src={user.photoUrl} alt="" className="drawer-avatar" />
+                    <img src={avatarUrl(user.photoUrl)} alt="" className="drawer-avatar" loading="lazy" />
                   ) : (
                     <span className="drawer-avatar drawer-avatar--placeholder">{user.name.charAt(0).toUpperCase()}</span>
                   )}

@@ -23,6 +23,7 @@ import { isInventoryRole } from "../types/auth";
 import { INVENTORY_ITEM_TYPES } from "../types/inventory";
 import type { InventoryFolder, InventoryItem, InventoryItemType } from "../types/inventory";
 import { formatCurrency } from "../utils/formatCurrency";
+import { thumbnailUrl } from "../utils/cloudinaryUrl";
 
 interface ItemFormState {
   name: string;
@@ -562,7 +563,7 @@ export function InventoryPage() {
                 <button type="button" className="folder-card__open" onClick={() => openFolder(folder.id)}>
                   <span className="folder-card__icon" aria-hidden="true">
                     {folder.photoUrl ? (
-                      <img src={folder.photoUrl} alt="" className="folder-card__photo" />
+                      <img src={thumbnailUrl(folder.photoUrl)} alt="" className="folder-card__photo" loading="lazy" />
                     ) : (
                       folder.emoji || (folder.isDeposit ? "🏢" : "📁")
                     )}

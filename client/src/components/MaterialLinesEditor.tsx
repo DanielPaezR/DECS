@@ -3,6 +3,7 @@ import type { InventoryItem } from "../types/inventory";
 import { MaterialPicker } from "./MaterialPicker";
 import { newLineKey } from "./materialLines";
 import type { MaterialLinesState } from "./materialLines";
+import { thumbnailUrl } from "../utils/cloudinaryUrl";
 
 interface MaterialLinesEditorProps {
   state: MaterialLinesState;
@@ -39,7 +40,7 @@ export function MaterialLinesEditor({ state, items, placeholder }: MaterialLines
         {lines.map((line) => (
           <li key={line.key} className="material-row">
             <span className="material-row__name">
-              {line.photoUrl ? <img src={line.photoUrl} alt="" className="material-picker__thumb" /> : null}
+              {line.photoUrl ? <img src={thumbnailUrl(line.photoUrl)} alt="" className="material-picker__thumb" loading="lazy" /> : null}
               <span>{line.name}</span>
             </span>
             <input

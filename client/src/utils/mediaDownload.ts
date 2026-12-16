@@ -1,7 +1,15 @@
-/** Enlace que fuerza la descarga del archivo original (Cloudinary:
- * fl_attachment) en vez de abrirlo en el navegador. */
+import { parseCloudinaryUrl } from "./cloudinaryUrl";
+
+/** Enlace que fuerza la descarga del archivo ORIGINAL (Cloudinary:
+ * fl_attachment) en vez de abrirlo en el navegador. Si la URL trae
+ * transformaciones (miniatura, vista grande...) se quitan: se baja el
+ * archivo tal como se subio. Las URLs que no son de Cloudinary quedan igual. */
 export function downloadUrl(url: string): string {
-  return url.includes("/upload/") ? url.replace("/upload/", "/upload/fl_attachment/") : url;
+  const parts = parseCloudinaryUrl(url);
+  if (!parts) {
+    return url;
+  }
+  return `${parts.base}fl_attachment/${parts.rest}${parts.suffix}`;
 }
 
 /** Descarga varios archivos uno tras otro (el navegador bloquea muchas

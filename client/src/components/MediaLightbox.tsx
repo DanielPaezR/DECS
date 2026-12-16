@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import { fallBackToOriginal, largeImageUrl, videoPlaybackUrl } from "../utils/cloudinaryUrl";
 
 export interface LightboxMedia {
   url: string;
@@ -61,11 +62,22 @@ export function MediaLightbox({ media, onClose }: MediaLightboxProps) {
         onClick={(event) => event.stopPropagation()}
       >
         {isVideo ? (
-          <video src={media.url} controls autoPlay className="media-lightbox-media" />
+          <video
+            src={videoPlaybackUrl(media.url)}
+            controls
+            autoPlay
+            className="media-lightbox-media"
+            onError={(event) => fallBackToOriginal(event.currentTarget, media.url)}
+          />
         ) : isPdf ? (
           <iframe src={media.url} className="media-lightbox-pdf" title={media.alt || t("mediaLightbox.pdfTitle")} />
         ) : (
-          <img src={media.url} alt={media.alt ?? ""} className="media-lightbox-media" />
+          <img
+            src={largeImageUrl(media.url)}
+            alt={media.alt ?? ""}
+            className="media-lightbox-media"
+            onError={(event) => fallBackToOriginal(event.currentTarget, media.url)}
+          />
         )}
       </div>
     </div>,

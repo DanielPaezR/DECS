@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 import type { ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { thumbnailUrl } from "../utils/cloudinaryUrl";
 
 const SUGGESTED_EMOJIS = [
   "📁", "🧰", "🛠️", "🔧", "🔩", "🪛", "🔌", "💡", "⚡", "🔋", "🧱", "🪜",
@@ -61,7 +62,7 @@ export function IconPicker({
   return (
     <div className="icon-picker">
       <div className="icon-picker__preview" aria-hidden="true">
-        {shownPhoto ? <img src={shownPhoto} alt="" /> : <span>{emoji || defaultIcon}</span>}
+        {shownPhoto ? <img src={thumbnailUrl(shownPhoto)} alt="" /> : <span>{emoji || defaultIcon}</span>}
       </div>
 
       <div className="icon-picker__controls">

@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { InventoryItem } from "../types/inventory";
+import { thumbnailUrl } from "../utils/cloudinaryUrl";
 
 function SearchIcon() {
   return (
@@ -22,7 +23,7 @@ export interface MaterialChoice {
 /** Miniatura del material (o un recuadro con una caja si no tiene foto). */
 function MaterialThumb({ photoUrl }: { photoUrl?: string | null }) {
   return photoUrl ? (
-    <img src={photoUrl} alt="" className="material-picker__thumb" loading="lazy" />
+    <img src={thumbnailUrl(photoUrl)} alt="" className="material-picker__thumb" loading="lazy" />
   ) : (
     <span className="material-picker__thumb material-picker__thumb--empty" aria-hidden="true">
       📦

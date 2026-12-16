@@ -21,6 +21,7 @@ import { useAuth } from "../context/AuthContext";
 import { isTopManagerRole } from "../types/auth";
 import type { StockItem, StockRow, TechnicianDetail, TechnicianSummary } from "../types/stock";
 import { shortPersonName } from "../utils/personName";
+import { avatarUrl } from "../utils/cloudinaryUrl";
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
@@ -275,7 +276,7 @@ export function InventoryTechniciansPage() {
                 <Link to={`/inventory/technicians/${technician.id}`} className="folder-card__open">
                   <span className="folder-card__icon" aria-hidden="true">
                     {technician.photoUrl ? (
-                      <img src={technician.photoUrl} alt="" className="folder-card__photo" />
+                      <img src={avatarUrl(technician.photoUrl)} alt="" className="folder-card__photo" loading="lazy" />
                     ) : (
                       technician.inventoryEmoji || "👷"
                     )}

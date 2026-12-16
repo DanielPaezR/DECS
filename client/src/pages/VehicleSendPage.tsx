@@ -14,6 +14,7 @@ import { useAuth } from "../context/AuthContext";
 import type { ToolAssignment, ToolTransferRequest } from "../types/inventory";
 import type { MyStock, StockRow, UserMaterialTransfer } from "../types/stock";
 import type { MaterialTransfer } from "../types/vehicleMaterial";
+import { thumbnailUrl } from "../utils/cloudinaryUrl";
 
 const DEPOSIT = "__deposit__";
 
@@ -315,7 +316,7 @@ export function VehicleSendPage() {
                       <label className="send-tools__item">
                         <input type="checkbox" checked={selectedTools.has(tool.id)} onChange={() => toggleTool(tool.id)} />
                         {tool.item.photoUrl ? (
-                          <img src={tool.item.photoUrl} alt="" className="material-picker__thumb" loading="lazy" />
+                          <img src={thumbnailUrl(tool.item.photoUrl)} alt="" className="material-picker__thumb" loading="lazy" />
                         ) : (
                           <span className="material-picker__thumb material-picker__thumb--empty" aria-hidden="true">
                             🔧

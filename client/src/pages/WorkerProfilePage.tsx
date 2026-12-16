@@ -21,6 +21,7 @@ import { formatCurrency, formatHourlyRate } from "../utils/formatCurrency";
 import { timeAgo } from "../utils/timeAgo";
 import { formatHoursFromDecimal } from "../utils/formatHours";
 import { KebabMenu } from "../components/KebabMenu";
+import { avatarUrl } from "../utils/cloudinaryUrl";
 
 interface EditFormState {
   name: string;
@@ -506,7 +507,7 @@ export function WorkerProfilePage() {
           profile ? (
             <div className="worker-profile-identity">
               {profile.user.photoUrl ? (
-                <img src={profile.user.photoUrl} alt="" className="profile-photo-preview" />
+                <img src={avatarUrl(profile.user.photoUrl)} alt="" className="profile-photo-preview" />
               ) : (
                 <div className="profile-photo-placeholder">{profile.user.name.charAt(0).toUpperCase()}</div>
               )}

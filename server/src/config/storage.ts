@@ -108,16 +108,25 @@ export interface UploadedImage {
  * las subidas reales de usuarios usan un public_id autogenerado. "resourceType"
  * default "image" (todos los llamadores existentes); evidencias/referencia de
  * actividad lo pasan explicito segun el mimetype recibido (ver isVideoMimeType).
+ *
+ * Las imagenes se guardan ya reducidas (maximo 1600 px de lado, calidad
+ * automatica) con una transformacion de entrada: una foto del celular de 3-5
+ * MB queda en unos cientos de KB y se ve igual en la app. Los videos no se
+ * tocan aqui (su entrega se optimiza en el cliente).
  */
+export const IMAGE_INCOMING_TRANSFORMATION = [{ width: 1600, height: 1600, crop: "limit", quality: "auto" }];
+
 export function uploadImage(
   buffer: Buffer,
   options: { folder: string; publicId?: string; resourceType?: "image" | "video" },
 ): Promise<UploadedImage> {
+  const resourceType = options.resourceType ?? "image";
   return new Promise((resolve, reject) => {
     const uploadStream = cloudinary.uploader.upload_stream(
       {
         folder: options.folder,
-        resource_type: options.resourceType ?? "image",
+        resource_type: resourceType,
+        ...(resourceType === "image" ? { transformation: IMAGE_INCOMING_TRANSFORMATION } : {}),
         ...(options.publicId ? { public_id: options.publicId, overwrite: true } : {}),
       },
       (error?: UploadApiErrorResponse, result?: UploadApiResponse) => {

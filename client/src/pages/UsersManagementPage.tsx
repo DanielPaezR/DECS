@@ -8,6 +8,7 @@ import { PageHeader } from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
 import { ROLES, isTopManagerRole, isInventoryHolderRole } from "../types/auth";
 import type { User, UserRole } from "../types/auth";
+import { avatarUrl } from "../utils/cloudinaryUrl";
 
 /** Quienes pueden manejar herramientas y material (tener carpeta en Inventario > Tecnicos). */
 function canHaveInventoryFolder(role: UserRole): boolean {
@@ -211,7 +212,7 @@ export function UsersManagementPage() {
                 }
               >
                 {listedUser.photoUrl ? (
-                  <img src={listedUser.photoUrl} alt="" className="profile-photo-preview" />
+                  <img src={avatarUrl(listedUser.photoUrl)} alt="" className="profile-photo-preview" loading="lazy" />
                 ) : (
                   <div className="profile-photo-placeholder">{listedUser.name.charAt(0).toUpperCase()}</div>
                 )}

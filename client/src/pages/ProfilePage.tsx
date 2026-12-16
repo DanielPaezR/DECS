@@ -10,6 +10,7 @@ import { NotificationSettings } from "../components/NotificationSettings";
 import { WorkerDocumentCard } from "../components/WorkerDocumentCard";
 import { useAuth } from "../context/AuthContext";
 import type { WorkerDocument } from "../types/workerDocument";
+import { avatarUrl } from "../utils/cloudinaryUrl";
 
 export function ProfilePage() {
   const { t } = useTranslation(["profile", "common"]);
@@ -170,7 +171,7 @@ export function ProfilePage() {
       <form className="inline-form" onSubmit={(event) => void handleSave(event)}>
         <div className="profile-photo-row">
           {displayedPhoto ? (
-            <img src={displayedPhoto} alt="" className="profile-photo-preview" />
+            <img src={avatarUrl(displayedPhoto)} alt="" className="profile-photo-preview" />
           ) : (
             <div className="profile-photo-placeholder">{user.name.charAt(0).toUpperCase()}</div>
           )}

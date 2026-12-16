@@ -25,6 +25,7 @@ import { ACTIVITY_STATUSES } from "../types/activity";
 import { applyActivityUpdate } from "../utils/activityTimer";
 import type { Activity, ActivityStatus } from "../types/activity";
 import type { Feature } from "../types/permissions";
+import { avatarUrl } from "../utils/cloudinaryUrl";
 
 type Period = "week" | "month";
 
@@ -683,8 +684,9 @@ export function AgendaPage() {
                               participant.photoUrl ? (
                                 <img
                                   key={participant.id}
-                                  src={participant.photoUrl}
+                                  src={avatarUrl(participant.photoUrl)}
                                   alt={participant.name}
+                                  loading="lazy"
                                   title={participant.name}
                                   className="agenda-participant-avatar"
                                 />
