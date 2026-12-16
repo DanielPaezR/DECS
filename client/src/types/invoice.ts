@@ -9,6 +9,8 @@ export interface Invoice {
   fileUrl: string;
   filePublicId: string;
   status: InvoiceStatus;
+  /** Comentario de quien subio la factura. */
+  note: string | null;
   reviewComment: string | null;
   reviewedById: string | null;
   reviewedBy: { id: string; name: string } | null;

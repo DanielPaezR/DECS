@@ -59,6 +59,25 @@ describe("invoices — ciclo de revision", () => {
     expect(secondReturn.body.errorCode).toBe("INVALID_INVOICE_TRANSITION");
   });
 
+  it("quien sube puede ponerle, cambiarle y quitarle un comentario a la factura", async () => {
+    const manager = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
+    const project = await createTestProject({ createdById: manager.user.id });
+    const invoice = await createInvoice(project.id, manager.user.id);
+
+    const set = await request(app)
+      .patch(`/api/invoices/${invoice.id}/note`)
+      .set(...authHeader(manager.accessToken))
+      .send({ note: "  Falta el IVA de la segunda línea  " });
+    expect(set.status).toBe(200);
+    expect(set.body.invoice.note).toBe("Falta el IVA de la segunda línea");
+
+    const cleared = await request(app)
+      .patch(`/api/invoices/${invoice.id}/note`)
+      .set(...authHeader(manager.accessToken))
+      .send({ note: "" });
+    expect(cleared.body.invoice.note).toBeNull();
+  });
+
   it("no se puede aprobar una factura ya DEVUELTA sin resubirla primero", async () => {
     const manager = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
     const project = await createTestProject({ createdById: manager.user.id });

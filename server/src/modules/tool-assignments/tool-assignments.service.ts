@@ -109,10 +109,11 @@ export async function listVehicleToolAssignments(user: AuthUser, vehicleId: stri
   return isHolder ? assignments.filter((assignment) => !assignment.pendingAcceptance) : assignments;
 }
 
-/** Una herramienta que vuelve al Deposito queda en la carpeta Depósito (antes
- * se quedaba en la carpeta donde estaba, ej. "Herramientas asignadas", y no
- * aparecia en el Deposito). */
+/** Una herramienta que vuelve al Deposito suma su unidad y queda en la
+ * carpeta Depósito (antes se quedaba en la carpeta donde estaba, ej.
+ * "Herramientas asignadas", y no aparecia en el Deposito). */
 async function backToDeposit(db: Pick<typeof prisma, "inventoryItem" | "inventoryFolder">, itemId: string) {
+  await db.inventoryItem.update({ where: { id: itemId }, data: { stockQuantity: { increment: 1 } } });
   const deposit = await db.inventoryFolder.findFirst({ where: { isDeposit: true }, select: { id: true } });
   if (deposit) {
     await db.inventoryItem.updateMany({
@@ -143,17 +144,18 @@ export async function createToolAssignment(input: CreateToolAssignmentInput) {
     await getVehicleOrThrow(input.vehicleId!);
   }
 
-  // Una herramienta fisica no puede estar "a cargo" de dos lugares a la vez
-  // -- sin este chequeo se podia crear una segunda asignacion activa para el
-  // mismo item mientras la primera seguia sin devolver, dejando la
-  // responsabilidad de esa herramienta ambigua.
-  const activeAssignment = await prisma.toolAssignment.findFirst({
-    where: { itemId: input.itemId, returnedAt: null },
+  // La herramienta del catalogo es un tipo (ej. "Rotomartillo") con cantidad
+  // en el Deposito: entregar una saca una unidad, y el item sigue en el
+  // catalogo aunque quede en 0 (para sumarle unidades cuando se compren).
+  // UPDATE condicional atomico: dos entregas a la vez no la dejan en negativo.
+  const taken = await prisma.inventoryItem.updateMany({
+    where: { id: input.itemId, stockQuantity: { gte: 1 } },
+    data: { stockQuantity: { decrement: 1 } },
   });
-  if (activeAssignment) {
+  if (taken.count === 0) {
     throw ApiError.conflict(
-      ErrorCode.TOOL_ALREADY_ASSIGNED,
-      "Esta herramienta ya está asignada a otro trabajador — debe devolverse antes de reasignarla",
+      ErrorCode.TOOL_OUT_OF_STOCK,
+      "No quedan unidades de esta herramienta en el Depósito: súmale unidades cuando compres más",
     );
   }
 

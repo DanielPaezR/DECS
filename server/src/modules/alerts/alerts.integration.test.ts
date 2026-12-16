@@ -151,7 +151,7 @@ describe("GET /api/alerts — contadores pendientes por rol", () => {
 
     const get = async (token: string) =>
       (await request(app).get("/api/alerts").set(...authHeader(token))).body.counts as Record<string, number>;
-    expect((await get(worker.accessToken)).myVehicle).toBe(0);
+    expect((await get(worker.accessToken)).toAccept).toBe(0);
 
     // Un envio del Deposito con dos materiales cuenta como uno (se acepta junto).
     const delivery = await request(app)
@@ -165,8 +165,8 @@ describe("GET /api/alerts — contadores pendientes por rol", () => {
       .send({ itemId: tool.id, userId: worker.user.id });
     expect(assignment.status).toBe(201);
 
-    expect((await get(worker.accessToken)).myVehicle).toBe(2);
-    expect((await get(other.accessToken)).myVehicle).toBe(0);
+    expect((await get(worker.accessToken)).toAccept).toBe(2);
+    expect((await get(other.accessToken)).toAccept).toBe(0);
     expect(sendPushMock).toHaveBeenCalledWith(worker.user.id, expect.objectContaining({ url: "/my-vehicle/materials" }));
 
     await request(app)
@@ -177,7 +177,29 @@ describe("GET /api/alerts — contadores pendientes por rol", () => {
       .patch(`/api/tool-assignments/${assignment.body.assignment.id}/accept`)
       .set(...authHeader(worker.accessToken))
       .send({ approved: true });
-    expect((await get(worker.accessToken)).myVehicle).toBe(0);
+    expect((await get(worker.accessToken)).toAccept).toBe(0);
+  });
+});
+
+describe("GET /api/alerts — lo que le enviaron al usuario y no ha aceptado", () => {
+  it("una herramienta enviada desde el Deposito a un Gerente cuenta en toAccept hasta que la acepta", async () => {
+    const mercaderista = await createAndLoginUser(app, { role: Role.MERCADERISTA });
+    const gerente = await createAndLoginUser(app, { role: Role.GERENTE });
+    const item = await createInventoryItem({ type: InventoryItemType.HERRAMIENTA, name: "Indicador de fase" });
+
+    const assigned = await request(app)
+      .post("/api/tool-assignments")
+      .set(...authHeader(mercaderista.accessToken))
+      .send({ itemId: item.id, userId: gerente.user.id });
+    expect(assigned.status).toBe(201);
+
+    const get = async (token: string) =>
+      (await request(app).get("/api/alerts").set(...authHeader(token))).body.counts as Record<string, number>;
+    expect((await get(gerente.accessToken)).toAccept).toBe(1);
+    expect((await get(mercaderista.accessToken)).toAccept).toBe(0);
+
+    await prisma.toolAssignment.update({ where: { id: assigned.body.assignment.id }, data: { pendingAcceptance: false } });
+    expect((await get(gerente.accessToken)).toAccept).toBe(0);
   });
 });
 

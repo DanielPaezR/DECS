@@ -85,7 +85,7 @@ export async function listAll(filters: {
   });
 }
 
-export async function uploadInvoice(actor: AuthUser, projectId: string, file: Express.Multer.File) {
+export async function uploadInvoice(actor: AuthUser, projectId: string, file: Express.Multer.File, note: string | null = null) {
   ensureCanManageInvoices(actor);
   await ensureProjectExists(projectId);
 
@@ -97,9 +97,17 @@ export async function uploadInvoice(actor: AuthUser, projectId: string, file: Ex
       uploadedById: actor.id,
       fileUrl: uploaded.url,
       filePublicId: uploaded.publicId,
+      note,
     },
     include: invoiceInclude,
   });
+}
+
+/** Cambia (o borra) el comentario de quien subio la factura. */
+export async function updateInvoiceNote(actor: AuthUser, invoiceId: string, note: string | null) {
+  ensureCanManageInvoices(actor);
+  await getInvoiceOrThrow(invoiceId);
+  return prisma.invoice.update({ where: { id: invoiceId }, data: { note }, include: invoiceInclude });
 }
 
 export async function approveInvoice(actor: AuthUser, invoiceId: string) {
@@ -151,7 +159,12 @@ export async function returnInvoice(actor: AuthUser, invoiceId: string, comment:
 /** Supervisor resube el PDF corregido de una factura DEVUELTA: reemplaza el
  * archivo (borra el anterior de Cloudinary, best-effort) y reinicia el ciclo
  * de revision — vuelve a PENDIENTE_REVISION, limpia el comentario anterior. */
-export async function resubmitInvoice(actor: AuthUser, invoiceId: string, file: Express.Multer.File) {
+export async function resubmitInvoice(
+  actor: AuthUser,
+  invoiceId: string,
+  file: Express.Multer.File,
+  note?: string | null,
+) {
   ensureCanManageInvoices(actor);
   const invoice = await getInvoiceOrThrow(invoiceId);
 
@@ -169,6 +182,8 @@ export async function resubmitInvoice(actor: AuthUser, invoiceId: string, file: 
     data: {
       fileUrl: uploaded.url,
       filePublicId: uploaded.publicId,
+      // Al resubir se puede explicar que se corrigio; sin comentario queda el anterior.
+      ...(note ? { note } : {}),
       status: InvoiceStatus.PENDIENTE_REVISION,
       reviewComment: null,
       reviewedById: null,

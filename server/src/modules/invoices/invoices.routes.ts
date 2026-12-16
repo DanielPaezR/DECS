@@ -50,6 +50,7 @@ invoicesRouter.post(
 );
 invoicesRouter.patch("/:invoiceId/approve", authorize(...ADMIN_ROLES), invoicesController.approve);
 invoicesRouter.patch("/:invoiceId/return", authorize(...ADMIN_ROLES), invoicesController.returnInvoice);
+invoicesRouter.patch("/:invoiceId/note", authorize(...ADMIN_ROLES), invoicesController.updateNote);
 
 // Resubir la correccion: exclusivo de Administrador/Gerente — Supervisor ya
 // no gestiona dinero (ver restriccion arriba).

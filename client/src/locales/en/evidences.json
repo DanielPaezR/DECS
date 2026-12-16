@@ -20,5 +20,10 @@
   "purgeTitle": "Free up space",
   "purgeMessage_one": "Did you download the file? It will be deleted from the app and only the delivery record will remain. This can't be undone.",
   "purgeMessage_other": "Did you download the {{count}} files? They will be deleted from the app and only the delivery record will remain. This can't be undone.",
-  "searchPlaceholder": "Search project, activity or technician"
+  "searchPlaceholder": "Search project, activity or technician",
+  "folders": {
+    "back": "All folders",
+    "count_one": "{{count}} evidence",
+    "count_other": "{{count}} evidences"
+  }
 }

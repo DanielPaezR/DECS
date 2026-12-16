@@ -35,5 +35,10 @@
     "DEVUELTA": "Returned"
   },
   "searchPlaceholder": "Search project or uploader",
-  "noFilterResults": "No invoices match these filters."
+  "noFilterResults": "No invoices match these filters.",
+  "noteLabel": "Comment (optional)",
+  "notePlaceholder": "E.g.: deposit payment pending, check line 3…",
+  "addNote": "Add comment",
+  "editNote": "Edit comment",
+  "resubmitNoteLabel": "What was corrected? (optional)"
 }

@@ -28,7 +28,7 @@
   "searchTools": "Buscar herramienta disponible",
   "addTool": "Agregar herramienta",
   "addAtLeastOneTool": "Agrega al menos una herramienta.",
-  "deliverToolHint": "Solo salen las herramientas que no están asignadas a nadie. Puedes agregar varias.",
+  "deliverToolHint": "Salen las herramientas que tienen unidades en el Depósito. Puedes agregar varias, incluso varias de la misma.",
   "toolConditionLabel": "Estado en que se entrega (opcional)",
   "deliverToolSuccess": "Listo: le llegó la notificación al técnico y tiene que aceptarlas.",
   "profileInventoryTitle": "Inventario a su nombre",
@@ -231,5 +231,7 @@
       "resolvedAt": "Aceptado / rechazado",
       "note": "Nota"
     }
-  }
+  },
+  "toolsAvailable_one": "{{count}} disponible",
+  "toolsAvailable_other": "{{count}} disponibles"
 }

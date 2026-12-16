@@ -114,12 +114,14 @@ interface CreateInventoryItemOptions {
 }
 
 export async function createInventoryItem(options: CreateInventoryItemOptions = {}) {
+  const type = options.type ?? InventoryItemType.HERRAMIENTA;
   return prisma.inventoryItem.create({
     data: {
       name: options.name ?? `Item de prueba ${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      type: options.type ?? InventoryItemType.HERRAMIENTA,
+      type,
       unit: options.unit ?? "unidad",
-      stockQuantity: options.stockQuantity ?? 0,
+      // Una herramienta se entrega por unidades del Deposito: por defecto hay 1.
+      stockQuantity: options.stockQuantity ?? (type === InventoryItemType.HERRAMIENTA ? 1 : 0),
     },
   });
 }

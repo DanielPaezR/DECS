@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router-dom";
+import { ChevronLeft, Folder, FolderOpen } from "lucide-react";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { HistoryFilters } from "../components/HistoryFilters";
 import { PageHeader } from "../components/PageHeader";
-import { ProjectEvidenceGroup } from "../components/ProjectEvidenceGroup";
-import type { ActivityGroup } from "../components/ProjectEvidenceGroup";
+import { EvidenceReviewGroup } from "../components/EvidenceReviewGroup";
 import { translateStatus } from "../i18n/statusLabel";
 import { EVIDENCE_STATUSES } from "../types/evidence";
 import type { EvidenceStatus, EvidenceWithActivity } from "../types/evidence";
@@ -13,6 +14,11 @@ import { arubaDayKey, EMPTY_HISTORY_FILTER, matchesHistory } from "../utils/hist
 import type { HistoryFilterValue } from "../utils/historyFilter";
 
 type StatusFilter = "ALL" | EvidenceStatus;
+
+interface ActivityGroup {
+  activity: EvidenceWithActivity["activity"];
+  evidences: EvidenceWithActivity[];
+}
 
 interface ProjectGroup {
   project: { id: string; name: string };
@@ -53,6 +59,21 @@ export function EvidencesReviewPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("PENDIENTE");
   const [filter, setFilter] = useState<HistoryFilterValue>(EMPTY_HISTORY_FILTER);
+  // Carpeta abierta (en la URL, para que "atrás" del navegador vuelva a las carpetas).
+  const [searchParams, setSearchParams] = useSearchParams();
+  const projectParam = searchParams.get("project") ?? "";
+
+  function openProject(projectId: string) {
+    setSearchParams(projectId ? { project: projectId } : {});
+  }
+
+  // Al abrir una carpeta, baja hasta ella (queda debajo del calendario).
+  const folderRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (projectParam && !isLoading) {
+      folderRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [projectParam, isLoading]);
 
   useEffect(() => {
     let cancelled = false;
@@ -109,6 +130,25 @@ export function EvidencesReviewPage() {
     ]),
   );
 
+  const projectGroups = groupByProjectThenActivity(shown);
+  // Carpetas: una por proyecto, por nombre, con cuantas evidencias y pendientes.
+  const folders = projectGroups
+    .map((group) => {
+      const all = group.activityGroups.flatMap((activityGroup) => activityGroup.evidences);
+      return {
+        id: group.project.id,
+        name: group.project.name,
+        total: all.length,
+        pending: all.filter((evidence) => evidence.status === "PENDIENTE").length,
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const openGroup = projectParam ? (projectGroups.find((group) => group.project.id === projectParam) ?? null) : null;
+  const openName =
+    openGroup?.project.name ??
+    (evidences ?? []).find((evidence) => evidence.activity.project.id === projectParam)?.activity.project.name ??
+    "";
+
   return (
     <div className="evidences-page">
       <PageHeader title={t("title", { ns: "evidences" })}>
@@ -140,20 +180,60 @@ export function EvidencesReviewPage() {
         </p>
       )}
 
+      {!isLoading && !errorMessage && evidences && projectParam && (
+        <section className="evidence-folder" ref={folderRef}>
+          <div className="agenda-project-current">
+            <button type="button" className="agenda-project-back" onClick={() => openProject("")}>
+              <ChevronLeft size={18} aria-hidden="true" /> {t("folders.back", { ns: "evidences" })}
+            </button>
+            <strong className="agenda-project-current__name">
+              <FolderOpen size={18} aria-hidden="true" /> {openName}
+            </strong>
+          </div>
+          {openGroup ? (
+            <ul className="card-list">
+              {openGroup.activityGroups.map((group) => (
+                <EvidenceReviewGroup
+                  key={group.activity.id}
+                  activity={group.activity}
+                  evidences={group.evidences}
+                  onReviewed={handleReviewed}
+                  hideProject
+                />
+              ))}
+            </ul>
+          ) : (
+            <p>{t("empty", { ns: "evidences" })}</p>
+          )}
+        </section>
+      )}
+
       {!isLoading &&
         !errorMessage &&
         evidences &&
-        (shown.length === 0 ? (
+        !projectParam &&
+        (folders.length === 0 ? (
           <p>{t("empty", { ns: "evidences" })}</p>
         ) : (
-          <ul className="card-list">
-            {groupByProjectThenActivity(shown).map((group) => (
-              <ProjectEvidenceGroup
-                key={group.project.id}
-                project={group.project}
-                activityGroups={group.activityGroups}
-                onReviewed={handleReviewed}
-              />
+          <ul className="agenda-project-grid">
+            {folders.map((folder) => (
+              <li key={folder.id}>
+                <button type="button" className="agenda-project-card" onClick={() => openProject(folder.id)}>
+                  <Folder size={22} aria-hidden="true" className="agenda-project-card__icon" />
+                  <span className="agenda-project-card__name">{folder.name}</span>
+                  <span className="agenda-project-card__count">
+                    {t("folders.count", { ns: "evidences", count: folder.total })}
+                    {folder.pending > 0 && (
+                      <>
+                        {" · "}
+                        <strong className="evidence-folder__pending">
+                          {t("pendingCount", { ns: "evidences", count: folder.pending })}
+                        </strong>
+                      </>
+                    )}
+                  </span>
+                </button>
+              </li>
             ))}
           </ul>
         ))}

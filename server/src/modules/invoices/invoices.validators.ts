@@ -22,5 +22,15 @@ export const uploadInvoiceBodySchema = z.object({
   projectId: z.string().min(1),
 });
 
+// Comentario opcional de quien sube (multipart al subir/resubir, JSON al editar).
+const noteField = z
+  .string()
+  .trim()
+  .max(1000)
+  .optional()
+  .transform((value) => (value ? value : null));
+
+export const invoiceNoteBodySchema = z.object({ note: noteField });
+
 export type ListInvoicesQuery = z.infer<typeof listInvoicesQuerySchema>;
 export type ReturnInvoiceInput = z.infer<typeof returnInvoiceSchema>;

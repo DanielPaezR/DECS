@@ -853,6 +853,10 @@ model Invoice {
 
   status InvoiceStatus @default(PENDIENTE_REVISION)
 
+  // Comentario de quien sube la factura (para el que la revisa). Se puede
+  // poner al subir, al resubir o despues.
+  note String?
+
   reviewComment String?
   reviewedById  String?
   reviewedBy    User?     @relation("InvoiceReviewedBy", fields: [reviewedById], references: [id])

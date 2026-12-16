@@ -28,7 +28,7 @@
   "searchTools": "Search available tool",
   "addTool": "Add tool",
   "addAtLeastOneTool": "Add at least one tool.",
-  "deliverToolHint": "Only tools not assigned to anyone are listed. You can add several.",
+  "deliverToolHint": "Tools with units in the Warehouse are listed. You can add several, even several of the same one.",
   "toolConditionLabel": "Condition when delivered (optional)",
   "deliverToolSuccess": "Done: the technician was notified and must accept them.",
   "profileInventoryTitle": "Inventory under their name",
@@ -231,5 +231,7 @@
       "resolvedAt": "Accepted / rejected",
       "note": "Note"
     }
-  }
+  },
+  "toolsAvailable_one": "{{count}} available",
+  "toolsAvailable_other": "{{count}} available"
 }

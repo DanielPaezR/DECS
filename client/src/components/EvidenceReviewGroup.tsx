@@ -12,6 +12,8 @@ interface EvidenceReviewGroupProps {
   activity: EvidenceWithActivity["activity"];
   evidences: EvidenceWithActivity[];
   onReviewed: (evidence: EvidenceWithActivity) => void;
+  /** Dentro de la carpeta del proyecto no se repite su nombre. */
+  hideProject?: boolean;
 }
 
 /** Una tarjeta por actividad, con todas sus evidencias agrupadas debajo — asi
@@ -19,7 +21,7 @@ interface EvidenceReviewGroupProps {
  * una lista plana mezclando actividades distintas. Con el trabajo aprobado:
  * descargar todas y luego liberar espacio (borra los archivos de la app y
  * deja el registro de la entrega). */
-export function EvidenceReviewGroup({ activity, evidences, onReviewed }: EvidenceReviewGroupProps) {
+export function EvidenceReviewGroup({ activity, evidences, onReviewed, hideProject = false }: EvidenceReviewGroupProps) {
   const { t } = useTranslation(["evidences", "common"]);
   const [isDownloading, setIsDownloading] = useState(false);
   const [confirmPurge, setConfirmPurge] = useState(false);
@@ -65,7 +67,7 @@ export function EvidenceReviewGroup({ activity, evidences, onReviewed }: Evidenc
           <span className="status-badge">{t("pendingCount", { ns: "evidences", count: pendingCount })}</span>
         )}
       </div>
-      <span className="card-meta">{activity.project.name}</span>
+      {!hideProject && <span className="card-meta">{activity.project.name}</span>}
 
       <div className="evidence-review-list">
         {evidences.map((evidence) => (

@@ -262,14 +262,24 @@
       "MANUAL_PUNCH_IN_FUTURE": "You can't add a punch with a time that hasn't happened yet.",
       "PUNCH_OUT_OF_ORDER": "There are already clock events after this time",
       "VIDEO_TOO_LARGE": "The video is larger than 100 MB. Record a shorter (or lower quality) video and try again.",
-      "WORK_LOG_INVALID_TIMES": "The start time must be before the end time, and a completed activity needs an end time."
+      "WORK_LOG_INVALID_TIMES": "The start time must be before the end time, and a completed activity needs an end time.",
+      "TOOL_OUT_OF_STOCK": "No units of this tool left in the Warehouse. Edit it and add units when you buy more."
     }
   },
   "notifications": {
     "enablePrompt": "Turn on notifications to find out right away about new requests and messages.",
     "blocked": "Notifications are blocked on this device. Enable them in the browser settings (the lock next to the address) to get alerts.",
     "enable": "Turn on notifications",
-    "dismiss": "Not now"
+    "dismiss": "Not now",
+    "section": "Notifications",
+    "statusOn": "Enabled on this device. Tap the button to check they arrive.",
+    "statusOff": "Not enabled on this device: you won't get alerts about deliveries, requests or messages.",
+    "unsupported": "This browser doesn't support notifications. On iPhone/iPad, add the app to the home screen and open it from there.",
+    "test": "Send test notification",
+    "testing": "Sending...",
+    "testSent_one": "Test sent. If it doesn't show up in a few seconds, check that the system (Windows or the phone) allows notifications for this browser or app.",
+    "testSent_other": "Test sent to {{count}} devices. If it doesn't show up here in a few seconds, check that the system (Windows or the phone) allows notifications for this browser or app.",
+    "notRegistered": "This device isn't registered for notifications. Close and reopen the app and try again."
   },
   "offline": {
     "down": "No connection to the server. Keep working: what you clock or record is saved on this phone and sent automatically when service is back.",

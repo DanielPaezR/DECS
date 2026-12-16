@@ -262,14 +262,24 @@
       "MANUAL_PUNCH_IN_FUTURE": "No por karga un markashon ku un ora ku ainda no a yega.",
       "PUNCH_OUT_OF_ORDER": "Ya tin marka despues di e ora aki",
       "VIDEO_TOO_LARGE": "E video ta pisa mas cu 100 MB. Graba un video mas cortico (of di menos calidad) i purba atrobe.",
-      "WORK_LOG_INVALID_TIMES": "E ora di cuminsá mester ta prome cu e ora di caba, i un actividad caba mester tin ora di caba."
+      "WORK_LOG_INVALID_TIMES": "E ora di cuminsá mester ta prome cu e ora di caba, i un actividad caba mester tin ora di caba.",
+      "TOOL_OUT_OF_STOCK": "No tin mas unidat di e heramenta aki den Depósito. Editá e i sumá unidat ora bo kumpra mas."
     }
   },
   "notifications": {
     "enablePrompt": "Aktivá notifikashon pa tuma nota na ora di solisitud i mensahe nobo.",
     "blocked": "Notifikashon ta blokeá riba e aparato aki. Aktivá nan den konfigurashon di e browser (e kandado banda di e adres) pa risibí avisu.",
     "enable": "Aktivá notifikashon",
-    "dismiss": "Awor no"
+    "dismiss": "Awor no",
+    "section": "Notifikashon",
+    "statusOn": "Aktivá den e aparato aki. Primi e boton pa wak si nan ta yega.",
+    "statusOff": "No ta aktivá den e aparato aki: bo no ta haña aviso di entrega, solisitut ni mensahe.",
+    "unsupported": "E navegador aki no ta permití notifikashon. Riba iPhone/iPad, pone e app riba e pantalla prinsipal i habri e for di ei.",
+    "test": "Manda notifikashon di prueba",
+    "testing": "Mandando...",
+    "testSent_one": "Prueba mandá. Si den algun sekonde e no aparesé, kontrolá ku e sistema (Windows of e telefòn) ta permití notifikashon pa e navegador of e app aki.",
+    "testSent_other": "Prueba mandá na {{count}} aparato. Si den algun sekonde e no aparesé aki, kontrolá ku e sistema (Windows of e telefòn) ta permití notifikashon pa e navegador of e app aki.",
+    "notRegistered": "E aparato aki no a keda registrá pa notifikashon. Sera i habri e app atrobe i purba di nobo."
   },
   "offline": {
     "down": "No tin konekshon ku e servidor. Sigui traha: loke bo marka of registrá ta warda riba e telefòn aki i ta mandá ora e servisio bolbe.",

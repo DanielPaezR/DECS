@@ -54,6 +54,7 @@ export function InvoicesQueuePage() {
   const [isUploadFormOpen, setIsUploadFormOpen] = useState(false);
   const [uploadProjectId, setUploadProjectId] = useState<string | null>(null);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [uploadNote, setUploadNote] = useState("");
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
@@ -105,6 +106,7 @@ export function InvoicesQueuePage() {
       invoice.project.name,
       invoice.uploadedBy.name,
       invoice.reviewComment,
+      invoice.note,
     ]),
   );
 
@@ -151,9 +153,13 @@ export function InvoicesQueuePage() {
       const formData = new FormData();
       formData.append("projectId", uploadProjectId);
       formData.append("file", uploadFile);
+      if (uploadNote.trim()) {
+        formData.append("note", uploadNote.trim());
+      }
       await apiClient.post("/invoices", formData);
       setUploadProjectId(null);
       setUploadFile(null);
+      setUploadNote("");
       setIsUploadFormOpen(false);
       await loadInvoices();
     } catch (error) {
@@ -187,6 +193,16 @@ export function InvoicesQueuePage() {
               accept="application/pdf"
               onChange={(event: ChangeEvent<HTMLInputElement>) => setUploadFile(event.target.files?.[0] ?? null)}
               required
+            />
+          </label>
+          <label>
+            {t("noteLabel", { ns: "invoices" })}
+            <textarea
+              value={uploadNote}
+              onChange={(event) => setUploadNote(event.target.value)}
+              maxLength={1000}
+              rows={2}
+              placeholder={t("notePlaceholder", { ns: "invoices" })}
             />
           </label>
           {uploadError && (

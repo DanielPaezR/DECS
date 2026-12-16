@@ -6,8 +6,8 @@ export interface AlertCounts {
   evidences: number;
   advances: number;
   vehicleIncidents: number;
-  /** Por aceptar en Mi vehiculo (envios del Deposito, herramientas, pases). */
-  myVehicle: number;
+  /** Lo que le enviaron (materiales, herramientas) y aun no acepta: va en "Mi vehículo". */
+  toAccept: number;
 }
 
 export const EMPTY_ALERT_COUNTS: AlertCounts = {
@@ -18,5 +18,12 @@ export const EMPTY_ALERT_COUNTS: AlertCounts = {
   evidences: 0,
   advances: 0,
   vehicleIncidents: 0,
-  myVehicle: 0,
+  toAccept: 0,
 };
+
+/** Evento para pedir que los punticos se actualicen ya (ej. al aceptar algo). */
+export const ALERTS_REFRESH_EVENT = "decs:alerts-refresh";
+
+export function requestAlertsRefresh() {
+  window.dispatchEvent(new Event(ALERTS_REFRESH_EVENT));
+}

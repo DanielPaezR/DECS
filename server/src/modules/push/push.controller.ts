@@ -8,3 +8,8 @@ export const subscribe = asyncHandler(async (req: Request, res: Response) => {
   const subscription = await pushService.subscribe(req.user!.id, input);
   res.status(201).json({ subscription: { id: subscription.id } });
 });
+
+export const sendTest = asyncHandler(async (req: Request, res: Response) => {
+  const devices = await pushService.sendTestPush(req.user!.id);
+  res.json({ devices });
+});

@@ -35,5 +35,10 @@
     "DEVUELTA": "Debolví"
   },
   "searchPlaceholder": "Busca proyecto of ken a subi'é",
-  "noFilterResults": "No tin factura cu e filtronan aki."
+  "noFilterResults": "No tin factura cu e filtronan aki.",
+  "noteLabel": "Komentario (opshonal)",
+  "notePlaceholder": "Por ehempel: falta e pago di adelanto, revisá liña 3…",
+  "addNote": "Agregá komentario",
+  "editNote": "Editá komentario",
+  "resubmitNoteLabel": "Kiko a wordo korigí? (opshonal)"
 }

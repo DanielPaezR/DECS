@@ -211,7 +211,7 @@ export function Layout() {
               {isInventoryHolderRole(user.role) && (
                 <NavLink to="/my-vehicle" className={navLinkClassName}>
                   {t("nav.myVehicle", { ns: "common" })}
-                  <NavCount count={alertCounts.myVehicle} />
+                  <NavCount count={alertCounts.toAccept} />
                 </NavLink>
               )}
               {user.role === "TRABAJADOR_CAMPO" && (

@@ -28,7 +28,7 @@
   "searchTools": "Buska heramenta disponibel",
   "addTool": "Agregá heramenta",
   "addAtLeastOneTool": "Agregá por lo ménos un heramenta.",
-  "deliverToolHint": "Solamente e heramentanan ku no ta asigná na niun hende ta sali. Bo por agregá vários.",
+  "deliverToolHint": "Ta sali e heramentanan ku tin unidat den Depósito. Bo por agregá vários, asta vários di e mesun un.",
   "toolConditionLabel": "Estado den kua e ta wordu entregá (opshonal)",
   "deliverToolSuccess": "Kla: e téknico a haña notifikashon i mester aseptá.",
   "profileInventoryTitle": "Inventario na su nòmber",
@@ -231,5 +231,7 @@
       "resolvedAt": "Aceptá / rechasá",
       "note": "Nota"
     }
-  }
+  },
+  "toolsAvailable_one": "{{count}} disponibel",
+  "toolsAvailable_other": "{{count}} disponibel"
 }

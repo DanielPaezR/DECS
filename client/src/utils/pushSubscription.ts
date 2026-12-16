@@ -28,14 +28,14 @@ export function getPushStatus(): PushStatus {
  * Pide permiso de notificaciones y, si se concede, suscribe el push del
  * dispositivo actual y lo registra en el backend. Nunca lanza ni bloquea al
  * que la llama: sin soporte del navegador, permiso denegado, o cualquier
- * fallo en el camino, simplemente no hace nada.
+ * fallo en el camino, simplemente no hace nada (devuelve false).
  */
-export async function subscribeToPushIfPossible({ askPermission = false }: { askPermission?: boolean } = {}): Promise<void> {
+export async function subscribeToPushIfPossible({ askPermission = false }: { askPermission?: boolean } = {}): Promise<boolean> {
   if (!VAPID_PUBLIC_KEY) {
-    return;
+    return false;
   }
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
-    return;
+    return false;
   }
 
   try {
@@ -46,7 +46,7 @@ export async function subscribeToPushIfPossible({ askPermission = false }: { ask
     const permission =
       Notification.permission === "granted" || !askPermission ? Notification.permission : await Notification.requestPermission();
     if (permission !== "granted") {
-      return;
+      return false;
     }
 
     const registration = await navigator.serviceWorker.ready;
@@ -59,7 +59,9 @@ export async function subscribeToPushIfPossible({ askPermission = false }: { ask
     }
 
     await apiClient.post("/push/subscribe", subscription.toJSON());
+    return true;
   } catch {
     // Silencioso a proposito: esto no debe interrumpir el login.
+    return false;
   }
 }

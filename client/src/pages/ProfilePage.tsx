@@ -6,6 +6,7 @@ import { apiClient } from "../api/client";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { PageHeader } from "../components/PageHeader";
 import { MyMonthHours } from "../components/MyMonthHours";
+import { NotificationSettings } from "../components/NotificationSettings";
 import { WorkerDocumentCard } from "../components/WorkerDocumentCard";
 import { useAuth } from "../context/AuthContext";
 import type { WorkerDocument } from "../types/workerDocument";
@@ -288,6 +289,8 @@ export function ProfilePage() {
             </ul>
           ))}
       </section>
+
+      <NotificationSettings />
 
       <section>
         <h2 className="section-label">{t("passwordSection", { ns: "profile" })}</h2>
