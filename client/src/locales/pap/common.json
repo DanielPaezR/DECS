@@ -264,7 +264,8 @@
       "VIDEO_TOO_LARGE": "E video ta pisa mas cu 100 MB. Graba un video mas cortico (of di menos calidad) i purba atrobe.",
       "WORK_LOG_INVALID_TIMES": "E ora di cuminsá mester ta prome cu e ora di caba, i un actividad caba mester tin ora di caba.",
       "TOOL_OUT_OF_STOCK": "No tin mas unidat di e heramenta aki den Depósito. Editá e i sumá unidat ora bo kumpra mas."
-    }
+    },
+    "network": "No tin señal òf e servidor a tarda hopi pa kontestá. Chèk bo konekshon i purba atrobe."
   },
   "notifications": {
     "enablePrompt": "Aktivá notifikashon pa tuma nota na ora di solisitud i mensahe nobo.",
@@ -282,7 +283,7 @@
     "notRegistered": "E aparato aki no a keda registrá pa notifikashon. Sera i habri e app atrobe i purba di nobo."
   },
   "offline": {
-    "down": "No tin konekshon ku e servidor. Sigui traha: loke bo marka of registrá ta warda riba e telefòn aki i ta mandá ora e servisio bolbe.",
+    "down": "No tin konekshon ku e servidor (loke bo ta mira por no ta al dia). Sigui traha: loke bo marka of registrá ta warda riba e telefòn aki i ta mandá ora e servisio bolbe.",
     "pending_one": "{{count}} envio pendiente",
     "pending_other": "{{count}} envio pendiente",
     "sending": "Ta mandá...",

@@ -26,7 +26,31 @@ export const PUNCH_PHOTOS_FOLDER = "decs/punch-photos";
 export const INVENTORY_PHOTOS_FOLDER = "decs/inventory";
 export const TOOL_INCIDENT_PHOTOS_FOLDER = "decs/tool-incidents";
 
-const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]);
+
+/** Algunos Android mandan las fotos HEIC/HEIF sin tipo (application/octet-stream):
+ * se reconocen por la extension. Cloudinary las convierte a JPG al subirlas
+ * (ver uploadImage), asi que se ven en cualquier navegador. */
+function isAllowedImage(file: Express.Multer.File): boolean {
+  if (ALLOWED_MIME_TYPES.has(file.mimetype)) {
+    return true;
+  }
+  return /\.(heic|heif)$/i.test(file.originalname ?? "") &&
+    (file.mimetype === "application/octet-stream" || file.mimetype === "");
+}
+
+/** Bytes de un HEIC/HEIF ("ftyp" + marca de la familia HEIF). */
+export function isHeifBuffer(buffer: Buffer): boolean {
+  if (buffer.length < 12 || buffer.subarray(4, 8).toString("latin1") !== "ftyp") {
+    return false;
+  }
+  const brand = buffer.subarray(8, 12).toString("latin1");
+  return ["heic", "heix", "heim", "heis", "hevc", "hevx", "mif1", "msf1", "heif"].includes(brand);
+}
+
+/** Tope de una foto. El celular ya la reduce antes de subirla (~1600 px); el
+ * tope es para cuando no puede (ej. HEIC en Android) y para fotos de 50-200 MP. */
+const MAX_IMAGE_SIZE_BYTES = 20 * 1024 * 1024;
 
 /** Generico: cualquier campo de SOLO imagen (foto de perfil, foto de
  * incidente de vehiculo, etc.) pasa por el mismo multer — memoryStorage,
@@ -34,9 +58,9 @@ const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
  * de actividad usan mediaUpload (abajo), que ademas acepta video. */
 export const imageUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 8 * 1024 * 1024 },
+  limits: { fileSize: MAX_IMAGE_SIZE_BYTES },
   fileFilter: (_req, file, cb) => {
-    if (!ALLOWED_MIME_TYPES.has(file.mimetype)) {
+    if (!isAllowedImage(file)) {
       cb(
         new ApiError(
           400,
@@ -54,7 +78,6 @@ export const imageUpload = multer({
 const VIDEO_MIME_TYPES = new Set(["video/mp4", "video/quicktime", "video/webm", "video/3gpp"]);
 const ALLOWED_MEDIA_MIME_TYPES = new Set([...ALLOWED_MIME_TYPES, ...VIDEO_MIME_TYPES]);
 
-const MAX_IMAGE_SIZE_BYTES = 8 * 1024 * 1024;
 const MAX_VIDEO_SIZE_BYTES = 50 * 1024 * 1024;
 
 export function isVideoMimeType(mimetype: string): boolean {
@@ -71,7 +94,7 @@ export const mediaUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_VIDEO_SIZE_BYTES },
   fileFilter: (_req, file, cb) => {
-    if (!ALLOWED_MEDIA_MIME_TYPES.has(file.mimetype)) {
+    if (!ALLOWED_MEDIA_MIME_TYPES.has(file.mimetype) && !isAllowedImage(file)) {
       cb(
         new ApiError(
           400,
@@ -86,12 +109,12 @@ export const mediaUpload = multer({
 });
 
 /** Si el archivo que paso el fileFilter de mediaUpload es una imagen (no
- * video), reaplica el limite de 8MB que multer no pudo aplicar solo (ver
+ * video), reaplica el limite de imagen que multer no pudo aplicar solo (ver
  * comentario de mediaUpload). Se llama despues de multer, antes de subir a
  * Cloudinary. */
 export function ensureMediaWithinSizeLimit(file: Express.Multer.File): void {
   if (!isVideoMimeType(file.mimetype) && file.buffer.length > MAX_IMAGE_SIZE_BYTES) {
-    throw new ApiError(400, ErrorCode.UPLOAD_ERROR, "La imagen no puede pesar más de 8MB");
+    throw new ApiError(400, ErrorCode.UPLOAD_ERROR, "La imagen no puede pesar más de 20MB");
   }
 }
 
@@ -127,6 +150,8 @@ export function uploadImage(
         folder: options.folder,
         resource_type: resourceType,
         ...(resourceType === "image" ? { transformation: IMAGE_INCOMING_TRANSFORMATION } : {}),
+        // HEIC/HEIF: se guarda como JPG (los navegadores no muestran HEIC).
+        ...(resourceType === "image" && isHeifBuffer(buffer) ? { format: "jpg" } : {}),
         ...(options.publicId ? { public_id: options.publicId, overwrite: true } : {}),
       },
       (error?: UploadApiErrorResponse, result?: UploadApiResponse) => {

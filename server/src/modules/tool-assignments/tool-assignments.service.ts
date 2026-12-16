@@ -112,7 +112,7 @@ export async function listVehicleToolAssignments(user: AuthUser, vehicleId: stri
 /** Una herramienta que vuelve al Deposito suma su unidad y queda en la
  * carpeta Depósito (antes se quedaba en la carpeta donde estaba, ej.
  * "Herramientas asignadas", y no aparecia en el Deposito). */
-async function backToDeposit(db: Pick<typeof prisma, "inventoryItem" | "inventoryFolder">, itemId: string) {
+export async function backToDeposit(db: Pick<typeof prisma, "inventoryItem" | "inventoryFolder">, itemId: string) {
   await db.inventoryItem.update({ where: { id: itemId }, data: { stockQuantity: { increment: 1 } } });
   const deposit = await db.inventoryFolder.findFirst({ where: { isDeposit: true }, select: { id: true } });
   if (deposit) {

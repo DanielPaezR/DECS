@@ -233,5 +233,13 @@
     }
   },
   "toolsAvailable_one": "{{count}} available",
-  "toolsAvailable_other": "{{count}} available"
+  "toolsAvailable_other": "{{count}} available",
+  "inTransit": {
+    "title": "On the way (not accepted)",
+    "hint": "It already left the Deposit but the technician hasn't accepted it into their vehicle yet. If they won't receive it, cancel it and it goes back to the Deposit.",
+    "to": "To {{name}}",
+    "cancel": "Cancel delivery",
+    "cancelTitle": "Cancel delivery",
+    "cancelMessage": "The material goes back to the Deposit and {{name}} will no longer be able to accept it. Cancel the delivery?"
+  }
 }

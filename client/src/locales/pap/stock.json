@@ -233,5 +233,13 @@
     }
   },
   "toolsAvailable_one": "{{count}} disponibel",
-  "toolsAvailable_other": "{{count}} disponibel"
+  "toolsAvailable_other": "{{count}} disponibel",
+  "inTransit": {
+    "title": "Na caminda (no aceptá)",
+    "hint": "E material a sali for di Depósito pero e técnico no a aceptá den su vehículo ainda. Si e no ta bai ricibié, cancelá e i e ta bolbe Depósito.",
+    "to": "Pa {{name}}",
+    "cancel": "Cancelá envío",
+    "cancelTitle": "Cancelá envío",
+    "cancelMessage": "E material ta bolbe Depósito i {{name}} no por aceptá e mas. ¿Cancelá e envío?"
+  }
 }

@@ -30,5 +30,10 @@ export function translateErrorCode(t: TFunction, errorCode: string | undefined):
 
 /** Traduce el errorCode de una respuesta HTTP fallida (ver translateErrorCode). */
 export function translateApiError(t: TFunction, error: unknown): string {
+  // Sin respuesta (sin señal, o el servidor no respondio a tiempo): se dice
+  // eso, no un "error" generico que no explica que hacer.
+  if (axios.isAxiosError(error) && !error.response) {
+    return t("errors.network", { ns: "common" });
+  }
   return translateErrorCode(t, getApiErrorCode(error));
 }

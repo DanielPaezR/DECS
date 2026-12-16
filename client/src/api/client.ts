@@ -1,18 +1,40 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { isServerUnavailable, setServerReachable } from "../offline/connectivity";
 import { getAccessToken, notifyUnauthorized, setAccessToken } from "./tokenStore";
+import { compressFormDataImages } from "../utils/imageCompression";
 
 export const API_BASE_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:4000";
+
+/** Tiempo maximo de espera. Sin esto, con mala señal una peticion podia
+ * quedarse esperando para siempre (botones girando, la app "pegada"). Al
+ * vencer, la app lo trata como "sin conexion": lo que se puede guardar en el
+ * telefono se guarda y se envia solo despues (ver offline/outbox.ts). */
+export const REQUEST_TIMEOUT_MS = 30_000;
+/** Subidas de fotos/archivos e informes: mas tiempo (datos moviles lentos). */
+export const LONG_REQUEST_TIMEOUT_MS = 180_000;
 
 export const apiClient = axios.create({
   baseURL: `${API_BASE_URL}/api`,
   withCredentials: true,
+  timeout: REQUEST_TIMEOUT_MS,
 });
 
-apiClient.interceptors.request.use((config) => {
+/** Cabecera que pone el service worker cuando responde con una copia guardada
+ * (sin conexion): los datos pueden estar viejos. Ver sw.ts. */
+export const STALE_CACHE_HEADER = "x-decs-cache";
+
+apiClient.interceptors.request.use(async (config) => {
   const token = getAccessToken();
   if (token) {
     config.headers.set("Authorization", `Bearer ${token}`);
+  }
+  const isUpload = typeof FormData !== "undefined" && config.data instanceof FormData;
+  if ((isUpload || config.responseType === "blob") && config.timeout === REQUEST_TIMEOUT_MS) {
+    config.timeout = LONG_REQUEST_TIMEOUT_MS;
+  }
+  if (isUpload) {
+    // Fotos reducidas en el celular antes de subirlas (ver imageCompression.ts).
+    config.data = await compressFormDataImages(config.data as FormData);
   }
   return config;
 });
@@ -47,7 +69,9 @@ async function refreshAccessToken(): Promise<RefreshResult> {
 
 apiClient.interceptors.response.use(
   (response) => {
-    setServerReachable(true);
+    // Copia guardada por el service worker = el servidor no respondio a tiempo:
+    // se muestra el aviso "sin conexion" (los datos pueden estar viejos).
+    setServerReachable(response.headers?.[STALE_CACHE_HEADER] !== "1");
     return response;
   },
   async (error: AxiosError) => {

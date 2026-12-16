@@ -13,6 +13,7 @@ import { MediaFilePreview } from "../components/MediaFilePreview";
 import { MediaLightbox } from "../components/MediaLightbox";
 import type { LightboxMedia } from "../components/MediaLightbox";
 import { DeliverMaterialPanel } from "../components/DeliverMaterialPanel";
+import { InTransitDeliveries } from "../components/InTransitDeliveries";
 import { DeliverToolPanel } from "../components/DeliverToolPanel";
 import { MediaThumb } from "../components/MediaThumb";
 import { PageHeader } from "../components/PageHeader";
@@ -119,6 +120,7 @@ export function InventoryPage() {
 
   const [lightboxMedia, setLightboxMedia] = useState<LightboxMedia | null>(null);
   const [isDeliverOpen, setIsDeliverOpen] = useState(false);
+  const [inTransitKey, setInTransitKey] = useState(0);
   const [isDeliverToolOpen, setIsDeliverToolOpen] = useState(false);
 
   const selectedFolder = folders?.find((folder) => folder.id === selectedFolderId) ?? null;
@@ -683,8 +685,18 @@ export function InventoryPage() {
 
       {canManage && isDeliverOpen && (
         <DeliverMaterialPanel
-          onDone={() => void Promise.all([loadItems(), loadFolders()])}
+          onDone={() => {
+            setInTransitKey((key) => key + 1);
+            void Promise.all([loadItems(), loadFolders()]);
+          }}
           onCancel={() => setIsDeliverOpen(false)}
+        />
+      )}
+
+      {canManage && selectedFolder?.isDeposit && (
+        <InTransitDeliveries
+          refreshKey={inTransitKey}
+          onChanged={() => void Promise.all([loadItems(), loadFolders()])}
         />
       )}
 

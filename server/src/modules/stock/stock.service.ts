@@ -473,6 +473,62 @@ export async function listMyPendingDeliveries(userId: string) {
 
 /** Acepta o rechaza un envio completo del Deposito (todas sus lineas). Al
  * aceptar entra a su Ban; al rechazar vuelve al Deposito. */
+/** Envios del Deposito que el tecnico todavia no acepto ("en camino"): ya se
+ * descontaron del Deposito pero aun no estan en su Ban. Se muestran en
+ * Inventario para que no parezca que el material desaparecio. */
+export async function listPendingDeliveries() {
+  return prisma.materialDelivery.findMany({
+    where: { status: MaterialTransferStatus.PENDIENTE },
+    include: deliveryInclude,
+    orderBy: { createdAt: "asc" },
+  });
+}
+
+/** Devuelve al Deposito los envios pendientes que cumplan `where` (los marca
+ * RECHAZADA). Solo los que siguen PENDIENTE: dos toques no suman dos veces. */
+export async function returnPendingDeliveriesToDeposit(
+  tx: Prisma.TransactionClient,
+  where: Prisma.MaterialDeliveryWhereInput,
+): Promise<number> {
+  const lines = await tx.materialDelivery.findMany({ where: { ...where, status: MaterialTransferStatus.PENDIENTE } });
+  let returned = 0;
+  for (const line of lines) {
+    const claimed = await tx.materialDelivery.updateMany({
+      where: { id: line.id, status: MaterialTransferStatus.PENDIENTE },
+      data: { status: MaterialTransferStatus.RECHAZADA, resolvedAt: new Date() },
+    });
+    if (claimed.count === 1) {
+      await tx.inventoryItem.update({ where: { id: line.itemId }, data: { stockQuantity: { increment: line.quantity } } });
+      returned += 1;
+    }
+  }
+  return returned;
+}
+
+/** Quien maneja inventario cancela un envio que el tecnico no ha aceptado:
+ * el material vuelve al Deposito. */
+export async function cancelDeliveryBatch(batchId: string) {
+  const lines = await prisma.materialDelivery.findMany({
+    where: { batchId },
+    include: deliveryInclude,
+  });
+  if (lines.length === 0) {
+    throw ApiError.notFound(ErrorCode.MATERIAL_TRANSFER_NOT_FOUND, "Envío no encontrado");
+  }
+  const returned = await prisma.$transaction((tx) => returnPendingDeliveriesToDeposit(tx, { batchId }));
+  if (returned === 0) {
+    throw ApiError.forbidden(ErrorCode.MATERIAL_TRANSFER_ALREADY_RESOLVED, "Este envío ya fue resuelto");
+  }
+  const recipient = lines[0].toUser;
+  if (recipient) {
+    const summary = lines.map((line) => `${line.quantity} ${line.item.name}`).join(", ");
+    sendPushToUser(recipient.id, { title: "Se canceló un envío del Depósito", body: summary, url: "/my-vehicle/materials" }).catch(
+      () => undefined,
+    );
+  }
+  return prisma.materialDelivery.findMany({ where: { batchId }, include: deliveryInclude });
+}
+
 export async function resolveDeliveryBatch(user: AuthUser, batchId: string, approved: boolean) {
   const lines = await prisma.materialDelivery.findMany({
     where: { batchId, toUserId: user.id, status: MaterialTransferStatus.PENDIENTE },

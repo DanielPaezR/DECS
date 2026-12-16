@@ -5,11 +5,23 @@ import { NavigationRoute, registerRoute } from "workbox-routing";
 
 // Mismo nombre que API_CACHE_NAME en offline/session.ts (el cliente lo borra al cerrar sesion).
 const API_CACHE = "decs-api-get";
-const API_NETWORK_TIMEOUT_MS = 8000;
+const API_NETWORK_TIMEOUT_MS = 10000;
 // Lo que no se guarda: descargas de informes y contadores que cambian solos.
 const API_NOT_CACHED = [/\/export(\?|$)/, /^\/api\/alerts/, /^\/api\/push/, /^\/api\/auth\//];
 
 declare let self: ServiceWorkerGlobalScope;
+
+/** Copia guardada marcada como tal: la app muestra el aviso "sin conexion"
+ * (los datos pueden estar viejos) en vez de mostrarlos como si fueran de ahora.
+ * Misma cabecera que STALE_CACHE_HEADER en api/client.ts; se expone por CORS
+ * porque la API vive en otro dominio. */
+function markStale(cached: Response): Response {
+  const headers = new Headers(cached.headers);
+  headers.set("X-Decs-Cache", "1");
+  const exposed = headers.get("Access-Control-Expose-Headers");
+  headers.set("Access-Control-Expose-Headers", exposed ? `${exposed}, X-Decs-Cache` : "X-Decs-Cache");
+  return new Response(cached.body, { status: cached.status, statusText: cached.statusText, headers });
+}
 
 // vite-plugin-pwa (injectManifest) reemplaza esto por la lista real de
 // archivos del build en tiempo de compilacion.
@@ -53,14 +65,14 @@ registerRoute(
       if (isHostingError) {
         const cached = await cache.match(request);
         if (cached) {
-          return cached;
+          return markStale(cached);
         }
       }
       return response;
     } catch (error) {
       const cached = await cache.match(request);
       if (cached) {
-        return cached;
+        return markStale(cached);
       }
       throw error;
     }

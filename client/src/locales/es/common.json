@@ -264,7 +264,8 @@
       "VIDEO_TOO_LARGE": "El video pesa más de 100 MB. Grábalo más corto (o en menor calidad) y vuelve a intentarlo.",
       "WORK_LOG_INVALID_TIMES": "La hora de inicio debe ser antes de la hora de fin, y una actividad completada necesita hora de fin.",
       "TOOL_OUT_OF_STOCK": "No quedan unidades de esta herramienta en el Depósito. Edítala y súmale unidades cuando compres más."
-    }
+    },
+    "network": "No hay señal o el servidor tardó demasiado en responder. Revisa la conexión e intenta de nuevo."
   },
   "notifications": {
     "enablePrompt": "Activa las notificaciones para enterarte al instante de solicitudes y mensajes nuevos.",
@@ -282,7 +283,7 @@
     "notRegistered": "Este dispositivo no quedó registrado para notificaciones. Cierra y vuelve a abrir la app e inténtalo de nuevo."
   },
   "offline": {
-    "down": "Sin conexión con el servidor. Sigue trabajando: lo que marques o registres se guarda en este teléfono y se envía solo cuando vuelva el servicio.",
+    "down": "Sin conexión con el servidor (lo que ves puede no estar al día). Sigue trabajando: lo que marques o registres se guarda en este teléfono y se envía solo cuando vuelva el servicio.",
     "pending_one": "{{count}} envío pendiente",
     "pending_other": "{{count}} envíos pendientes",
     "sending": "Enviando...",

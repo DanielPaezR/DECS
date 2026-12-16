@@ -27,6 +27,13 @@ stockRouter.patch("/deliveries/batches/:batchId/resolve", stockController.resolv
 // ---- Gestion de inventario (Mercaderista/Admin/Gerente) ----
 stockRouter.post("/deliveries", authorize(...INVENTORY_ROLES), stockController.createDelivery);
 stockRouter.get("/deliveries", authorize(...INVENTORY_ROLES), stockController.listDeliveries);
+// "En camino": envios que el tecnico aun no acepta (ya salieron del Deposito).
+stockRouter.get("/deliveries/pending", authorize(...INVENTORY_ROLES), stockController.pendingDeliveries);
+stockRouter.patch(
+  "/deliveries/batches/:batchId/cancel",
+  authorize(...INVENTORY_ROLES),
+  stockController.cancelDeliveryBatch,
+);
 // Devoluciones de material de los tecnicos al Deposito (las acepta la mercaderista).
 stockRouter.get("/transfers/deposit", authorize(...INVENTORY_ROLES), stockController.depositMaterialReturns);
 stockRouter.patch("/usages/:usageId", authorize(...INVENTORY_ROLES), stockController.updateUsage);

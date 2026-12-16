@@ -264,7 +264,8 @@
       "VIDEO_TOO_LARGE": "The video is larger than 100 MB. Record a shorter (or lower quality) video and try again.",
       "WORK_LOG_INVALID_TIMES": "The start time must be before the end time, and a completed activity needs an end time.",
       "TOOL_OUT_OF_STOCK": "No units of this tool left in the Warehouse. Edit it and add units when you buy more."
-    }
+    },
+    "network": "No signal, or the server took too long to respond. Check your connection and try again."
   },
   "notifications": {
     "enablePrompt": "Turn on notifications to find out right away about new requests and messages.",
@@ -282,7 +283,7 @@
     "notRegistered": "This device isn't registered for notifications. Close and reopen the app and try again."
   },
   "offline": {
-    "down": "No connection to the server. Keep working: what you clock or record is saved on this phone and sent automatically when service is back.",
+    "down": "No connection to the server (what you see may be out of date). Keep working: what you clock or record is saved on this phone and sent automatically when service is back.",
     "pending_one": "{{count}} pending upload",
     "pending_other": "{{count}} pending uploads",
     "sending": "Sending...",

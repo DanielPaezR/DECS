@@ -6052,3 +6052,12 @@ select {
 .evidence-folder__pending {
   color: var(--accent);
 }
+
+/* Inventario > Depósito: envíos que el técnico aún no acepta. */
+.in-transit {
+  margin-top: 1rem;
+}
+.in-transit__lines {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+}

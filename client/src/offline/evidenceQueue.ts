@@ -154,7 +154,10 @@ export async function flushEvidenceQueue(): Promise<void> {
   try {
     const db = await getDb();
     const all: PendingEvidence[] = await db.getAll(STORE_NAME);
-    const toUpload = all.filter((item) => item.status !== "uploading");
+    // Tambien las que quedaron "uploading": si la app se cerro o se apago la
+    // pantalla a mitad de una subida, quedaban asi para siempre (sin reintento
+    // ni boton). Aqui nadie mas esta subiendo (isFlushing), asi que se retoman.
+    const toUpload = all.sort((a, b) => a.createdAt - b.createdAt);
 
     for (const item of toUpload) {
       await updatePendingEvidence(item.id, { status: "uploading" });

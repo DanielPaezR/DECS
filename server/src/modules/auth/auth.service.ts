@@ -31,6 +31,7 @@ import type {
   UploadWorkerDocumentInput,
 } from "./auth.validators";
 import { INVENTORY_HOLDER_ROLES } from "../stock/holders";
+import { releasePendingForDeactivatedUser } from "../stock/releaseOnDeactivate";
 
 type AuthUser = { id: string; role: Role };
 
@@ -431,7 +432,9 @@ export async function deactivateUser(actor: AuthUser, userId: string) {
   // Cierra TODAS sus sesiones ya: sin esto el refresh token seguiria valido.
   await prisma.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
   forgetUserActivity(userId);
-  return prisma.user.update({ where: { id: userId }, data: { isActive: false }, select: ADMIN_PROFILE_FIELDS });
+  const deactivated = await prisma.user.update({ where: { id: userId }, data: { isActive: false }, select: ADMIN_PROFILE_FIELDS });
+  await releasePendingForDeactivatedUser(userId);
+  return deactivated;
 }
 
 /** Reactivar (ADMINISTRADOR/GERENTE-only): por si Don Daniel se equivoca, o alguien vuelve a trabajar. */

@@ -17,7 +17,7 @@ vi.mock("cloudinary", () => ({
   },
 }));
 
-const { uploadImage, uploadInvoiceFile, uploadDocumentFile, IMAGE_INCOMING_TRANSFORMATION } = await import("./storage");
+const { uploadImage, uploadInvoiceFile, uploadDocumentFile, IMAGE_INCOMING_TRANSFORMATION, isHeifBuffer } = await import("./storage");
 
 const PDF = Buffer.from("%PDF-1.4\n%fake\n");
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
@@ -54,5 +54,22 @@ describe("uploadImage — transformacion de entrada solo para imagenes", () => {
       expect(options.resource_type).toBe("raw");
       expect(options).not.toHaveProperty("transformation");
     }
+  });
+});
+
+describe("fotos HEIC/HEIF (algunos Android y iPhone)", () => {
+  const HEIC = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from("ftypheic"), Buffer.alloc(16)]);
+
+  it("se reconocen por sus bytes", () => {
+    expect(isHeifBuffer(HEIC)).toBe(true);
+    expect(isHeifBuffer(JPEG)).toBe(false);
+    expect(isHeifBuffer(Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from("ftypisom"), Buffer.alloc(8)]))).toBe(false);
+  });
+
+  it("se guardan como JPG (los navegadores no muestran HEIC), un JPG queda igual", async () => {
+    await uploadImage(HEIC, { folder: "decs/evidences" });
+    expect(uploadStreamMock.mock.calls[0][0].format).toBe("jpg");
+    await uploadImage(JPEG, { folder: "decs/evidences" });
+    expect(uploadStreamMock.mock.calls[1][0]).not.toHaveProperty("format");
   });
 });

@@ -124,3 +124,11 @@ export const depositMaterialReturns = asyncHandler(async (_req: Request, res: Re
 export const movements = asyncHandler(async (req: Request, res: Response) => {
   res.json({ movements: await listMovements(movementsQuerySchema.parse(req.query)) });
 });
+
+export const pendingDeliveries = asyncHandler(async (_req: Request, res: Response) => {
+  res.json({ deliveries: await stockService.listPendingDeliveries() });
+});
+
+export const cancelDeliveryBatch = asyncHandler(async (req: Request, res: Response) => {
+  res.json({ deliveries: await stockService.cancelDeliveryBatch(req.params.batchId) });
+});
