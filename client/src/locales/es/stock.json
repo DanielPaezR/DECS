@@ -240,6 +240,7 @@
     "to": "Para {{name}}",
     "cancel": "Cancelar envío",
     "cancelTitle": "Cancelar envío",
-    "cancelMessage": "El material vuelve al Depósito y {{name}} ya no lo podrá aceptar. ¿Cancelar el envío?"
+    "cancelMessage": "El material vuelve al Depósito y {{name}} ya no lo podrá aceptar. ¿Cancelar el envío?",
+    "groupTitle": "Materiales de {{name}} sin aceptar"
   }
 }

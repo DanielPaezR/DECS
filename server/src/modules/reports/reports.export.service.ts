@@ -327,9 +327,11 @@ const ACTIVITY_STATUS_LABELS: Record<ActivityStatus, string> = {
   PENDIENTE: "Pendiente",
   EN_PROGRESO: "En progreso",
   PAUSADA: "Pausada",
-  COMPLETADA: "Completada",
+  COMPLETADA: "Realizada",
   CANCELADA: "Cancelada",
   OMITIDA: "Omitida",
+  EN_REVISION: "Terminada (por revisar)",
+  RECHAZADA: "Rechazada",
 };
 
 // Una sola seccion, columnas identicas a las visibles en

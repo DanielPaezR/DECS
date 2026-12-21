@@ -14,7 +14,15 @@ import type { WorkLogFilters } from "./work-log.validators";
  * actividades que se iniciaron o terminaron: el boton Iniciar marca
  * startedAt y Terminar marca completedAt.
  */
-const WORK_LOG_STATUSES: ActivityStatus[] = [ActivityStatus.EN_PROGRESO, ActivityStatus.PAUSADA, ActivityStatus.COMPLETADA];
+const WORK_LOG_STATUSES: ActivityStatus[] = [
+  ActivityStatus.EN_PROGRESO,
+  ActivityStatus.PAUSADA,
+  ActivityStatus.COMPLETADA,
+  ActivityStatus.EN_REVISION,
+  ActivityStatus.RECHAZADA,
+];
+// Terminadas por el tecnico (con hora de fin), revisadas o no.
+const FINISHED: ActivityStatus[] = [ActivityStatus.COMPLETADA, ActivityStatus.EN_REVISION, ActivityStatus.RECHAZADA];
 
 const workLogSelect = {
   id: true,
@@ -175,10 +183,10 @@ export async function updateWorkLogTimes(
   if (startedAt && completedAt && startedAt.getTime() > completedAt.getTime()) {
     throw ApiError.badRequest(ErrorCode.WORK_LOG_INVALID_TIMES, "La hora de inicio debe ser antes de la hora de fin");
   }
-  if (activity.status === ActivityStatus.COMPLETADA && !completedAt) {
+  if (FINISHED.includes(activity.status) && !completedAt) {
     throw ApiError.badRequest(ErrorCode.WORK_LOG_INVALID_TIMES, "Una actividad completada necesita hora de fin");
   }
-  if (activity.status !== ActivityStatus.COMPLETADA && completedAt) {
+  if (!FINISHED.includes(activity.status) && completedAt) {
     throw ApiError.badRequest(ErrorCode.WORK_LOG_INVALID_TIMES, "La actividad todavia no esta completada");
   }
 

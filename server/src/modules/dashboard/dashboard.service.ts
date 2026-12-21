@@ -113,7 +113,7 @@ export async function getSupervisorDashboard(referenceDate = new Date()) {
     prisma.activity.findMany({
       where: {
         assignments: { none: {} },
-        status: { notIn: [ActivityStatus.COMPLETADA, ActivityStatus.CANCELADA] },
+        status: { notIn: [ActivityStatus.COMPLETADA, ActivityStatus.CANCELADA, ActivityStatus.EN_REVISION] },
       },
       select: activitySummarySelect,
       orderBy: { createdAt: "desc" },

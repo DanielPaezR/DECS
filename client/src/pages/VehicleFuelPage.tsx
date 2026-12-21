@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { ChangeEvent, FormEvent } from "react";
+import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useOutletContext } from "react-router-dom";
 import { translateApiError } from "../api/apiError";
@@ -8,6 +8,7 @@ import type { VehicleOutletContext } from "../components/VehicleLayout";
 import { translateStatus } from "../i18n/statusLabel";
 import { VEHICLE_INCIDENT_TYPES } from "../types/vehicle";
 import type { FuelRequest, VehicleIncidentType } from "../types/vehicle";
+import { PhotoInput } from "../components/PhotoInput";
 
 /** Pestaña "Gasolina": pedir una tanqueada (la completa el Mercaderista en el
  * surtidor) y, aparte, reportar un daño o mantenimiento del vehiculo. */
@@ -59,10 +60,6 @@ export function VehicleFuelPage() {
     } finally {
       setIsSubmittingFuel(false);
     }
-  }
-
-  function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
-    setIncidentPhoto(event.target.files?.[0] ?? null);
   }
 
   async function handleIncidentSubmit(event: FormEvent<HTMLFormElement>) {
@@ -177,10 +174,10 @@ export function VehicleFuelPage() {
                 placeholder={t("incidentCostPlaceholder")}
               />
             </label>
-            <label>
-              {t("photoLabel")}
-              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhotoChange} />
-            </label>
+            <div className="photo-field">
+              <span>{t("photoLabel")}</span>
+              <PhotoInput onChange={setIncidentPhoto} />
+            </div>
             {incidentError && (
               <p className="form-error" role="alert">
                 {incidentError}

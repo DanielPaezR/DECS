@@ -68,8 +68,12 @@ export function ProjectPicker({ value, onChange }: ProjectPickerProps) {
     onChange(null, null);
   }
 
-  const query = inputValue.trim().toLowerCase();
-  const filteredProjects = projects?.filter((project) => query === "" || project.name.toLowerCase().includes(query)) ?? [];
+  // Sin distinguir mayusculas ni tildes ("pavia" encuentra "Pavía").
+  const normalize = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const selectedName = projects?.find((project) => project.id === value)?.name ?? "";
+  // Con un proyecto ya elegido, al abrir se ve la lista completa (no solo el elegido).
+  const query = inputValue === selectedName ? "" : normalize(inputValue.trim());
+  const filteredProjects = projects?.filter((project) => query === "" || normalize(project.name).includes(query)) ?? [];
 
   return (
     <div className="client-picker">

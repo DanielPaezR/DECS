@@ -1,4 +1,4 @@
-import { EvidenceStatus, MediaType, Role } from "@prisma/client";
+import { ActivityStatus, EvidenceStatus, MediaType, Role } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import {
   deleteImage,
@@ -12,6 +12,7 @@ import {
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
 import { sendPushToUser } from "../../utils/push";
+import { syncActivityAfterEvidenceReview, updateActivityStatus } from "../activities/activities.service";
 
 type AuthUser = { id: string; role: Role };
 
@@ -119,6 +120,25 @@ export async function uploadEvidence(
   return evidence;
 }
 
+/**
+ * "Es la ultima evidencia": la actividad queda terminada a la hora en que el
+ * tecnico la mando, sin esperar a que gestion la revise (ver
+ * activities.service statusWhenWorkerFinishes). Si ya estaba terminada no
+ * se toca (ej. reintento de la misma subida).
+ */
+export async function finishActivityWithEvidence(user: AuthUser, activityId: string, finishedAt?: Date) {
+  const current = await prisma.activity.findUnique({ where: { id: activityId }, select: { status: true } });
+  if (
+    !current ||
+    current.status === ActivityStatus.EN_REVISION ||
+    current.status === ActivityStatus.COMPLETADA ||
+    current.status === ActivityStatus.CANCELADA
+  ) {
+    return null;
+  }
+  return updateActivityStatus(user, activityId, ActivityStatus.EN_REVISION, finishedAt);
+}
+
 /** Firma para subir un video de evidencia directo a Cloudinary (ver signDirectVideoUpload). */
 export async function signEvidenceVideoUpload(user: AuthUser, activityId: string) {
   await ensureActivityAccess(user, activityId);
@@ -210,6 +230,9 @@ export async function reviewEvidence(
     },
     include: evidenceInclude,
   });
+
+  // La actividad "por revisar" pasa a realizada o rechazada segun la revision.
+  await syncActivityAfterEvidenceReview(evidence.activityId, status);
 
   // Fire-and-forget, mismo criterio que notifyManagersOfNewEvidence arriba.
   const statusLabel = status === EvidenceStatus.APROBADA ? "aprobada" : "rechazada";

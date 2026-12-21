@@ -112,10 +112,11 @@ export function applyLocalStatus(
   if (target === "PAUSADA") {
     return pauseFor(activity, userId, at, reason, false);
   }
-  if (target === "COMPLETADA") {
+  if (target === "COMPLETADA" || target === "EN_REVISION") {
+    // Terminar: queda "por revisar" (el servidor dice el estado final).
     return {
       ...activity,
-      status: "COMPLETADA",
+      status: "EN_REVISION",
       completedAt: at,
       assignments: activity.assignments.map((assignment) =>
         assignment.startedAt && !assignment.endedAt ? { ...assignment, endedAt: at } : assignment,

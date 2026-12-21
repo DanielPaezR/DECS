@@ -120,7 +120,7 @@ export async function requestUserMaterialTransfer(user: AuthUser, input: CreateU
   const body = `${created.fromUser.name}: ${created.quantity} ${created.item.name}`;
   const notify = recipient
     ? sendPushToUser(recipient.id, { title: "Te quieren pasar material", body, url: "/my-vehicle/materials" })
-    : notifyInventoryRoles({ title: "Devolución de material al depósito", body, url: "/material-requests" });
+    : notifyInventoryRoles({ title: "Devolución de material al depósito", body, url: "/inventory?folder=deposit" });
   notify.catch((error) => {
     console.error(`No se pudo notificar el pase de material ${created.id}:`, error);
   });

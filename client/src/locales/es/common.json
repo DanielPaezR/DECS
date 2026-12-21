@@ -131,9 +131,11 @@
     "PENDIENTE": "Pendiente",
     "EN_PROGRESO": "En progreso",
     "PAUSADA": "Pausada",
-    "COMPLETADA": "Completada",
+    "COMPLETADA": "Realizada",
     "CANCELADA": "Cancelada",
-    "OMITIDA": "Omitida"
+    "OMITIDA": "Omitida",
+    "EN_REVISION": "Terminada · por revisar",
+    "RECHAZADA": "Rechazada"
   },
   "materialRequestStatus": {
     "PENDIENTE": "Pendiente",
@@ -263,7 +265,8 @@
       "PUNCH_OUT_OF_ORDER": "Ya hay marcaciones posteriores a esta hora",
       "VIDEO_TOO_LARGE": "El video pesa más de 100 MB. Grábalo más corto (o en menor calidad) y vuelve a intentarlo.",
       "WORK_LOG_INVALID_TIMES": "La hora de inicio debe ser antes de la hora de fin, y una actividad completada necesita hora de fin.",
-      "TOOL_OUT_OF_STOCK": "No quedan unidades de esta herramienta en el Depósito. Edítala y súmale unidades cuando compres más."
+      "TOOL_OUT_OF_STOCK": "No quedan unidades de esta herramienta en el Depósito. Edítala y súmale unidades cuando compres más.",
+      "ACTIVITY_MISSING_EVIDENCE": "Para terminar la actividad primero sube la evidencia (foto o video)."
     },
     "network": "No hay señal o el servidor tardó demasiado en responder. Revisa la conexión e intenta de nuevo."
   },
@@ -315,5 +318,9 @@
     "onlyThisMonth": "Solo este mes",
     "prevMonth": "Mes anterior",
     "nextMonth": "Mes siguiente"
+  },
+  "photoInput": {
+    "camera": "Tomar foto",
+    "gallery": "Galería"
   }
 }

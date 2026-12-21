@@ -30,7 +30,8 @@ export function useOfflineEvidenceQueue(activityId: string) {
 
   return {
     pendingEvidences,
-    enqueue: (file: File, description: string) => enqueueEvidence({ activityId, file, description }),
+    enqueue: (file: File, description: string, finishedAt?: string) =>
+      enqueueEvidence({ activityId, file, description, finishedAt }),
     discard: discardPendingEvidence,
     retry: retryPendingEvidence,
   };

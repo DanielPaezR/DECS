@@ -6061,3 +6061,73 @@ select {
   margin: 0.25rem 0 0;
   padding-left: 1.1rem;
 }
+
+/* Depósito: bloques plegables de lo pendiente por aceptar (por técnico). */
+.pending-block {
+  margin: 0.75rem 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.5rem 0.75rem;
+}
+.pending-block__summary {
+  cursor: pointer;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+}
+.pending-group {
+  border-top: 1px solid var(--border);
+}
+.pending-group__summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  list-style: none;
+}
+.pending-group__summary::-webkit-details-marker {
+  display: none;
+}
+.pending-group__title {
+  flex: 1;
+}
+.pending-group__chevron {
+  transition: transform 0.15s ease;
+}
+.pending-group[open] .pending-group__chevron {
+  transform: rotate(180deg);
+}
+.pending-group__body {
+  padding-bottom: 0.5rem;
+}
+
+/* Foto: "Tomar foto" + "Galería" (ver PhotoInput). */
+.photo-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+/* Subir evidencia: "Es la última evidencia: terminé la actividad". */
+.finish-with-evidence {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.finish-with-evidence input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  margin-top: 2px;
+}
+.finish-with-evidence > span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}

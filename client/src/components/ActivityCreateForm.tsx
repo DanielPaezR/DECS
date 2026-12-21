@@ -8,7 +8,7 @@ import type { User } from "../types/auth";
 import { sortAssignable } from "../utils/assignable";
 import { ACTIVITY_CATEGORIES } from "../types/activity";
 import type { ActivityCategory } from "../types/activity";
-import type { Project } from "../types/project";
+import { ProjectPicker } from "./ProjectPicker";
 import { MediaFilePreview } from "./MediaFilePreview";
 
 interface ActivityCreateFormProps {
@@ -43,7 +43,6 @@ export function ActivityCreateForm({
 }: ActivityCreateFormProps) {
   const { t } = useTranslation(["activities", "common"]);
 
-  const [projects, setProjects] = useState<Project[] | null>(projectId ? [] : null);
   const [selectedProjectId, setSelectedProjectId] = useState(projectId ?? "");
 
   const [title, setTitle] = useState("");
@@ -58,27 +57,6 @@ export function ActivityCreateForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (projectId) {
-      return;
-    }
-    let cancelled = false;
-    apiClient
-      .get<{ projects: Project[] }>("/projects")
-      .then((response) => {
-        if (!cancelled) {
-          setProjects(response.data.projects);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setProjects([]);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [projectId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -164,14 +142,8 @@ export function ActivityCreateForm({
       {!projectId && (
         <label>
           {t("projectLabel", { ns: "activities" })}
-          <select value={selectedProjectId} onChange={(event) => setSelectedProjectId(event.target.value)} required>
-            <option value="">{t("projectPlaceholder", { ns: "activities" })}</option>
-            {(projects ?? []).map((project) => (
-              <option key={project.id} value={project.id}>
-                {project.name}
-              </option>
-            ))}
-          </select>
+          {/* Con buscador: son muchos proyectos para recorrer una lista. */}
+          <ProjectPicker value={selectedProjectId || null} onChange={(id) => setSelectedProjectId(id ?? "")} />
         </label>
       )}
       <label>

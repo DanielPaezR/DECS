@@ -99,7 +99,11 @@
     "uploadingVideoProgress": "Uploading video {{current}} of {{total}}… {{percent}}%",
     "pauseButton": "Pause",
     "resumeButton": "Resume",
-    "pauseWhy": "Why are you pausing?"
+    "pauseWhy": "Why are you pausing?",
+    "finishWithEvidence": "This is the last evidence: I finished the activity",
+    "finishWithEvidenceHint": "It's marked finished at this time. Once reviewed it becomes Done, or Rejected if it needs to be redone.",
+    "rejectedHint": "The evidence was rejected. Check the comment, redo it or wait for it to be rescheduled.",
+    "resumeRejected": "Resume"
   },
   "searchPlaceholder": "Search activity or technician",
   "noFilterResults": "No activities match these filters.",

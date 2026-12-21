@@ -1,3 +1,4 @@
+import { isFinishedActivityStatus } from "../types/activity";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Clock, ListChecks, Pencil, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -226,7 +227,7 @@ export function WorkLogPage() {
       const response = await apiClient.patch<{ rows: WorkLogRow[] }>(`/work-log/${row.activityId}`, {
         userId: row.workers[0]?.id ?? null,
         startedAt: fromArubaInput(editStart),
-        completedAt: row.status === "COMPLETADA" ? fromArubaInput(editEnd) : null,
+        completedAt: isFinishedActivityStatus(row.status) ? fromArubaInput(editEnd) : null,
       });
       // La correccion cambia la duracion de la actividad en todas sus filas.
       const updated = new Map(response.data.rows.map((item) => [item.id, item]));
@@ -408,7 +409,7 @@ export function WorkLogPage() {
                 {t("workLog.columns.start")}
                 <input type="datetime-local" value={editStart} onChange={(event) => setEditStart(event.target.value)} />
               </label>
-              {editingRow.status === "COMPLETADA" && (
+              {isFinishedActivityStatus(editingRow.status) && (
                 <label>
                   {t("workLog.columns.end")}
                   <input type="datetime-local" value={editEnd} onChange={(event) => setEditEnd(event.target.value)} />

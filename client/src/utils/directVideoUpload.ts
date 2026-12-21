@@ -1,5 +1,6 @@
 import axios from "axios";
 import { apiClient } from "../api/client";
+import type { Activity } from "../types/activity";
 import type { Evidence } from "../types/evidence";
 
 interface SignedVideoUpload {
@@ -62,7 +63,25 @@ export async function uploadEvidenceVideoDirect(
   file: File,
   description: string,
   onProgress?: (percent: number) => void,
+  finish?: FinishWithEvidence,
 ): Promise<Evidence> {
+  return (await uploadEvidenceVideoDirectWithActivity(activityId, file, description, onProgress, finish)).evidence;
+}
+
+/** "Es la ultima evidencia": la actividad queda terminada a finishedAt. */
+export interface FinishWithEvidence {
+  finish: true;
+  finishedAt: string;
+}
+
+/** Igual que uploadEvidenceVideoDirect, devolviendo tambien la actividad si se termino con este video. */
+export async function uploadEvidenceVideoDirectWithActivity(
+  activityId: string,
+  file: File,
+  description: string,
+  onProgress?: (percent: number) => void,
+  finish?: FinishWithEvidence,
+): Promise<{ evidence: Evidence; activity: Activity | null }> {
   const sign = async () =>
     (await apiClient.post<{ upload: SignedVideoUpload }>(`/activities/${activityId}/evidences/video-upload`)).data.upload;
 
@@ -128,12 +147,12 @@ export async function uploadEvidenceVideoDirect(
   // Registrar tambien se reintenta: el video ya esta arriba, no se pierde.
   for (let attempt = 0; ; attempt += 1) {
     try {
-      const response = await apiClient.post<{ evidence: Evidence }>(`/activities/${activityId}/evidences/video`, {
-        publicId,
-        description,
-      });
+      const response = await apiClient.post<{ evidence: Evidence; activity?: Activity | null }>(
+        `/activities/${activityId}/evidences/video`,
+        { publicId, description, ...(finish ?? {}) },
+      );
       onProgress?.(100);
-      return response.data.evidence;
+      return { evidence: response.data.evidence, activity: response.data.activity ?? null };
     } catch (error) {
       if (!isRetryable(error) || attempt >= RETRY_DELAYS_MS.length) {
         throw error;

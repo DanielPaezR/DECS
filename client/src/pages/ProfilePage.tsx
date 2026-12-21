@@ -177,7 +177,7 @@ export function ProfilePage() {
           )}
           <label>
             {t("photoLabel", { ns: "profile" })}
-            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhotoChange} />
+            <input type="file" accept="image/*" onChange={handlePhotoChange} />
           </label>
         </div>
 

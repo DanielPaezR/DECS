@@ -22,9 +22,10 @@ export const upload = asyncHandler(async (req: Request, res: Response) => {
     throw ApiError.badRequest(ErrorCode.IMAGE_REQUIRED, "Falta la imagen (campo 'image')");
   }
 
-  const { description } = uploadEvidenceSchema.parse(req.body);
+  const { description, finish, finishedAt } = uploadEvidenceSchema.parse(req.body);
   const evidence = await evidencesService.uploadEvidence(req.user!, req.params.activityId, req.file, description);
-  res.status(201).json({ evidence });
+  const activity = finish ? await evidencesService.finishActivityWithEvidence(req.user!, req.params.activityId, finishedAt) : null;
+  res.status(201).json({ evidence, activity });
 });
 
 // Video directo a Cloudinary (en pedazos, desde el telefono): primero la firma...
@@ -35,14 +36,15 @@ export const signVideoUpload = asyncHandler(async (req: Request, res: Response) 
 
 // ...y cuando termino de subir, se registra como evidencia.
 export const registerVideo = asyncHandler(async (req: Request, res: Response) => {
-  const { publicId, description } = registerEvidenceVideoSchema.parse(req.body);
+  const { publicId, description, finish, finishedAt } = registerEvidenceVideoSchema.parse(req.body);
   const evidence = await evidencesService.registerUploadedEvidenceVideo(
     req.user!,
     req.params.activityId,
     publicId,
     description,
   );
-  res.status(201).json({ evidence });
+  const activity = finish ? await evidencesService.finishActivityWithEvidence(req.user!, req.params.activityId, finishedAt) : null;
+  res.status(201).json({ evidence, activity });
 });
 
 export const review = asyncHandler(async (req: Request, res: Response) => {

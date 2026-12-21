@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router-dom";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
-import { DepositReturnsSection } from "../components/DepositReturnsSection";
 import { PageHeader } from "../components/PageHeader";
 import { HistoryFilters } from "../components/HistoryFilters";
 import { EMPTY_HISTORY_FILTER, arubaDayKey, matchesHistory } from "../utils/historyFilter";
@@ -256,7 +255,6 @@ export function MaterialRequestsPage() {
           </>
         ))}
 
-      <DepositReturnsSection />
     </div>
   );
 }

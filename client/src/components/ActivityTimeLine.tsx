@@ -1,3 +1,4 @@
+import { isFinishedActivityStatus } from "../types/activity";
 import { useEffect, useState } from "react";
 import { Clock } from "lucide-react";
 import type { TFunction } from "i18next";
@@ -66,7 +67,7 @@ export function ActivityTimeLine({
     const id = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(id);
   }, [mineRunning]);
-  const done = activity.status === "COMPLETADA";
+  const done = isFinishedActivityStatus(activity.status);
   const active = done || activity.status === "EN_PROGRESO" || activity.status === "PAUSADA";
   if (!active) {
     return null;

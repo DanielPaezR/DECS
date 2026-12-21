@@ -1,3 +1,4 @@
+import { activityStatusBadgeClass } from "../types/activity";
 import axios from "axios";
 import { useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
@@ -30,7 +31,7 @@ import { apiClient } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useOfflineEvidenceQueue } from "../hooks/useOfflineEvidenceQueue";
 import { sendOrQueue } from "../offline/outbox";
-import { isVideoFile, uploadEvidenceVideoDirect, VideoTooLargeError } from "../utils/directVideoUpload";
+import { isVideoFile, uploadEvidenceVideoDirectWithActivity, VideoTooLargeError } from "../utils/directVideoUpload";
 import { ActivityTimeLine } from "./ActivityTimeLine";
 import { MaterialUsagePanel } from "./MaterialUsagePanel";
 import { translateStatus } from "../i18n/statusLabel";
@@ -84,7 +85,8 @@ interface MyActivityCardProps {
  * (cada tecnico inicia, pausa y reanuda el suyo), o null si ya no hay nada.
  */
 function nextStatusFor(status: ActivityStatus, timer: WorkerTimer | null): ActivityStatus | null {
-  if (status === "PENDIENTE") {
+  // Rechazada: se retoma para rehacerla y volver a mandar la evidencia.
+  if (status === "PENDIENTE" || status === "RECHAZADA") {
     return "EN_PROGRESO";
   }
   if (status === "EN_PROGRESO" || status === "PAUSADA") {
@@ -97,13 +99,10 @@ function nextStatusFor(status: ActivityStatus, timer: WorkerTimer | null): Activ
 }
 
 // Solo se puede omitir una actividad todavia activa (mismo criterio que el backend).
-const SKIPPABLE_STATUSES: ActivityStatus[] = ["PENDIENTE", "EN_PROGRESO", "PAUSADA"];
+const SKIPPABLE_STATUSES: ActivityStatus[] = ["PENDIENTE", "EN_PROGRESO", "PAUSADA", "RECHAZADA"];
 
 function activityStatusBadgeClassName(status: ActivityStatus): string {
-  // OMITIDA reusa el mismo tono de "atencion" que otros estados que
-  // requieren accion (pago devuelto, factura devuelta) — para no confundirla
-  // con CANCELADA, que es neutra.
-  return status === "OMITIDA" || status === "PAUSADA" ? "status-badge status-badge--warning" : "status-badge";
+  return activityStatusBadgeClass(status);
 }
 
 export function MyActivityCard({ activity, onActivityUpdated, className, hideProject = false }: MyActivityCardProps) {
@@ -133,6 +132,8 @@ export function MyActivityCard({ activity, onActivityUpdated, className, hidePro
   const videoInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const [uploadDescription, setUploadDescription] = useState("");
+  // "Es la ultima evidencia": al subirla la actividad queda terminada a esa hora.
+  const [finishWithUpload, setFinishWithUpload] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
@@ -154,6 +155,8 @@ export function MyActivityCard({ activity, onActivityUpdated, className, hidePro
     myTimer?.state === "paused" ? "PAUSADA" : myTimer?.state === "running" ? "EN_PROGRESO" : activity.status;
   const canPause = myTimer ? myTimer.state === "running" : activity.status === "EN_PROGRESO";
   const isSkippable = SKIPPABLE_STATUSES.includes(activity.status);
+  // Se puede terminar con la evidencia mientras no este ya terminada/cerrada.
+  const canFinishWithUpload = ["PENDIENTE", "EN_PROGRESO", "PAUSADA", "RECHAZADA"].includes(activity.status);
   const ReferencePlaceholderIcon = activity.project?.workType ? WORK_TYPE_ICONS[activity.project.workType] : ImageIcon;
   const directionsUrl = resolveMapsUrl(activity.project?.mapsUrl, activity.project?.address);
 
@@ -270,25 +273,44 @@ export function MyActivityCard({ activity, onActivityUpdated, className, hidePro
     const remaining = [...selectedFiles];
     let uploaded = 0;
     let queuedOffline = false;
+    // Hora en que el tecnico termino: la de ahora, aunque se suba despues sin señal.
+    const finishedAt = canFinishWithUpload && finishWithUpload ? new Date().toISOString() : undefined;
+    let finishedActivity: Activity | null = null;
     try {
       // Uno por uno (cada archivo es una evidencia con la misma descripcion).
       while (remaining.length > 0) {
         const file = remaining[0];
         const current = uploaded + 1;
+        // Solo el ultimo archivo termina la actividad.
+        const finish = finishedAt && remaining.length === 1 ? { finish: true as const, finishedAt } : undefined;
         setUploadProgress(t("mine.uploadingProgress", { ns: "activities", current, total: selectedFiles.length }));
         try {
           if (isVideoFile(file)) {
             // Video: directo a Cloudinary en pedazos, con reintentos y porcentaje real.
-            await uploadEvidenceVideoDirect(activity.id, file, uploadDescription, (percent) =>
-              setUploadProgress(
-                t("mine.uploadingVideoProgress", { ns: "activities", current, total: selectedFiles.length, percent }),
-              ),
+            const result = await uploadEvidenceVideoDirectWithActivity(
+              activity.id,
+              file,
+              uploadDescription,
+              (percent) =>
+                setUploadProgress(
+                  t("mine.uploadingVideoProgress", { ns: "activities", current, total: selectedFiles.length, percent }),
+                ),
+              finish,
             );
+            finishedActivity = result.activity ?? finishedActivity;
           } else {
             const formData = new FormData();
             formData.append("image", file);
             formData.append("description", uploadDescription);
-            await apiClient.post(`/activities/${activity.id}/evidences`, formData);
+            if (finish) {
+              formData.append("finish", "true");
+              formData.append("finishedAt", finish.finishedAt);
+            }
+            const response = await apiClient.post<{ activity?: Activity | null }>(
+              `/activities/${activity.id}/evidences`,
+              formData,
+            );
+            finishedActivity = response.data.activity ?? finishedActivity;
           }
           uploaded += 1;
         } catch (error) {
@@ -299,8 +321,9 @@ export function MyActivityCard({ activity, onActivityUpdated, className, hidePro
           // real, se guarda en el telefono y se sube sola cuando vuelva la señal
           // (ver evidenceQueue.ts / Layout.tsx). Un 4xx/5xx real se muestra.
           if (axios.isAxiosError(error) && !error.response) {
-            for (const pending of remaining) {
-              await enqueueOfflineEvidence(pending, uploadDescription);
+            for (const [index, pending] of remaining.entries()) {
+              const isLastFile = index === remaining.length - 1;
+              await enqueueOfflineEvidence(pending, uploadDescription, isLastFile ? finishedAt : undefined);
             }
             remaining.length = 0;
             queuedOffline = true;
@@ -313,6 +336,7 @@ export function MyActivityCard({ activity, onActivityUpdated, className, hidePro
 
       setSelectedFiles([]);
       setUploadDescription("");
+      setFinishWithUpload(false);
       setIsUploadFormOpen(false);
       if (queuedOffline) {
         setIsEvidencesOpen(true);
@@ -334,10 +358,12 @@ export function MyActivityCard({ activity, onActivityUpdated, className, hidePro
         }
         // El padre solo carga activity._count una vez: se suma en el cliente
         // para que "Ver evidencias" quede al dia sin otra consulta.
-        onActivityUpdated({
-          ...activity,
-          _count: { evidences: (activity._count?.evidences ?? 0) + uploaded },
-        });
+        onActivityUpdated(
+          finishedActivity ?? {
+            ...activity,
+            _count: { evidences: (activity._count?.evidences ?? 0) + uploaded },
+          },
+        );
       }
     }
   }
@@ -416,6 +442,12 @@ export function MyActivityCard({ activity, onActivityUpdated, className, hidePro
 
       <ActivityTimeLine activity={activity} userId={user?.id} />
 
+      {activity.status === "RECHAZADA" && (
+        <p className="form-error" role="status">
+          {t("mine.rejectedHint", { ns: "activities" })}
+        </p>
+      )}
+
       {activity.status === "OMITIDA" && activity.skipReason && (
         <p className="card-description">
           {t("skipReasonLabel", { ns: "activities" })}: {activity.skipReason}
@@ -441,7 +473,9 @@ export function MyActivityCard({ activity, onActivityUpdated, className, hidePro
               {nextStatus === "EN_PROGRESO"
                 ? myTimer?.state === "paused" || (!myTimer && activity.status === "PAUSADA")
                   ? t("mine.resumeButton", { ns: "activities" })
-                  : t("mine.startButton", { ns: "activities" })
+                  : activity.status === "RECHAZADA"
+                    ? t("mine.resumeRejected", { ns: "activities" })
+                    : t("mine.startButton", { ns: "activities" })
                 : t("mine.completeButton", { ns: "activities" })}
             </span>
           </button>
@@ -631,6 +665,19 @@ export function MyActivityCard({ activity, onActivityUpdated, className, hidePro
               minLength={1}
             />
           </label>
+          {canFinishWithUpload && (
+            <label className="checkbox-label finish-with-evidence">
+              <input
+                type="checkbox"
+                checked={finishWithUpload}
+                onChange={(event) => setFinishWithUpload(event.target.checked)}
+              />
+              <span>
+                <strong>{t("mine.finishWithEvidence", { ns: "activities" })}</strong>
+                <span className="form-hint">{t("mine.finishWithEvidenceHint", { ns: "activities" })}</span>
+              </span>
+            </label>
+          )}
           {uploadError && (
             <p className="form-error" role="alert">
               {uploadError}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { ChangeEvent, FormEvent } from "react";
+import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { translateApiError } from "../api/apiError";
@@ -14,6 +14,7 @@ import { MediaLightbox } from "../components/MediaLightbox";
 import type { LightboxMedia } from "../components/MediaLightbox";
 import { DeliverMaterialPanel } from "../components/DeliverMaterialPanel";
 import { InTransitDeliveries } from "../components/InTransitDeliveries";
+import { DepositReturnsSection } from "../components/DepositReturnsSection";
 import { DeliverToolPanel } from "../components/DeliverToolPanel";
 import { MediaThumb } from "../components/MediaThumb";
 import { PageHeader } from "../components/PageHeader";
@@ -25,6 +26,7 @@ import { INVENTORY_ITEM_TYPES } from "../types/inventory";
 import type { InventoryFolder, InventoryItem, InventoryItemType } from "../types/inventory";
 import { formatCurrency } from "../utils/formatCurrency";
 import { thumbnailUrl } from "../utils/cloudinaryUrl";
+import { PhotoInput } from "../components/PhotoInput";
 
 interface ItemFormState {
   name: string;
@@ -68,6 +70,8 @@ function isLowStock(item: InventoryItem): boolean {
 /** Inventario estilo Sortly: primero las carpetas, y al abrir una, la cuadricula
  * de sus items (foto, descripcion, precio y cantidad). La Mercaderista (y
  * Admin/Gerente) crea, renombra y elimina carpetas y mueve items entre ellas. */
+const DEPOSIT_ALIAS = "deposit";
+
 export function InventoryPage() {
   const { t } = useTranslation(["inventory", "stock", "common"]);
   const { user } = useAuth();
@@ -135,7 +139,7 @@ export function InventoryPage() {
   }
 
   async function loadItems() {
-    if (!selectedFolderId) {
+    if (!selectedFolderId || selectedFolderId === DEPOSIT_ALIAS) {
       setItems(null);
       setIsLoading(false);
       return;
@@ -158,6 +162,14 @@ export function InventoryPage() {
     void loadFolders();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Los avisos de devoluciones llevan a /inventory?folder=deposit: se abre el Depósito.
+  useEffect(() => {
+    const deposit = folders?.find((folder) => folder.isDeposit);
+    if (selectedFolderId === DEPOSIT_ALIAS && deposit) {
+      setSearchParams({ folder: deposit.id }, { replace: true });
+    }
+  }, [folders, selectedFolderId, setSearchParams]);
 
   useEffect(() => {
     setSelectedItemIds(new Set());
@@ -249,10 +261,6 @@ export function InventoryPage() {
     setPhoto(null);
     setFormError(null);
     setIsFormOpen(true);
-  }
-
-  function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
-    setPhoto(event.target.files?.[0] ?? null);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -453,10 +461,10 @@ export function InventoryPage() {
         {t("notesLabel", { ns: "inventory" })}
         <textarea value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} />
       </label>
-      <label>
-        {t("photoLabel", { ns: "inventory" })}
-        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhotoChange} />
-      </label>
+      <div className="photo-field">
+        <span>{t("photoLabel", { ns: "inventory" })}</span>
+        <PhotoInput onChange={setPhoto} />
+      </div>
       {photo && <MediaFilePreview file={photo} />}
       {formError && (
         <p className="form-error" role="alert">
@@ -639,6 +647,17 @@ export function InventoryPage() {
         <span>{selectedFolder?.name}</span>
       </nav>
 
+      {/* Los formularios de crear arriba, donde se ven al tocar el boton. */}
+      {itemForm}
+      {canManage && isBulkOpen && (
+        <BulkItemsForm
+          folders={folders ?? []}
+          defaultFolderId={selectedFolderId ?? ""}
+          onSaved={() => Promise.all([loadItems(), loadFolders()]).then(() => undefined)}
+          onClose={() => setIsBulkOpen(false)}
+        />
+      )}
+
       <InventorySearchBar
         value={search}
         onChange={setSearch}
@@ -694,10 +713,14 @@ export function InventoryPage() {
       )}
 
       {canManage && selectedFolder?.isDeposit && (
-        <InTransitDeliveries
-          refreshKey={inTransitKey}
-          onChanged={() => void Promise.all([loadItems(), loadFolders()])}
-        />
+        <>
+          {/* Lo pendiente por aceptar: plegable y por tecnico, para no tapar los items. */}
+          <DepositReturnsSection onChanged={() => void Promise.all([loadItems(), loadFolders()])} />
+          <InTransitDeliveries
+            refreshKey={inTransitKey}
+            onChanged={() => void Promise.all([loadItems(), loadFolders()])}
+          />
+        </>
       )}
 
       {canManage && isDeliverToolOpen && (
@@ -734,15 +757,6 @@ export function InventoryPage() {
         </div>
       )}
 
-      {itemForm}
-      {canManage && isBulkOpen && (
-        <BulkItemsForm
-          folders={folders ?? []}
-          defaultFolderId={selectedFolderId ?? ""}
-          onSaved={() => Promise.all([loadItems(), loadFolders()]).then(() => undefined)}
-          onClose={() => setIsBulkOpen(false)}
-        />
-      )}
 
       {isLoading && <p className="page-loading">{t("loading", { ns: "common" })}</p>}
 

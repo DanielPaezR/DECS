@@ -149,7 +149,7 @@ export function BulkItemsForm({ folders, defaultFolderId, onSaved, onClose }: Bu
             <span className="bulk-row__number">{index + 1}</span>
             <label className="bulk-row__photo" title={t("photoLabel", { ns: "inventory" })}>
               {row.photoPreview ? <img src={row.photoPreview} alt="" /> : <Camera size={18} aria-hidden="true" />}
-              <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(event) => handlePhoto(row.key, event)} />
+              <input type="file" accept="image/*" hidden onChange={(event) => handlePhoto(row.key, event)} />
             </label>
             <input
               ref={index === rows.length - 1 ? lastNameRef : undefined}

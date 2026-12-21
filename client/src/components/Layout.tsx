@@ -254,12 +254,13 @@ export function Layout() {
               {isInventoryRole(user.role) && hasFeature("INVENTARIO") && (
                 <NavLink to="/inventory" className={navLinkClassName}>
                   {t("nav.inventory", { ns: "common" })}
+                  <NavCount count={alertCounts.depositReturns} />
                 </NavLink>
               )}
               {isInventoryRole(user.role) && hasFeature("INVENTARIO") && (
                 <NavLink to="/material-requests" className={navLinkClassName}>
                   {t("nav.materialRequests", { ns: "common" })}
-                  <NavCount count={alertCounts.materialRequests + alertCounts.depositReturns} />
+                  <NavCount count={alertCounts.materialRequests} />
                 </NavLink>
               )}
               {isInventoryRole(user.role) && hasFeature("INVENTARIO") && (

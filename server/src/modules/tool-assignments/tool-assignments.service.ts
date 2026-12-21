@@ -345,7 +345,7 @@ async function notifyTransferRecipient(
     await notifyInventoryRoles({
       title: "Devolución de herramienta al depósito",
       body: request.toolAssignment.item.name,
-      url: "/material-requests",
+      url: "/inventory?folder=deposit",
     });
     return;
   }

@@ -131,9 +131,11 @@
     "PENDIENTE": "Pendiente",
     "EN_PROGRESO": "Na progreso",
     "PAUSADA": "Pausá",
-    "COMPLETADA": "Kompletá",
+    "COMPLETADA": "Realisá",
     "CANCELADA": "Kanselá",
-    "OMITIDA": "Omití"
+    "OMITIDA": "Omití",
+    "EN_REVISION": "Kabá · pa revisá",
+    "RECHAZADA": "Rechasá"
   },
   "materialRequestStatus": {
     "PENDIENTE": "Pendiente",
@@ -263,7 +265,8 @@
       "PUNCH_OUT_OF_ORDER": "Ya tin marka despues di e ora aki",
       "VIDEO_TOO_LARGE": "E video ta pisa mas cu 100 MB. Graba un video mas cortico (of di menos calidad) i purba atrobe.",
       "WORK_LOG_INVALID_TIMES": "E ora di cuminsá mester ta prome cu e ora di caba, i un actividad caba mester tin ora di caba.",
-      "TOOL_OUT_OF_STOCK": "No tin mas unidat di e heramenta aki den Depósito. Editá e i sumá unidat ora bo kumpra mas."
+      "TOOL_OUT_OF_STOCK": "No tin mas unidat di e heramenta aki den Depósito. Editá e i sumá unidat ora bo kumpra mas.",
+      "ACTIVITY_MISSING_EVIDENCE": "Pa kaba e aktividat, sube e evidensia (potrèt òf video) promé."
     },
     "network": "No tin señal òf e servidor a tarda hopi pa kontestá. Chèk bo konekshon i purba atrobe."
   },
@@ -315,5 +318,9 @@
     "onlyThisMonth": "Djis e luna aki",
     "prevMonth": "Luna anterior",
     "nextMonth": "Siguiente luna"
+  },
+  "photoInput": {
+    "camera": "Saka foto",
+    "gallery": "Galeria"
   }
 }

@@ -131,9 +131,11 @@
     "PENDIENTE": "Pending",
     "EN_PROGRESO": "In progress",
     "PAUSADA": "Paused",
-    "COMPLETADA": "Completed",
+    "COMPLETADA": "Done",
     "CANCELADA": "Cancelled",
-    "OMITIDA": "Skipped"
+    "OMITIDA": "Skipped",
+    "EN_REVISION": "Finished · to review",
+    "RECHAZADA": "Rejected"
   },
   "materialRequestStatus": {
     "PENDIENTE": "Pending",
@@ -263,7 +265,8 @@
       "PUNCH_OUT_OF_ORDER": "There are already clock events after this time",
       "VIDEO_TOO_LARGE": "The video is larger than 100 MB. Record a shorter (or lower quality) video and try again.",
       "WORK_LOG_INVALID_TIMES": "The start time must be before the end time, and a completed activity needs an end time.",
-      "TOOL_OUT_OF_STOCK": "No units of this tool left in the Warehouse. Edit it and add units when you buy more."
+      "TOOL_OUT_OF_STOCK": "No units of this tool left in the Warehouse. Edit it and add units when you buy more.",
+      "ACTIVITY_MISSING_EVIDENCE": "To finish the activity, upload the evidence (photo or video) first."
     },
     "network": "No signal, or the server took too long to respond. Check your connection and try again."
   },
@@ -315,5 +318,9 @@
     "onlyThisMonth": "Only this month",
     "prevMonth": "Previous month",
     "nextMonth": "Next month"
+  },
+  "photoInput": {
+    "camera": "Take photo",
+    "gallery": "Gallery"
   }
 }

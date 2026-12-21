@@ -154,7 +154,7 @@ async function notifyTransferRecipients(transfer: {
   });
   await Promise.all(
     inventoryUsers.map((u) =>
-      sendPushToUser(u.id, { title: "Devolución de materiales al depósito", body, url: "/material-requests" }),
+      sendPushToUser(u.id, { title: "Devolución de materiales al depósito", body, url: "/inventory?folder=deposit" }),
     ),
   );
 }

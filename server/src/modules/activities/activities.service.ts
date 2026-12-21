@@ -205,8 +205,12 @@ export async function updateActivity(
   // Reprogramar una actividad OMITIDA (darle una fecha nueva) la vuelve a
   // PENDIENTE automaticamente — es la unica forma de "reprogramar" que pide
   // el flujo, no hace falta un cambio de estado aparte.
+  // Igual una RECHAZADA (evidencia rechazada) que se reubica en otro dia: queda
+  // pendiente para ese dia; el tiempo ya trabajado se conserva.
   const unskipFields =
-    existing.status === ActivityStatus.OMITIDA && input.scheduledDate ? { status: ActivityStatus.PENDIENTE } : {};
+    (existing.status === ActivityStatus.OMITIDA || existing.status === ActivityStatus.RECHAZADA) && input.scheduledDate
+      ? { status: ActivityStatus.PENDIENTE }
+      : {};
 
   return prisma.activity.update({
     where: { id: activityId },
@@ -224,7 +228,71 @@ const WORKER_ALLOWED_TRANSITIONS: ActivityStatus[] = [
   ActivityStatus.EN_PROGRESO,
   ActivityStatus.PAUSADA,
   ActivityStatus.COMPLETADA,
+  ActivityStatus.EN_REVISION,
 ];
+
+/** El tecnico ya termino: el tiempo esta cerrado (completedAt = cuando termino).
+ * COMPLETADA = realizada (aprobada), EN_REVISION = falta revisar, RECHAZADA =
+ * se rechazo la evidencia. */
+export const FINISHED_STATUSES: ActivityStatus[] = [
+  ActivityStatus.COMPLETADA,
+  ActivityStatus.EN_REVISION,
+  ActivityStatus.RECHAZADA,
+];
+
+/**
+ * Cuando el tecnico termina (al subir su ultima evidencia o con "Terminar"),
+ * no espera la revision: la actividad queda terminada a esa hora y "por
+ * revisar". Si ya no queda nada por revisar y hay evidencia aprobada, pasa
+ * directo a realizada. Sin ninguna evidencia (que no este rechazada) no se
+ * puede terminar.
+ */
+async function statusWhenWorkerFinishes(activityId: string): Promise<ActivityStatus> {
+  const [pending, approved] = await Promise.all([
+    prisma.evidence.count({ where: { activityId, status: EvidenceStatus.PENDIENTE } }),
+    prisma.evidence.count({ where: { activityId, status: EvidenceStatus.APROBADA } }),
+  ]);
+  if (pending === 0 && approved === 0) {
+    throw ApiError.badRequest(
+      ErrorCode.ACTIVITY_MISSING_EVIDENCE,
+      "Para terminar la actividad primero sube la evidencia (foto o video)",
+    );
+  }
+  return pending > 0 ? ActivityStatus.EN_REVISION : ActivityStatus.COMPLETADA;
+}
+
+/**
+ * Despues de revisar una evidencia de una actividad "por revisar": rechazada
+ * -> la actividad queda RECHAZADA (gestion la vuelve a mandar o la
+ * reprograma); aprobada y sin nada mas por revisar -> COMPLETADA (realizada).
+ * La hora de terminado no cambia: es la del tecnico.
+ */
+export async function syncActivityAfterEvidenceReview(activityId: string, evidenceStatus: EvidenceStatus) {
+  const activity = await prisma.activity.findUnique({
+    where: { id: activityId },
+    select: { status: true, title: true, assignments: { select: { userId: true } } },
+  });
+  if (!activity || activity.status !== ActivityStatus.EN_REVISION) {
+    return;
+  }
+  if (evidenceStatus === EvidenceStatus.RECHAZADA) {
+    await prisma.activity.update({ where: { id: activityId }, data: { status: ActivityStatus.RECHAZADA } });
+    await Promise.all(
+      activity.assignments.map((assignment) =>
+        sendPushToUser(assignment.userId, {
+          title: "Actividad rechazada",
+          body: `"${activity.title}": revisa el comentario de la evidencia`,
+          url: "/agenda",
+        }).catch(() => undefined),
+      ),
+    );
+    return;
+  }
+  const pending = await prisma.evidence.count({ where: { activityId, status: EvidenceStatus.PENDIENTE } });
+  if (pending === 0) {
+    await prisma.activity.update({ where: { id: activityId }, data: { status: ActivityStatus.COMPLETADA } });
+  }
+}
 
 const MAX_CLIENT_TIME_AGE_MS = 3 * 24 * 60 * 60 * 1000;
 
@@ -274,10 +342,18 @@ export async function updateActivityStatus(
     throw ApiError.forbidden();
   }
 
-  // Regla de integridad de datos, no de permisos: aplica a todos los roles
-  // por igual, incluido Administrador/Gerente/Supervisor — no se puede dar por completada una
-  // actividad sin evidencia que respalde que efectivamente se hizo.
-  if (status === ActivityStatus.COMPLETADA) {
+  // El tecnico asignado que termina no espera la revision (ver
+  // statusWhenWorkerFinishes): queda "por revisar" o, si ya esta todo
+  // aprobado, realizada.
+  const isAssignedWorker = activity.assignments.some((a) => a.userId === user.id);
+  if (
+    (isAssignedWorker || user.role === Role.TRABAJADOR_CAMPO) &&
+    (status === ActivityStatus.COMPLETADA || status === ActivityStatus.EN_REVISION)
+  ) {
+    status = await statusWhenWorkerFinishes(activityId);
+  } else if (status === ActivityStatus.COMPLETADA) {
+    // Regla de integridad de datos: gestion no da por realizada una
+    // actividad sin evidencia aprobada que respalde que se hizo.
     const approvedEvidenceCount = await prisma.evidence.count({
       where: { activityId, status: EvidenceStatus.APROBADA },
     });
@@ -329,7 +405,11 @@ export async function updateActivityStatus(
         await tx.activity.update({ where: { id: activityId }, data: { status } });
       }
       await syncRunningStatus(tx, activityId);
-    } else if (status === ActivityStatus.COMPLETADA) {
+    } else if (FINISHED_STATUSES.includes(status) && FINISHED_STATUSES.includes(activity.status) && activity.completedAt) {
+      // Ya estaba terminada (ej. de "por revisar" a realizada/rechazada): el
+      // tiempo ya esta cerrado, solo cambia el estado.
+      await tx.activity.update({ where: { id: activityId }, data: { status } });
+    } else if (FINISHED_STATUSES.includes(status)) {
       // Terminar cierra el tiempo de todos los que estaban en la actividad.
       await tx.activityPause.updateMany({ where: { activityId, resumedAt: null }, data: { resumedAt: time } });
       await tx.activityAssignment.updateMany({
@@ -366,6 +446,17 @@ async function runningWorkerIds(db: Tx | typeof prisma, activityId: string): Pro
 }
 
 async function startWorkerTimer(tx: Tx, activityId: string, userId: string, time: Date) {
+  // Retoma una actividad que ya habia terminado (ej. rechazada): el tiempo
+  // entre que termino y que la retoma no se cuenta como trabajado.
+  const finished = await tx.activityAssignment.findFirst({
+    where: { activityId, userId, startedAt: { not: null }, endedAt: { not: null } },
+    select: { endedAt: true },
+  });
+  if (finished?.endedAt && finished.endedAt.getTime() < time.getTime()) {
+    await tx.activityPause.create({
+      data: { activityId, userId, pausedAt: finished.endedAt, resumedAt: time, reason: ActivityPauseReason.OTRO },
+    });
+  }
   await tx.activityAssignment.updateMany({ where: { activityId, userId, startedAt: null }, data: { startedAt: time } });
   await tx.activityAssignment.updateMany({ where: { activityId, userId }, data: { endedAt: null } });
   await tx.activityPause.updateMany({ where: { activityId, userId, resumedAt: null }, data: { resumedAt: time } });
@@ -430,7 +521,12 @@ async function autoPauseOtherActivities(tx: Tx, userId: string, exceptActivityId
   }
 }
 
-const SKIPPABLE_STATUSES: ActivityStatus[] = [ActivityStatus.PENDIENTE, ActivityStatus.EN_PROGRESO, ActivityStatus.PAUSADA];
+const SKIPPABLE_STATUSES: ActivityStatus[] = [
+  ActivityStatus.PENDIENTE,
+  ActivityStatus.EN_PROGRESO,
+  ActivityStatus.PAUSADA,
+  ActivityStatus.RECHAZADA,
+];
 
 /**
  * Omitir: el trabajador asignado (o Administrador/Gerente/Supervisor) marca

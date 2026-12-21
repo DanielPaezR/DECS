@@ -240,6 +240,7 @@
     "to": "To {{name}}",
     "cancel": "Cancel delivery",
     "cancelTitle": "Cancel delivery",
-    "cancelMessage": "The material goes back to the Deposit and {{name}} will no longer be able to accept it. Cancel the delivery?"
+    "cancelMessage": "The material goes back to the Deposit and {{name}} will no longer be able to accept it. Cancel the delivery?",
+    "groupTitle": "{{name}}'s items not accepted yet"
   }
 }

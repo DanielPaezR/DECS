@@ -17,14 +17,15 @@
     "ENTREGADA": "Mark as delivered"
   },
   "depositReturns": {
-    "title": "Returns to the warehouse",
+    "title": "Returns to accept",
     "empty": "No pending returns",
     "from": "From: {{name}} ({{plate}})",
     "accept": "Accept",
     "reject": "Reject",
     "sentAt": "Sent on",
     "toolsTitle": "Tools returned to the warehouse",
-    "toolFrom": "From: {{name}}"
+    "toolFrom": "From: {{name}}",
+    "groupTitle": "{{name}}'s items to accept"
   },
   "searchPlaceholder": "Search material, technician or project",
   "requestedAtLabel": "Requested on",

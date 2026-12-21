@@ -530,7 +530,7 @@ export function WorkerProfilePage() {
               {isUploadingPhoto ? t("profile.uploadingPhoto", { ns: "users" }) : t("profile.changePhotoButton", { ns: "users" })}
               <input
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept="image/*"
                 onChange={(event) => void handlePhotoChange(event)}
                 disabled={isUploadingPhoto}
                 hidden

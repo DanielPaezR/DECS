@@ -252,7 +252,7 @@ export function AgendaPage() {
       const id = activity.projectId;
       const folder = byId.get(id) ?? { id, name: activity.project?.name ?? "", total: 0, open: 0 };
       folder.total += 1;
-      if (activity.status === "PENDIENTE" || activity.status === "EN_PROGRESO" || activity.status === "PAUSADA") {
+      if (["PENDIENTE", "EN_PROGRESO", "PAUSADA", "RECHAZADA"].includes(activity.status)) {
         folder.open += 1;
       }
       byId.set(id, folder);
@@ -296,6 +296,15 @@ export function AgendaPage() {
 
   function canEditEvent(event: AgendaEvent): boolean {
     return Boolean(user && (isTopManagerRole(user.role) || event.createdById === user.id));
+  }
+
+  /** El dia elegido en el calendario, a la hora de ahora (el boton de arriba
+   * "Nuevo evento" crea el evento en el dia que se esta mirando). */
+  function withCurrentTime(day: Date): Date {
+    const now = new Date();
+    const result = new Date(day);
+    result.setHours(now.getHours(), now.getMinutes(), 0, 0);
+    return result;
   }
 
   function openCreateForm(prefillDate?: Date) {
@@ -395,7 +404,7 @@ export function AgendaPage() {
     <div className="agenda-page">
       <PageHeader title={t("title", { ns: "agenda" })}>
         {canManageAgenda && (
-          <button type="button" onClick={() => openCreateForm()}>
+          <button type="button" onClick={() => openCreateForm(selectedDay ? withCurrentTime(selectedDay) : undefined)}>
             {t("createButton", { ns: "agenda" })}
           </button>
         )}
@@ -567,12 +576,6 @@ export function AgendaPage() {
               <X size={20} aria-hidden="true" />
             </button>
           </div>
-
-          {canManageAgenda && (
-            <button type="button" className="agenda-day-panel-create" onClick={() => openCreateForm(selectedDay)}>
-              {t("createForDayButton", { ns: "agenda" })}
-            </button>
-          )}
 
           {selectedDayEvents.length === 0 && selectedDayActivitiesAll.length === 0 ? (
             <p>{t("dayPanel.empty", { ns: "agenda" })}</p>

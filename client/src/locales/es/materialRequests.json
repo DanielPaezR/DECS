@@ -17,14 +17,15 @@
     "ENTREGADA": "Marcar entregada"
   },
   "depositReturns": {
-    "title": "Devoluciones al depósito",
+    "title": "Devoluciones por aceptar",
     "empty": "No hay devoluciones pendientes",
     "from": "De: {{name}} ({{plate}})",
     "accept": "Aceptar",
     "reject": "Rechazar",
     "sentAt": "Enviado el",
     "toolsTitle": "Herramientas devueltas al depósito",
-    "toolFrom": "De: {{name}}"
+    "toolFrom": "De: {{name}}",
+    "groupTitle": "Materiales de {{name}} por aceptar"
   },
   "searchPlaceholder": "Buscar material, técnico o proyecto",
   "requestedAtLabel": "Pedido el",

@@ -1,3 +1,4 @@
+import { activityStatusBadgeClass, isFinishedActivityStatus } from "../types/activity";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { translateStatus } from "../i18n/statusLabel";
@@ -9,9 +10,7 @@ import type { LightboxMedia } from "./MediaLightbox";
 import { MediaThumb } from "./MediaThumb";
 
 function activityStatusBadgeClassName(status: ActivityStatus): string {
-  // Mismo criterio que ProjectDetailPage/MyActivityCard/AgendaActivityCard:
-  // OMITIDA reusa el tono de atencion para no confundirse con CANCELADA.
-  return status === "OMITIDA" ? "status-badge status-badge--warning" : "status-badge";
+  return activityStatusBadgeClass(status);
 }
 
 function evidenceStatusBadgeClassName(status: EvidenceStatus): string {
@@ -90,7 +89,7 @@ export function ActivityReportRow({ activity }: ActivityReportRowProps) {
                 })}
               </p>
 
-              {activity.status === "COMPLETADA" && activity.completedAt && (
+              {isFinishedActivityStatus(activity.status) && activity.completedAt && (
                 <p className="card-meta">
                   {t("activitiesReport.completedOn", { ns: "reports", date: formatDate(activity.completedAt) })}
                 </p>

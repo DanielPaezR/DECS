@@ -240,6 +240,7 @@
     "to": "Pa {{name}}",
     "cancel": "Cancelá envío",
     "cancelTitle": "Cancelá envío",
-    "cancelMessage": "E material ta bolbe Depósito i {{name}} no por aceptá e mas. ¿Cancelá e envío?"
+    "cancelMessage": "E material ta bolbe Depósito i {{name}} no por aceptá e mas. ¿Cancelá e envío?",
+    "groupTitle": "Material di {{name}} sin aceptá"
   }
 }

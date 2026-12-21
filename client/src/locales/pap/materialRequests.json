@@ -17,14 +17,15 @@
     "ENTREGADA": "Marka komo entregá"
   },
   "depositReturns": {
-    "title": "Debolushon na depósito",
+    "title": "Debolushon pa aceptá",
     "empty": "No tin debolushon pendiente",
     "from": "Di: {{name}} ({{plate}})",
     "accept": "Aseptá",
     "reject": "Rechasá",
     "sentAt": "Mandá dia",
     "toolsTitle": "Heramentanan debolbí na depósito",
-    "toolFrom": "Di: {{name}}"
+    "toolFrom": "Di: {{name}}",
+    "groupTitle": "Material di {{name}} pa aceptá"
   },
   "searchPlaceholder": "Buska material, téknico òf proyekto",
   "requestedAtLabel": "Pidí dia",

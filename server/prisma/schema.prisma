@@ -106,11 +106,18 @@ enum ActivityStatus {
   // Se pauso (ej. salio a una emergencia o empezo otra actividad); el tiempo
   // en pausa no cuenta en el cronometro (ver ActivityPause).
   PAUSADA
+  // COMPLETADA = "Realizada": la evidencia ya fue aprobada.
   COMPLETADA
   CANCELADA
   // Distinta de CANCELADA: OMITIDA implica que hay que reprogramarla (sigue
   // haciendo falta), CANCELADA implica que ya no se necesita.
   OMITIDA
+  // El tecnico la termino al subir su ultima evidencia (completedAt = esa
+  // hora) y falta que gestion la revise: al aprobar pasa a COMPLETADA y al
+  // rechazar a RECHAZADA.
+  EN_REVISION
+  // Gestion rechazo la evidencia: hay que volver a mandarla o reprogramarla.
+  RECHAZADA
 }
 
 // Zona de la casa a la que corresponde una actividad — opcional a proposito

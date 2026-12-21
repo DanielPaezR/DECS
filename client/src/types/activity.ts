@@ -1,7 +1,16 @@
 import type { MediaType } from "./media";
 import type { ProjectWorkType } from "./project";
 
-export const ACTIVITY_STATUSES = ["PENDIENTE", "EN_PROGRESO", "PAUSADA", "COMPLETADA", "CANCELADA", "OMITIDA"] as const;
+export const ACTIVITY_STATUSES = [
+  "PENDIENTE",
+  "EN_PROGRESO",
+  "PAUSADA",
+  "EN_REVISION",
+  "RECHAZADA",
+  "COMPLETADA",
+  "CANCELADA",
+  "OMITIDA",
+] as const;
 export type ActivityStatus = (typeof ACTIVITY_STATUSES)[number];
 
 export const ACTIVITY_CATEGORIES = [
@@ -78,4 +87,21 @@ export interface Activity {
     mapsUrl: string | null;
     workType: ProjectWorkType | null;
   };
+}
+
+/** El tecnico ya termino (tiempo cerrado): por revisar, rechazada o realizada. */
+export const FINISHED_ACTIVITY_STATUSES: readonly string[] = ["EN_REVISION", "RECHAZADA", "COMPLETADA"];
+
+export function isFinishedActivityStatus(status: string): boolean {
+  return FINISHED_ACTIVITY_STATUSES.includes(status);
+}
+
+/** Color del estado: atencion (pausada, omitida, por revisar) o rechazada. */
+export function activityStatusBadgeClass(status: string): string {
+  if (status === "RECHAZADA") {
+    return "status-badge status-badge--danger";
+  }
+  return status === "OMITIDA" || status === "PAUSADA" || status === "EN_REVISION"
+    ? "status-badge status-badge--warning"
+    : "status-badge";
 }

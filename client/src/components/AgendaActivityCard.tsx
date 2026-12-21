@@ -1,3 +1,4 @@
+import { activityStatusBadgeClass } from "../types/activity";
 import { useTranslation } from "react-i18next";
 import { ActivityTimeLine } from "./ActivityTimeLine";
 import { Link } from "react-router-dom";
@@ -6,9 +7,7 @@ import type { Activity } from "../types/activity";
 import { shortPersonName } from "../utils/personName";
 
 function activityStatusBadgeClassName(status: Activity["status"]): string {
-  // Mismo criterio que ProjectDetailPage/MyActivityCard: OMITIDA reusa el
-  // tono de "atencion" para no confundirse con CANCELADA (badge neutro).
-  return status === "OMITIDA" || status === "PAUSADA" ? "status-badge status-badge--warning" : "status-badge";
+  return activityStatusBadgeClass(status);
 }
 
 interface AgendaActivityCardProps {

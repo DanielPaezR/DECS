@@ -99,7 +99,11 @@
     "uploadingVideoProgress": "Subiendo video {{current}} de {{total}}… {{percent}}%",
     "pauseButton": "Pausar",
     "resumeButton": "Reanudar",
-    "pauseWhy": "¿Por qué la pausas?"
+    "pauseWhy": "¿Por qué la pausas?",
+    "finishWithEvidence": "Es la última evidencia: terminé la actividad",
+    "finishWithEvidenceHint": "Queda terminada a esta hora. Cuando la revisen pasa a Realizada, o a Rechazada si hay que volver.",
+    "rejectedHint": "La evidencia fue rechazada. Revisa el comentario, vuelve a hacerla o espera a que la reprogramen.",
+    "resumeRejected": "Retomar"
   },
   "searchPlaceholder": "Buscar actividad o técnico",
   "noFilterResults": "No hay actividades con esos filtros.",

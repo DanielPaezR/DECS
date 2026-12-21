@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
-import type { ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { thumbnailUrl } from "../utils/cloudinaryUrl";
+import { PhotoInput } from "./PhotoInput";
 
 const SUGGESTED_EMOJIS = [
   "📁", "🧰", "🛠️", "🔧", "🔩", "🪛", "🔌", "💡", "⚡", "🔋", "🧱", "🪜",
@@ -54,11 +54,6 @@ export function IconPicker({
   const shownPhoto = previewUrl ?? (photoRemoved ? null : existingPhotoUrl);
   const hasSavedPhoto = Boolean(existingPhotoUrl) && !photoRemoved && !photoFile;
 
-  function handleFile(event: ChangeEvent<HTMLInputElement>) {
-    onPhotoFileChange?.(event.target.files?.[0] ?? null);
-    event.target.value = "";
-  }
-
   return (
     <div className="icon-picker">
       <div className="icon-picker__preview" aria-hidden="true">
@@ -93,10 +88,7 @@ export function IconPicker({
           <>
             <span className="icon-picker__label">{t("iconPhotoLabel")}</span>
             <div className="icon-picker__photo-actions">
-              <label className="button-link icon-picker__upload">
-                {t("iconUploadPhoto")}
-                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFile} hidden />
-              </label>
+              <PhotoInput onChange={(file) => onPhotoFileChange?.(file)} />
               {photoFile && (
                 <button type="button" onClick={() => onPhotoFileChange?.(null)}>
                   {t("iconDiscardNewPhoto")}

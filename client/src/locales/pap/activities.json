@@ -99,7 +99,11 @@
     "uploadingVideoProgress": "Ta subi video {{current}} di {{total}}… {{percent}}%",
     "pauseButton": "Pausa",
     "resumeButton": "Sigui",
-    "pauseWhy": "Pakiko bo ta pausé?"
+    "pauseWhy": "Pakiko bo ta pausé?",
+    "finishWithEvidence": "Esaki ta e último evidensia: mi a kaba e aktividat",
+    "finishWithEvidenceHint": "E ta keda kabá na e ora aki. Ora nan revisá, e ta pasa pa Realisá, òf Rechasá si mester hasi'é di nobo.",
+    "rejectedHint": "Nan a rechasá e evidensia. Lesa e komentario, hasi'é di nobo òf warda pa nan reprográmé.",
+    "resumeRejected": "Sigui"
   },
   "searchPlaceholder": "Buska aktividat òf téknico",
   "noFilterResults": "No tin aktividat ku e filtronan aki.",

@@ -19,6 +19,8 @@ export interface PendingEvidence {
   description: string;
   createdAt: number;
   status: PendingEvidenceStatus;
+  /** Era la ultima evidencia: al subirla la actividad queda terminada a esta hora. */
+  finishedAt?: string;
   /** errorCode crudo (no traducido) — se traduce recien al mostrarlo, con
    * translateErrorCode(t, ...), igual que cualquier otro error de la app. */
   lastErrorCode?: string;
@@ -85,6 +87,7 @@ export async function enqueueEvidence(input: {
   activityId: string;
   file: File;
   description: string;
+  finishedAt?: string;
 }): Promise<PendingEvidence> {
   const db = await getDb();
   const pending: PendingEvidence = {
@@ -92,6 +95,7 @@ export async function enqueueEvidence(input: {
     activityId: input.activityId,
     file: input.file,
     description: input.description,
+    ...(input.finishedAt ? { finishedAt: input.finishedAt } : {}),
     createdAt: Date.now(),
     status: "pending",
   };
@@ -164,11 +168,21 @@ export async function flushEvidenceQueue(): Promise<void> {
       try {
         if (isVideoFile(item.file)) {
           // Videos: directo a Cloudinary en pedazos (ver directVideoUpload.ts).
-          await uploadEvidenceVideoDirect(item.activityId, item.file, item.description);
+          await uploadEvidenceVideoDirect(
+            item.activityId,
+            item.file,
+            item.description,
+            undefined,
+            item.finishedAt ? { finish: true, finishedAt: item.finishedAt } : undefined,
+          );
         } else {
           const formData = new FormData();
           formData.append("image", item.file);
           formData.append("description", item.description);
+          if (item.finishedAt) {
+            formData.append("finish", "true");
+            formData.append("finishedAt", item.finishedAt);
+          }
           await apiClient.post(`/activities/${item.activityId}/evidences`, formData);
         }
         await discardPendingEvidence(item.id);

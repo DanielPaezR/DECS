@@ -4,6 +4,8 @@ import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import type { Delivery } from "../types/stock";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { PendingGroup } from "./PendingGroup";
+import { shortName } from "../utils/shortName";
 
 interface InTransitDeliveriesProps {
   /** Cambia cuando se hace un envio nuevo, para volver a leer la lista. */
@@ -82,40 +84,53 @@ export function InTransitDeliveries({ refreshKey = 0, onChanged }: InTransitDeli
     return null;
   }
 
+  const byTechnician = new Map<string, Batch[]>();
+  for (const batch of batches) {
+    byTechnician.set(batch.toUser.name, [...(byTechnician.get(batch.toUser.name) ?? []), batch]);
+  }
+  const lineCount = deliveries.length;
+
   return (
-    <section className="in-transit">
-      <h2 className="section-label">{t("inTransit.title", { ns: "stock" })}</h2>
+    <details className="pending-block in-transit">
+      <summary className="pending-block__summary">
+        {t("inTransit.title", { ns: "stock" })}
+        <span className="unread-badge unread-badge--inline">{lineCount}</span>
+      </summary>
       <p className="card-description">{t("inTransit.hint", { ns: "stock" })}</p>
-      <ul className="card-list">
-        {batches.map((batch) => (
-          <li key={batch.batchId} className="card">
-            <div className="card-header">
-              <span className="card-title">{t("inTransit.to", { ns: "stock", name: batch.toUser.name })}</span>
-              <span className="status-badge status-badge--warning">{t("deliveryStatus.PENDIENTE", { ns: "stock" })}</span>
-            </div>
-            <span className="card-meta">
-              {new Date(batch.createdAt).toLocaleString(undefined, {
-                month: "short",
-                day: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
-            </span>
-            <ul className="in-transit__lines">
-              {batch.lines.map((line) => (
-                <li key={line.id}>
-                  {line.quantity} {line.item.unit} — {line.item.name}
-                </li>
-              ))}
-            </ul>
-            <div className="card-actions">
-              <button type="button" className="danger-button" onClick={() => setToCancel(batch)}>
-                {t("inTransit.cancel", { ns: "stock" })}
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
+      {[...byTechnician.entries()].map(([name, technicianBatches]) => (
+        <PendingGroup
+          key={name}
+          title={t("inTransit.groupTitle", { ns: "stock", name: shortName(name) })}
+          count={technicianBatches.reduce((sum, batch) => sum + batch.lines.length, 0)}
+        >
+          <ul className="card-list">
+            {technicianBatches.map((batch) => (
+              <li key={batch.batchId} className="card">
+                <span className="card-meta">
+                  {new Date(batch.createdAt).toLocaleString(undefined, {
+                    month: "short",
+                    day: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </span>
+                <ul className="in-transit__lines">
+                  {batch.lines.map((line) => (
+                    <li key={line.id}>
+                      {line.quantity} {line.item.unit} — {line.item.name}
+                    </li>
+                  ))}
+                </ul>
+                <div className="card-actions">
+                  <button type="button" className="danger-button" onClick={() => setToCancel(batch)}>
+                    {t("inTransit.cancel", { ns: "stock" })}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </PendingGroup>
+      ))}
 
       {toCancel && (
         <ConfirmDialog
@@ -131,6 +146,6 @@ export function InTransitDeliveries({ refreshKey = 0, onChanged }: InTransitDeli
           }}
         />
       )}
-    </section>
+    </details>
   );
 }
