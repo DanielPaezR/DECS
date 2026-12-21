@@ -64,3 +64,19 @@ export const moveItemsSchema = z.object({
 
 export type FolderBodyInput = z.infer<typeof folderBodySchema>;
 export type MoveItemsInput = z.infer<typeof moveItemsSchema>;
+
+// Compra de un item existente (multipart: la foto de la factura es opcional).
+export const createPurchaseSchema = z.object({
+  quantity: z.coerce.number().int().min(1).max(1_000_000),
+  unitPrice: priceField,
+  supplier: z.string().trim().max(120).optional().transform((value) => value || undefined),
+  note: z.string().trim().max(500).optional().transform((value) => value || undefined),
+});
+
+export const listPurchasesQuerySchema = z.object({
+  itemId: z.string().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(200).optional(),
+});
+
+export type CreatePurchaseInput = z.infer<typeof createPurchaseSchema>;
+export type ListPurchasesQuery = z.infer<typeof listPurchasesQuerySchema>;

@@ -12,8 +12,9 @@ import type { ReportDocument } from "../reports/reportDocument";
  * - BAN: Ban -> Ban / Deposito (MaterialTransfer, flujo anterior)
  * - HERRAMIENTA: entrega de herramienta del Deposito (ToolAssignment) y
  *   pase de herramienta (ToolTransferRequest)
+ * - COMPRA: compra que entra al Deposito (InventoryPurchase)
  */
-export const MOVEMENT_TYPES = ["ENTREGA", "PASE", "DEVOLUCION", "BAN", "HERRAMIENTA"] as const;
+export const MOVEMENT_TYPES = ["ENTREGA", "PASE", "DEVOLUCION", "BAN", "HERRAMIENTA", "COMPRA"] as const;
 export type MovementType = (typeof MOVEMENT_TYPES)[number];
 
 export const MOVEMENT_STATUSES = ["PENDIENTE", "ACEPTADA", "RECHAZADA", "DEVUELTA"] as const;
@@ -41,6 +42,8 @@ export interface MovementRow {
   resolvedAt: string | null;
   resolvedBy: string | null;
   note: string | null;
+  /** Foto de la factura (solo compras). */
+  invoicePhotoUrl?: string | null;
 }
 
 export interface MovementFilters {
@@ -86,7 +89,7 @@ export async function listMovements(filters: MovementFilters = {}): Promise<Move
   const range = instantRange(filters.from, filters.to);
   const wants = (type: MovementType) => !filters.type || filters.type === type;
 
-  const [deliveries, userTransfers, vanTransfers, toolAssignments, toolTransfers] = await Promise.all([
+  const [deliveries, userTransfers, vanTransfers, toolAssignments, toolTransfers, purchases] = await Promise.all([
     wants("ENTREGA")
       ? prisma.materialDelivery.findMany({
           where: { createdAt: range },
@@ -127,6 +130,12 @@ export async function listMovements(filters: MovementFilters = {}): Promise<Move
             fromVehicle: vehicleSelect,
             toVehicle: vehicleSelect,
           },
+        })
+      : [],
+    wants("COMPRA")
+      ? prisma.inventoryPurchase.findMany({
+          where: { createdAt: range },
+          include: { item: itemSelect, createdBy: userName },
         })
       : [],
   ]);
@@ -256,6 +265,28 @@ export async function listMovements(filters: MovementFilters = {}): Promise<Move
     });
   }
 
+  for (const purchase of purchases) {
+    const price = purchase.unitPrice != null ? `Precio: ${purchase.unitPrice.toFixed(2)} c/u` : null;
+    rows.push({
+      id: `compra-${purchase.id}`,
+      type: "COMPRA",
+      sentAt: purchase.createdAt.toISOString(),
+      day: arubaDateKey(purchase.createdAt),
+      item: purchase.item,
+      quantity: purchase.quantity,
+      from: purchase.supplier ?? "Compra",
+      to: DEPOSIT,
+      userIds: [purchase.createdBy.id],
+      sentBy: purchase.createdBy.name,
+      project: null,
+      status: "ACEPTADA",
+      resolvedAt: purchase.createdAt.toISOString(),
+      resolvedBy: purchase.createdBy.name,
+      note: [price, purchase.note].filter(Boolean).join(" · ") || null,
+      invoicePhotoUrl: purchase.invoicePhotoUrl,
+    });
+  }
+
   const query = filters.q ? normalize(filters.q.trim()) : "";
   return rows
     .filter((row) => !filters.status || row.status === filters.status)
@@ -274,6 +305,7 @@ const TYPE_LABEL: Record<MovementType, string> = {
   DEVOLUCION: "Devolución al Depósito",
   BAN: "Movimiento de Ban",
   HERRAMIENTA: "Herramienta",
+  COMPRA: "Compra",
 };
 
 const STATUS_LABEL: Record<MovementStatus, string> = {
@@ -302,7 +334,7 @@ export async function movementsReport(filters: MovementFilters): Promise<ReportD
   const count = (status: MovementStatus) => rows.filter((row) => row.status === status).length;
   return {
     title: "Movimientos de inventario",
-    subtitle: "Entregas, pases, devoluciones y herramientas: de dónde a dónde, si se aceptaron y a qué hora.",
+    subtitle: "Compras, entregas, pases, devoluciones y herramientas: de dónde a dónde, si se aceptaron y a qué hora.",
     generatedAt: new Date(),
     summary: [
       { label: "Período", value: filters.from || filters.to ? `${filters.from ?? "…"} al ${filters.to ?? "…"}` : "Todo" },

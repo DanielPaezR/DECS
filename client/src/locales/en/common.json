@@ -266,7 +266,9 @@
       "VIDEO_TOO_LARGE": "The video is larger than 100 MB. Record a shorter (or lower quality) video and try again.",
       "WORK_LOG_INVALID_TIMES": "The start time must be before the end time, and a completed activity needs an end time.",
       "TOOL_OUT_OF_STOCK": "No units of this tool left in the Warehouse. Edit it and add units when you buy more.",
-      "ACTIVITY_MISSING_EVIDENCE": "To finish the activity, upload the evidence (photo or video) first."
+      "ACTIVITY_MISSING_EVIDENCE": "To finish the activity, upload the evidence (photo or video) first.",
+      "INVENTORY_PURCHASE_NOT_FOUND": "That purchase no longer exists.",
+      "INVENTORY_PURCHASE_STOCK_USED": "Cannot undo: part of that purchase has already left the Deposit."
     },
     "network": "No signal, or the server took too long to respond. Check your connection and try again."
   },

@@ -16,6 +16,7 @@ const MOVEMENT_TYPES = [
   "DEVOLUCION",
   "BAN",
   "HERRAMIENTA",
+  "COMPRA",
 ] as const;
 type MovementType = (typeof MOVEMENT_TYPES)[number];
 const MOVEMENT_STATUSES = [
@@ -42,6 +43,13 @@ interface Movement {
   resolvedAt: string | null;
   resolvedBy: string | null;
   note: string | null;
+  /** Foto de la factura (solo compras). */
+  invoicePhotoUrl?: string | null;
+}
+
+/** El proveedor de una compra va completo (no es una persona). */
+function fromLabel(movement: Movement): string {
+  return movement.type === "COMPRA" ? movement.from : shortName(movement.from);
 }
 
 interface Person {
@@ -300,7 +308,7 @@ export function InventoryMovementsPage() {
                       </span>
                     </div>
                     <span className="movements-route">
-                      {shortName(movement.from)} → {shortName(movement.to)}
+                      {fromLabel(movement)} → {shortName(movement.to)}
                     </span>
                     <span className="card-meta">
                       {t(`movements.type.${movement.type}`)} ·{" "}
@@ -325,6 +333,11 @@ export function InventoryMovementsPage() {
                     )}
                     {movement.note && (
                       <p className="card-description">{movement.note}</p>
+                    )}
+                    {movement.invoicePhotoUrl && (
+                      <a href={movement.invoicePhotoUrl} target="_blank" rel="noreferrer">
+                        {t("purchase.viewInvoice")}
+                      </a>
                     )}
                   </li>
                 ))}
@@ -354,7 +367,7 @@ export function InventoryMovementsPage() {
                           {movement.quantity} {movement.item.unit}
                         </td>
                         <td className="work-log-wrap">
-                          {shortName(movement.from)}
+                          {fromLabel(movement)}
                           {movement.sentBy &&
                             movement.sentBy !== movement.from && (
                               <span className="work-log-description">
@@ -389,7 +402,14 @@ export function InventoryMovementsPage() {
                             </span>
                           )}
                         </td>
-                        <td className="work-log-wrap">{movement.note ?? ""}</td>
+                        <td className="work-log-wrap">
+                          {movement.note ?? ""}
+                          {movement.invoicePhotoUrl && (
+                            <a className="work-log-description" href={movement.invoicePhotoUrl} target="_blank" rel="noreferrer">
+                              {t("purchase.viewInvoice")}
+                            </a>
+                          )}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

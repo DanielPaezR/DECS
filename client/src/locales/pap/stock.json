@@ -212,7 +212,8 @@
       "PASE": "Pase entre técnico",
       "DEVOLUCION": "Devolucion na Depósito",
       "BAN": "Movimento di Ban",
-      "HERRAMIENTA": "Herment"
+      "HERRAMIENTA": "Herment",
+      "COMPRA": "Kompra"
     },
     "status": {
       "PENDIENTE": "Pendiente",
@@ -242,5 +243,26 @@
     "cancelTitle": "Cancelá envío",
     "cancelMessage": "E material ta bolbe Depósito i {{name}} no por aceptá e mas. ¿Cancelá e envío?",
     "groupTitle": "Material di {{name}} sin aceptá"
+  },
+  "purchase": {
+    "button": "Agregá kompra",
+    "title": "Agregá kompra",
+    "intro": "Pa ora bo a kumpra mas di algu ku ta den inventario kaba: e ta wordu sumá na Depósito ku su faktura, sin krea un ítem repetí.",
+    "itemLabel": "Ítem ku a kumpra",
+    "searchPlaceholder": "Buska material òf heramenta",
+    "chooseItem": "Skohe e ítem ku a kumpra.",
+    "currentStock": "Tin {{count}} {{unit}} den Depósito.",
+    "quantityLabel": "Kantidat kumprá",
+    "unitPriceLabel": "Preis pa unidat",
+    "total": "Total: {{total}}",
+    "supplierLabel": "Proveedor (opshonal)",
+    "invoiceLabel": "Potrèt di faktura",
+    "submit": "Warda kompra",
+    "saving": "Wardando…",
+    "saved": "Kla: +{{quantity}} {{unit}} di {{name}}. Awor tin {{total}} den Depósito.",
+    "recentTitle": "Último kompranan",
+    "viewInvoice": "Mira faktura",
+    "undo": "Deshasé",
+    "undoConfirm": "Deshasé e kompra di {{quantity}} {{unit}} di {{name}}? Lo e wordu restá for di Depósito."
   }
 }

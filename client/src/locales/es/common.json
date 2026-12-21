@@ -266,7 +266,9 @@
       "VIDEO_TOO_LARGE": "El video pesa más de 100 MB. Grábalo más corto (o en menor calidad) y vuelve a intentarlo.",
       "WORK_LOG_INVALID_TIMES": "La hora de inicio debe ser antes de la hora de fin, y una actividad completada necesita hora de fin.",
       "TOOL_OUT_OF_STOCK": "No quedan unidades de esta herramienta en el Depósito. Edítala y súmale unidades cuando compres más.",
-      "ACTIVITY_MISSING_EVIDENCE": "Para terminar la actividad primero sube la evidencia (foto o video)."
+      "ACTIVITY_MISSING_EVIDENCE": "Para terminar la actividad primero sube la evidencia (foto o video).",
+      "INVENTORY_PURCHASE_NOT_FOUND": "Esa compra ya no existe.",
+      "INVENTORY_PURCHASE_STOCK_USED": "No se puede deshacer: parte de esa compra ya salió del Depósito."
     },
     "network": "No hay señal o el servidor tardó demasiado en responder. Revisa la conexión e intenta de nuevo."
   },

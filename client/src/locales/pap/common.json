@@ -266,7 +266,9 @@
       "VIDEO_TOO_LARGE": "E video ta pisa mas cu 100 MB. Graba un video mas cortico (of di menos calidad) i purba atrobe.",
       "WORK_LOG_INVALID_TIMES": "E ora di cuminsá mester ta prome cu e ora di caba, i un actividad caba mester tin ora di caba.",
       "TOOL_OUT_OF_STOCK": "No tin mas unidat di e heramenta aki den Depósito. Editá e i sumá unidat ora bo kumpra mas.",
-      "ACTIVITY_MISSING_EVIDENCE": "Pa kaba e aktividat, sube e evidensia (potrèt òf video) promé."
+      "ACTIVITY_MISSING_EVIDENCE": "Pa kaba e aktividat, sube e evidensia (potrèt òf video) promé.",
+      "INVENTORY_PURCHASE_NOT_FOUND": "E kompra ei no ta eksistí mas.",
+      "INVENTORY_PURCHASE_STOCK_USED": "No por deshasé: parti di e kompra ei a sali for di Depósito kaba."
     },
     "network": "No tin señal òf e servidor a tarda hopi pa kontestá. Chèk bo konekshon i purba atrobe."
   },

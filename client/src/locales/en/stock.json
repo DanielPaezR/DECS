@@ -212,7 +212,8 @@
       "PASE": "Technician transfer",
       "DEVOLUCION": "Return to Depot",
       "BAN": "Van movement",
-      "HERRAMIENTA": "Tool"
+      "HERRAMIENTA": "Tool",
+      "COMPRA": "Purchase"
     },
     "status": {
       "PENDIENTE": "Pending",
@@ -242,5 +243,26 @@
     "cancelTitle": "Cancel delivery",
     "cancelMessage": "The material goes back to the Deposit and {{name}} will no longer be able to accept it. Cancel the delivery?",
     "groupTitle": "{{name}}'s items not accepted yet"
+  },
+  "purchase": {
+    "button": "Add purchase",
+    "title": "Add purchase",
+    "intro": "For when you buy more of something already in the inventory: it is added to the Deposit with its invoice, without creating a duplicate item.",
+    "itemLabel": "Item purchased",
+    "searchPlaceholder": "Search material or tool",
+    "chooseItem": "Choose the item that was purchased.",
+    "currentStock": "There are {{count}} {{unit}} in the Deposit.",
+    "quantityLabel": "Quantity purchased",
+    "unitPriceLabel": "Price per unit",
+    "total": "Total: {{total}}",
+    "supplierLabel": "Supplier (optional)",
+    "invoiceLabel": "Invoice photo",
+    "submit": "Save purchase",
+    "saving": "Saving…",
+    "saved": "Done: +{{quantity}} {{unit}} of {{name}}. There are now {{total}} in the Deposit.",
+    "recentTitle": "Latest purchases",
+    "viewInvoice": "View invoice",
+    "undo": "Undo",
+    "undoConfirm": "Undo the purchase of {{quantity}} {{unit}} of {{name}}? It will be subtracted from the Deposit."
   }
 }

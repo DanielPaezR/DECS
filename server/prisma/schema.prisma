@@ -370,6 +370,7 @@ model User {
   materialStocks             UserMaterialStock[]
   materialDeliveriesReceived MaterialDelivery[]       @relation("MaterialDeliveryTo")
   materialDeliveriesMade     MaterialDelivery[]       @relation("MaterialDeliveryBy")
+  inventoryPurchases         InventoryPurchase[]
   materialUsages             MaterialUsage[]          @relation("MaterialUsageBy")
   materialUsagesEdited       MaterialUsage[]          @relation("MaterialUsageEditedBy")
   resolvedMaterialRequests   MaterialRequest[]        @relation("MaterialRequestResolvedBy")
@@ -1073,6 +1074,7 @@ model InventoryItem {
   vehicleStocks     VehicleMaterialStock[]
   userStocks        UserMaterialStock[]
   deliveries        MaterialDelivery[]
+  purchases         InventoryPurchase[]
   usages            MaterialUsage[]
   materialTransfers MaterialTransfer[]
   userMaterialTransfers UserMaterialTransfer[]
@@ -1082,6 +1084,28 @@ model InventoryItem {
 
   @@index([folderId])
   @@map("inventory_items")
+}
+
+// Compra de un item que ya existe: suma la cantidad al Deposito y guarda el
+// precio y la foto de la factura, en vez de crear un item repetido.
+model InventoryPurchase {
+  id        String        @id @default(cuid())
+  itemId    String
+  item      InventoryItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  quantity  Int
+  // Precio unitario de esta compra (el del item pasa a ser este).
+  unitPrice Decimal?      @db.Decimal(10, 2)
+  supplier  String?
+  note      String?
+  invoicePhotoUrl      String?
+  invoicePhotoPublicId String?
+  createdById String
+  createdBy   User     @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt   DateTime @default(now())
+
+  @@index([itemId, createdAt])
+  @@index([createdAt])
+  @@map("inventory_purchases")
 }
 
 // Carpeta del inventario (Deposito, Herramientas Danadas, etc). "Proyectos" y

@@ -1,9 +1,12 @@
 import type { Request, Response } from "express";
 import { asyncHandler } from "../../utils/asyncHandler";
 import * as inventoryService from "./inventory.service";
+import * as purchasesService from "./inventory.purchases";
 import { isInventoryRole } from "../../middleware/auth.middleware";
 import {
   createInventoryItemSchema,
+  createPurchaseSchema,
+  listPurchasesQuerySchema,
   folderBodySchema,
   listInventoryQuerySchema,
   moveItemsSchema,
@@ -58,4 +61,19 @@ export const removeFolder = asyncHandler(async (req: Request, res: Response) => 
 
 export const moveItems = asyncHandler(async (req: Request, res: Response) => {
   res.json(await inventoryService.moveItems(moveItemsSchema.parse(req.body)));
+});
+
+export const createPurchase = asyncHandler(async (req: Request, res: Response) => {
+  const input = createPurchaseSchema.parse(req.body);
+  const result = await purchasesService.createPurchase(req.user!.id, req.params.itemId, input, req.file);
+  res.status(201).json(result);
+});
+
+export const listPurchases = asyncHandler(async (req: Request, res: Response) => {
+  res.json({ purchases: await purchasesService.listPurchases(listPurchasesQuerySchema.parse(req.query)) });
+});
+
+export const removePurchase = asyncHandler(async (req: Request, res: Response) => {
+  await purchasesService.deletePurchase(req.params.purchaseId);
+  res.status(204).send();
 });

@@ -220,16 +220,17 @@ export async function deleteInventoryItem(itemId: string) {
     prisma.userMaterialStock.deleteMany({ where: { itemId, quantity: { lte: 0 } } }),
     prisma.vehicleMaterialStock.deleteMany({ where: { itemId, quantity: { lte: 0 } } }),
   ]);
-  const [deliveries, usages, userStocks, vehicleStocks] = await Promise.all([
+  const [deliveries, usages, userStocks, vehicleStocks, purchases] = await Promise.all([
     prisma.materialDelivery.count({ where: { itemId } }),
     prisma.materialUsage.count({ where: { itemId } }),
     prisma.userMaterialStock.count({ where: { itemId, quantity: { gt: 0 } } }),
     prisma.vehicleMaterialStock.count({ where: { itemId, quantity: { gt: 0 } } }),
+    prisma.inventoryPurchase.count({ where: { itemId } }),
   ]);
-  if (deliveries + usages + userStocks + vehicleStocks > 0) {
+  if (deliveries + usages + userStocks + vehicleStocks + purchases > 0) {
     throw ApiError.conflict(
       ErrorCode.INVENTORY_ITEM_HAS_HISTORY,
-      "No se puede eliminar: este ítem tiene entregas, usos en proyectos o stock en técnicos o Bans",
+      "No se puede eliminar: este ítem tiene compras, entregas, usos en proyectos o stock en técnicos o Bans",
     );
   }
 

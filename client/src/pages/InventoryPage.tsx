@@ -15,6 +15,7 @@ import type { LightboxMedia } from "../components/MediaLightbox";
 import { DeliverMaterialPanel } from "../components/DeliverMaterialPanel";
 import { InTransitDeliveries } from "../components/InTransitDeliveries";
 import { DepositReturnsSection } from "../components/DepositReturnsSection";
+import { AddPurchasePanel } from "../components/AddPurchasePanel";
 import { DeliverToolPanel } from "../components/DeliverToolPanel";
 import { MediaThumb } from "../components/MediaThumb";
 import { PageHeader } from "../components/PageHeader";
@@ -126,6 +127,7 @@ export function InventoryPage() {
   const [isDeliverOpen, setIsDeliverOpen] = useState(false);
   const [inTransitKey, setInTransitKey] = useState(0);
   const [isDeliverToolOpen, setIsDeliverToolOpen] = useState(false);
+  const [isPurchaseOpen, setIsPurchaseOpen] = useState(false);
 
   const selectedFolder = folders?.find((folder) => folder.id === selectedFolderId) ?? null;
 
@@ -679,7 +681,18 @@ export function InventoryPage() {
               <button
                 type="button"
                 onClick={() => {
+                  setIsDeliverOpen(false);
                   setIsDeliverToolOpen(false);
+                  setIsPurchaseOpen((open) => !open);
+                }}
+              >
+                {t("purchase.button", { ns: "stock" })}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsDeliverToolOpen(false);
+                  setIsPurchaseOpen(false);
                   setIsDeliverOpen((open) => !open);
                 }}
               >
@@ -689,6 +702,7 @@ export function InventoryPage() {
                 type="button"
                 onClick={() => {
                   setIsDeliverOpen(false);
+                  setIsPurchaseOpen(false);
                   setIsDeliverToolOpen((open) => !open);
                 }}
               >
@@ -700,6 +714,13 @@ export function InventoryPage() {
             </>
           )}
         </div>
+      )}
+
+      {canManage && isPurchaseOpen && (
+        <AddPurchasePanel
+          onDone={() => void Promise.all([loadItems(), loadFolders()])}
+          onCancel={() => setIsPurchaseOpen(false)}
+        />
       )}
 
       {canManage && isDeliverOpen && (
