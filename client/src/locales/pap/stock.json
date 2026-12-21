@@ -247,10 +247,9 @@
   "purchase": {
     "button": "Agregá kompra",
     "title": "Agregá kompra",
-    "intro": "Pa ora bo a kumpra mas di algu ku ta den inventario kaba: e ta wordu sumá na Depósito ku su faktura, sin krea un ítem repetí.",
-    "itemLabel": "Ítem ku a kumpra",
+    "intro": "Pa ora bo kumpra kosnan ku ta den inventario kaba (kabel, tomas, switch…): agregá tur di e faktura, nan ta wordu sumá na Depósito ku potrèt di faktura, sin krea ítem repetí.",
     "searchPlaceholder": "Buska material òf heramenta",
-    "chooseItem": "Skohe e ítem ku a kumpra.",
+    "chooseItem": "Skohe por lo ménos un ítem ku a kumpra.",
     "currentStock": "Tin {{count}} {{unit}} den Depósito.",
     "quantityLabel": "Kantidat kumprá",
     "unitPriceLabel": "Preis pa unidat",
@@ -259,10 +258,14 @@
     "invoiceLabel": "Potrèt di faktura",
     "submit": "Warda kompra",
     "saving": "Wardando…",
-    "saved": "Kla: +{{quantity}} {{unit}} di {{name}}. Awor tin {{total}} den Depósito.",
     "recentTitle": "Último kompranan",
     "viewInvoice": "Mira faktura",
     "undo": "Deshasé",
-    "undoConfirm": "Deshasé e kompra di {{quantity}} {{unit}} di {{name}}? Lo e wordu restá for di Depósito."
+    "undoConfirm": "Deshasé e kompra di {{quantity}} {{unit}} di {{name}}? Lo e wordu restá for di Depósito.",
+    "lineTitle": "Ítem {{number}}",
+    "removeLine": "Kita",
+    "addLine": "+ Agregá otro ítem",
+    "savedMany_one": "Kla: a sumá {{count}} ítem na Depósito.",
+    "savedMany_other": "Kla: a sumá {{count}} ítem na Depósito."
   }
 }

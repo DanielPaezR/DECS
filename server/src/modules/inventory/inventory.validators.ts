@@ -73,10 +73,36 @@ export const createPurchaseSchema = z.object({
   note: z.string().trim().max(500).optional().transform((value) => value || undefined),
 });
 
+// Varias compras de una vez (una factura): "lines" llega como JSON en el multipart.
+const purchaseLineSchema = z.object({
+  itemId: z.string().min(1),
+  quantity: z.coerce.number().int().min(1).max(1_000_000),
+  unitPrice: priceField,
+});
+
+export const createPurchaseBatchSchema = z.object({
+  lines: z.preprocess(
+    (value) => {
+      if (typeof value !== "string") {
+        return value;
+      }
+      try {
+        return JSON.parse(value);
+      } catch {
+        return value;
+      }
+    },
+    z.array(purchaseLineSchema).min(1).max(100),
+  ),
+  supplier: z.string().trim().max(120).optional().transform((value) => value || undefined),
+  note: z.string().trim().max(500).optional().transform((value) => value || undefined),
+});
+
 export const listPurchasesQuerySchema = z.object({
   itemId: z.string().min(1).optional(),
   limit: z.coerce.number().int().min(1).max(200).optional(),
 });
 
 export type CreatePurchaseInput = z.infer<typeof createPurchaseSchema>;
+export type CreatePurchaseBatchInput = z.infer<typeof createPurchaseBatchSchema>;
 export type ListPurchasesQuery = z.infer<typeof listPurchasesQuerySchema>;

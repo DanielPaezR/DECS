@@ -6177,3 +6177,34 @@ select {
   gap: 0.75rem;
   align-items: center;
 }
+
+.purchase-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.purchase-line {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.purchase-line__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+}
+
+.purchase-add-line {
+  justify-self: start;
+}
+
+.purchase-total {
+  font-weight: 600;
+}

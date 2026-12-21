@@ -20,6 +20,18 @@ interface Purchase {
   createdBy: { id: string; name: string };
 }
 
+interface PurchaseLine {
+  key: number;
+  choice: MaterialChoice | null;
+  quantity: string;
+  unitPrice: string;
+}
+
+let nextLineKey = 1;
+function newLine(): PurchaseLine {
+  return { key: nextLineKey++, choice: null, quantity: "1", unitPrice: "" };
+}
+
 interface AddPurchasePanelProps {
   onDone: () => void;
   onCancel: () => void;
@@ -31,9 +43,7 @@ interface AddPurchasePanelProps {
 export function AddPurchasePanel({ onDone, onCancel }: AddPurchasePanelProps) {
   const { t } = useTranslation(["stock", "common"]);
   const [items, setItems] = useState<InventoryItem[]>([]);
-  const [choice, setChoice] = useState<MaterialChoice | null>(null);
-  const [quantity, setQuantity] = useState("1");
-  const [unitPrice, setUnitPrice] = useState("");
+  const [lines, setLines] = useState<PurchaseLine[]>(() => [newLine()]);
   const [supplier, setSupplier] = useState("");
   const [note, setNote] = useState("");
   const [invoice, setInvoice] = useState<File | null>(null);
@@ -81,18 +91,21 @@ export function AddPurchasePanel({ onDone, onCancel }: AddPurchasePanelProps) {
     }
   }
 
-  const selected = items.find((item) => item.id === choice?.itemId) ?? null;
+  function updateLine(key: number, patch: Partial<PurchaseLine>) {
+    setLines((previous) => previous.map((line) => (line.key === key ? { ...line, ...patch } : line)));
+  }
 
-  function chooseItem(next: MaterialChoice | null) {
-    setChoice(next);
+  function chooseItem(key: number, next: MaterialChoice | null) {
     const item = items.find((candidate) => candidate.id === next?.itemId);
     // El precio de la ultima compra como punto de partida.
-    setUnitPrice(item?.price ? String(Number(item.price)) : "");
+    updateLine(key, { choice: next, unitPrice: item?.price ? String(Number(item.price)) : "" });
   }
+
+  const filled = lines.filter((line) => line.choice?.itemId);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selected) {
+    if (filled.length === 0) {
       setError(t("purchase.chooseItem"));
       return;
     }
@@ -101,8 +114,12 @@ export function AddPurchasePanel({ onDone, onCancel }: AddPurchasePanelProps) {
     setIsSubmitting(true);
     try {
       const formData = new FormData();
-      formData.append("quantity", quantity);
-      formData.append("unitPrice", unitPrice);
+      formData.append(
+        "lines",
+        JSON.stringify(
+          filled.map((line) => ({ itemId: line.choice!.itemId, quantity: line.quantity, unitPrice: line.unitPrice })),
+        ),
+      );
       if (supplier.trim()) {
         formData.append("supplier", supplier.trim());
       }
@@ -112,19 +129,11 @@ export function AddPurchasePanel({ onDone, onCancel }: AddPurchasePanelProps) {
       if (invoice) {
         formData.append("invoice", invoice);
       }
-      const response = await apiClient.post<{ item: InventoryItem }>(`/inventory/${selected.id}/purchases`, formData);
-      setSavedMessage(
-        t("purchase.saved", {
-          quantity,
-          unit: selected.unit,
-          name: selected.name,
-          total: response.data.item.stockQuantity,
-        }),
-      );
-      setItems((previous) => previous.map((item) => (item.id === selected.id ? response.data.item : item)));
-      setChoice(null);
-      setQuantity("1");
-      setUnitPrice("");
+      const response = await apiClient.post<{ items: InventoryItem[] }>("/inventory/purchases", formData);
+      setSavedMessage(t("purchase.savedMany", { count: filled.length }));
+      const updated = new Map(response.data.items.map((item) => [item.id, item]));
+      setItems((previous) => previous.map((item) => updated.get(item.id) ?? item));
+      setLines([newLine()]);
       setNote("");
       setInvoice(null);
       loadRecent();
@@ -136,53 +145,76 @@ export function AddPurchasePanel({ onDone, onCancel }: AddPurchasePanelProps) {
     }
   }
 
-  const total = Number(quantity) > 0 && unitPrice !== "" ? Number(quantity) * Number(unitPrice) : null;
+  const total = filled.reduce(
+    (sum, line) => (line.unitPrice !== "" && Number(line.quantity) > 0 ? sum + Number(line.quantity) * Number(line.unitPrice) : sum),
+    0,
+  );
 
   return (
     <form className="inline-form" onSubmit={(event) => void handleSubmit(event)}>
       <h2>{t("purchase.title")}</h2>
       <p className="form-hint">{t("purchase.intro")}</p>
 
-      <label>
-        {t("purchase.itemLabel")}
-        <MaterialPicker
-          items={items}
-          choice={choice}
-          onChoose={chooseItem}
-          placeholder={t("purchase.searchPlaceholder")}
-          allowFreeText={false}
-        />
-      </label>
-      {selected && (
-        <p className="form-hint">{t("purchase.currentStock", { count: selected.stockQuantity, unit: selected.unit })}</p>
-      )}
-
-      <div className="purchase-row">
-        <label>
-          {t("purchase.quantityLabel")}
-          <input
-            type="number"
-            min="1"
-            step="1"
-            inputMode="numeric"
-            value={quantity}
-            onChange={(event) => setQuantity(event.target.value)}
-            required
-          />
-        </label>
-        <label>
-          {t("purchase.unitPriceLabel")}
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            inputMode="decimal"
-            value={unitPrice}
-            onChange={(event) => setUnitPrice(event.target.value)}
-          />
-        </label>
-      </div>
-      {total !== null && <p className="form-hint">{t("purchase.total", { total: total.toFixed(2) })}</p>}
+      <ol className="purchase-lines">
+        {lines.map((line, index) => {
+          const item = items.find((candidate) => candidate.id === line.choice?.itemId) ?? null;
+          return (
+            <li key={line.key} className="purchase-line">
+              <div className="purchase-line__head">
+                <span>{t("purchase.lineTitle", { number: index + 1 })}</span>
+                {lines.length > 1 && (
+                  <button
+                    type="button"
+                    className="link-button"
+                    onClick={() => setLines((previous) => previous.filter((other) => other.key !== line.key))}
+                  >
+                    {t("purchase.removeLine")}
+                  </button>
+                )}
+              </div>
+              <MaterialPicker
+                items={items}
+                choice={line.choice}
+                onChoose={(next) => chooseItem(line.key, next)}
+                placeholder={t("purchase.searchPlaceholder")}
+                allowFreeText={false}
+              />
+              {item && (
+                <p className="form-hint">{t("purchase.currentStock", { count: item.stockQuantity, unit: item.unit })}</p>
+              )}
+              <div className="purchase-row">
+                <label>
+                  {t("purchase.quantityLabel")}
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    inputMode="numeric"
+                    value={line.quantity}
+                    onChange={(event) => updateLine(line.key, { quantity: event.target.value })}
+                    required={Boolean(line.choice)}
+                  />
+                </label>
+                <label>
+                  {t("purchase.unitPriceLabel")}
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    inputMode="decimal"
+                    value={line.unitPrice}
+                    onChange={(event) => updateLine(line.key, { unitPrice: event.target.value })}
+                  />
+                </label>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      <button type="button" className="purchase-add-line" onClick={() => setLines((previous) => [...previous, newLine()])}>
+        {t("purchase.addLine")}
+      </button>
+      {total > 0 && <p className="form-hint purchase-total">{t("purchase.total", { total: total.toFixed(2) })}</p>}
 
       <label>
         {t("purchase.supplierLabel")}
@@ -206,6 +238,14 @@ export function AddPurchasePanel({ onDone, onCancel }: AddPurchasePanelProps) {
       )}
       {savedMessage && <p className="card-description">{savedMessage}</p>}
 
+      <div className="form-actions">
+        <button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? t("purchase.saving") : t("purchase.submit")}
+        </button>
+        <button type="button" onClick={onCancel}>
+          {t("actions.close", { ns: "common" })}
+        </button>
+      </div>
       {recent.length > 0 && (
         <div className="purchase-recent">
           <h3>{t("purchase.recentTitle")}</h3>
@@ -243,14 +283,6 @@ export function AddPurchasePanel({ onDone, onCancel }: AddPurchasePanelProps) {
         </div>
       )}
 
-      <div className="form-actions">
-        <button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? t("purchase.saving") : t("purchase.submit")}
-        </button>
-        <button type="button" onClick={onCancel}>
-          {t("actions.close", { ns: "common" })}
-        </button>
-      </div>
     </form>
   );
 }

@@ -1099,12 +1099,15 @@ model InventoryPurchase {
   note      String?
   invoicePhotoUrl      String?
   invoicePhotoPublicId String?
+  // Compras cargadas juntas (una factura con varios items) comparten batchId.
+  batchId     String?
   createdById String
   createdBy   User     @relation(fields: [createdById], references: [id], onDelete: Restrict)
   createdAt   DateTime @default(now())
 
   @@index([itemId, createdAt])
   @@index([createdAt])
+  @@index([batchId])
   @@map("inventory_purchases")
 }
 

@@ -137,4 +137,60 @@ describe("inventory — agregar compra de un item existente", () => {
     const res = await request(app).delete(`/api/inventory/${item.id}`).set(...authHeader(mercaderista.accessToken));
     expect(res.status).toBe(409);
   });
+
+  it("varios items en una sola compra: cada uno suma a su stock y comparten factura", async () => {
+    uploadImageMock.mockClear();
+    const mercaderista = await createAndLoginUser(app, { role: Role.MERCADERISTA });
+    const cable = await createInventoryItem({ name: "Cable 2x1", type: InventoryItemType.MATERIAL, stockQuantity: 0 });
+    const toma = await createInventoryItem({ name: "Toma doble", type: InventoryItemType.MATERIAL, stockQuantity: 3 });
+
+    const res = await request(app)
+      .post("/api/inventory/purchases")
+      .set(...authHeader(mercaderista.accessToken))
+      .field(
+        "lines",
+        JSON.stringify([
+          { itemId: cable.id, quantity: 100, unitPrice: "1.85" },
+          { itemId: toma.id, quantity: 6, unitPrice: "" },
+        ]),
+      )
+      .field("supplier", "Proveedor de ejemplo")
+      .attach("invoice", PNG, { filename: "factura.png", contentType: "image/png" });
+    expect(res.status).toBe(201);
+    expect(res.body.purchases).toHaveLength(2);
+    expect(uploadImageMock).toHaveBeenCalledTimes(1);
+
+    const [cableAfter, tomaAfter] = await Promise.all([
+      prisma.inventoryItem.findUniqueOrThrow({ where: { id: cable.id } }),
+      prisma.inventoryItem.findUniqueOrThrow({ where: { id: toma.id } }),
+    ]);
+    expect(cableAfter.stockQuantity).toBe(100);
+    expect(Number(cableAfter.price)).toBe(1.85);
+    expect(tomaAfter.stockQuantity).toBe(9);
+
+    const rows = await prisma.inventoryPurchase.findMany();
+    expect(new Set(rows.map((row) => row.batchId)).size).toBe(1);
+    expect(rows.every((row) => row.invoicePhotoPublicId === "decs/inventory-invoices/fake-invoice")).toBe(true);
+
+    // Deshacer una linea no borra la factura que sigue usando la otra.
+    deleteImageMock.mockClear();
+    const cableRow = rows.find((row) => row.itemId === cable.id)!;
+    await request(app).delete(`/api/inventory/purchases/${cableRow.id}`).set(...authHeader(mercaderista.accessToken));
+    expect(deleteImageMock).not.toHaveBeenCalled();
+    const tomaRow = rows.find((row) => row.itemId === toma.id)!;
+    await request(app).delete(`/api/inventory/purchases/${tomaRow.id}`).set(...authHeader(mercaderista.accessToken));
+    expect(deleteImageMock).toHaveBeenCalledWith("decs/inventory-invoices/fake-invoice");
+  });
+
+  it("un item que no existe en la lista -> 404 y no suma nada", async () => {
+    const mercaderista = await createAndLoginUser(app, { role: Role.MERCADERISTA });
+    const cable = await createInventoryItem({ type: InventoryItemType.MATERIAL, stockQuantity: 0 });
+    const res = await request(app)
+      .post("/api/inventory/purchases")
+      .set(...authHeader(mercaderista.accessToken))
+      .field("lines", JSON.stringify([{ itemId: cable.id, quantity: 5 }, { itemId: "no-existe", quantity: 1 }]));
+    expect(res.status).toBe(404);
+    const after = await prisma.inventoryItem.findUniqueOrThrow({ where: { id: cable.id } });
+    expect(after.stockQuantity).toBe(0);
+  });
 });

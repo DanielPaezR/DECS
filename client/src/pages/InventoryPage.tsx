@@ -250,6 +250,7 @@ export function InventoryPage() {
 
   function openCreateForm() {
     setIsBulkOpen(false);
+    setIsPurchaseOpen(false);
     setEditingItemId(null);
     setForm({ ...EMPTY_FORM, folderId: selectedFolderId ?? "" });
     setPhoto(null);
@@ -633,10 +634,25 @@ export function InventoryPage() {
             type="button"
             onClick={() => {
               setIsFormOpen(false);
+              setIsPurchaseOpen(false);
               setIsBulkOpen((open) => !open);
             }}
           >
             {t("bulkButton", { ns: "inventory" })}
+          </button>
+        )}
+        {canManage && selectedFolder?.isDeposit && (
+          <button
+            type="button"
+            onClick={() => {
+              setIsFormOpen(false);
+              setIsBulkOpen(false);
+              setIsDeliverOpen(false);
+              setIsDeliverToolOpen(false);
+              setIsPurchaseOpen((open) => !open);
+            }}
+          >
+            {t("purchase.button", { ns: "stock" })}
           </button>
         )}
       </PageHeader>
@@ -659,6 +675,12 @@ export function InventoryPage() {
           onClose={() => setIsBulkOpen(false)}
         />
       )}
+      {canManage && isPurchaseOpen && (
+        <AddPurchasePanel
+          onDone={() => void Promise.all([loadItems(), loadFolders()])}
+          onCancel={() => setIsPurchaseOpen(false)}
+        />
+      )}
 
       <InventorySearchBar
         value={search}
@@ -678,16 +700,6 @@ export function InventoryPage() {
           <StockReportButtons scope="folder" id={selectedFolderId} />
           {selectedFolder?.isDeposit && (
             <>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsDeliverOpen(false);
-                  setIsDeliverToolOpen(false);
-                  setIsPurchaseOpen((open) => !open);
-                }}
-              >
-                {t("purchase.button", { ns: "stock" })}
-              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -714,13 +726,6 @@ export function InventoryPage() {
             </>
           )}
         </div>
-      )}
-
-      {canManage && isPurchaseOpen && (
-        <AddPurchasePanel
-          onDone={() => void Promise.all([loadItems(), loadFolders()])}
-          onCancel={() => setIsPurchaseOpen(false)}
-        />
       )}
 
       {canManage && isDeliverOpen && (

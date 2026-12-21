@@ -28,6 +28,12 @@ inventoryRouter.patch(
 inventoryRouter.delete("/folders/:folderId", authorize(...INVENTORY_ROLES), inventoryController.removeFolder);
 // Compras de items que ya existen (con la foto de la factura).
 inventoryRouter.get("/purchases", authorize(...INVENTORY_ROLES), inventoryController.listPurchases);
+inventoryRouter.post(
+  "/purchases",
+  authorize(...INVENTORY_ROLES),
+  imageUpload.single("invoice"),
+  inventoryController.createPurchaseBatch,
+);
 inventoryRouter.delete("/purchases/:purchaseId", authorize(...INVENTORY_ROLES), inventoryController.removePurchase);
 inventoryRouter.post(
   "/:itemId/purchases",

@@ -247,10 +247,9 @@
   "purchase": {
     "button": "Add purchase",
     "title": "Add purchase",
-    "intro": "For when you buy more of something already in the inventory: it is added to the Deposit with its invoice, without creating a duplicate item.",
-    "itemLabel": "Item purchased",
+    "intro": "For when you buy things already in the inventory (cable, outlets, switches…): add everything on the invoice, it is added to the Deposit with the invoice photo, without duplicate items.",
     "searchPlaceholder": "Search material or tool",
-    "chooseItem": "Choose the item that was purchased.",
+    "chooseItem": "Choose at least one purchased item.",
     "currentStock": "There are {{count}} {{unit}} in the Deposit.",
     "quantityLabel": "Quantity purchased",
     "unitPriceLabel": "Price per unit",
@@ -259,10 +258,14 @@
     "invoiceLabel": "Invoice photo",
     "submit": "Save purchase",
     "saving": "Saving…",
-    "saved": "Done: +{{quantity}} {{unit}} of {{name}}. There are now {{total}} in the Deposit.",
     "recentTitle": "Latest purchases",
     "viewInvoice": "View invoice",
     "undo": "Undo",
-    "undoConfirm": "Undo the purchase of {{quantity}} {{unit}} of {{name}}? It will be subtracted from the Deposit."
+    "undoConfirm": "Undo the purchase of {{quantity}} {{unit}} of {{name}}? It will be subtracted from the Deposit.",
+    "lineTitle": "Item {{number}}",
+    "removeLine": "Remove",
+    "addLine": "+ Add another item",
+    "savedMany_one": "Done: {{count}} item added to the Deposit.",
+    "savedMany_other": "Done: {{count}} items added to the Deposit."
   }
 }

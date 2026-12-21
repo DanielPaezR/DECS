@@ -247,10 +247,9 @@
   "purchase": {
     "button": "Agregar compra",
     "title": "Agregar compra",
-    "intro": "Para cuando se compra más de algo que ya está en el inventario: se suma al Depósito y queda la factura, sin crear un ítem repetido.",
-    "itemLabel": "Ítem que se compró",
+    "intro": "Para cuando se compran cosas que ya están en el inventario (cable, tomas, switches…): se agregan todas las de la factura, se suman al Depósito y queda la foto de la factura, sin crear ítems repetidos.",
     "searchPlaceholder": "Buscar material o herramienta",
-    "chooseItem": "Elige el ítem que se compró.",
+    "chooseItem": "Elige al menos un ítem que se compró.",
     "currentStock": "Hay {{count}} {{unit}} en el Depósito.",
     "quantityLabel": "Cantidad comprada",
     "unitPriceLabel": "Precio por unidad",
@@ -259,10 +258,14 @@
     "invoiceLabel": "Foto de la factura",
     "submit": "Guardar compra",
     "saving": "Guardando…",
-    "saved": "Listo: +{{quantity}} {{unit}} de {{name}}. Ahora hay {{total}} en el Depósito.",
     "recentTitle": "Últimas compras",
     "viewInvoice": "Ver factura",
     "undo": "Deshacer",
-    "undoConfirm": "¿Deshacer la compra de {{quantity}} {{unit}} de {{name}}? Se resta del Depósito."
+    "undoConfirm": "¿Deshacer la compra de {{quantity}} {{unit}} de {{name}}? Se resta del Depósito.",
+    "lineTitle": "Ítem {{number}}",
+    "removeLine": "Quitar",
+    "addLine": "+ Agregar otro ítem",
+    "savedMany_one": "Listo: se sumó {{count}} ítem al Depósito.",
+    "savedMany_other": "Listo: se sumaron {{count}} ítems al Depósito."
   }
 }

@@ -5,6 +5,7 @@ import * as purchasesService from "./inventory.purchases";
 import { isInventoryRole } from "../../middleware/auth.middleware";
 import {
   createInventoryItemSchema,
+  createPurchaseBatchSchema,
   createPurchaseSchema,
   listPurchasesQuerySchema,
   folderBodySchema,
@@ -67,6 +68,11 @@ export const createPurchase = asyncHandler(async (req: Request, res: Response) =
   const input = createPurchaseSchema.parse(req.body);
   const result = await purchasesService.createPurchase(req.user!.id, req.params.itemId, input, req.file);
   res.status(201).json(result);
+});
+
+export const createPurchaseBatch = asyncHandler(async (req: Request, res: Response) => {
+  const input = createPurchaseBatchSchema.parse(req.body);
+  res.status(201).json(await purchasesService.createPurchaseBatch(req.user!.id, input, req.file));
 });
 
 export const listPurchases = asyncHandler(async (req: Request, res: Response) => {
