@@ -25,5 +25,6 @@
     "back": "All folders",
     "count_one": "{{count}} evidence",
     "count_other": "{{count}} evidences"
-  }
+  },
+  "sentAt": "Sent: {{when}}"
 }

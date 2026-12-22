@@ -25,5 +25,6 @@
     "back": "Tur e kartanan",
     "count_one": "{{count}} evidensia",
     "count_other": "{{count}} evidensia"
-  }
+  },
+  "sentAt": "Mandá: {{when}}"
 }

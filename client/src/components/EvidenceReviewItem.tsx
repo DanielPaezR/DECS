@@ -11,6 +11,18 @@ import { Download } from "lucide-react";
 import { downloadUrl } from "../utils/mediaDownload";
 import type { EvidenceWithActivity } from "../types/evidence";
 
+/** Fecha y hora (Aruba) en que se subio o reviso la evidencia. */
+function formatWhen(iso: string, language: string): string {
+  return new Date(iso).toLocaleString(language, {
+    timeZone: "America/Aruba",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
 interface EvidenceReviewItemProps {
   evidence: EvidenceWithActivity;
   onReviewed: (evidence: EvidenceWithActivity) => void;
@@ -19,7 +31,7 @@ interface EvidenceReviewItemProps {
 /** Una evidencia dentro de una tarjeta de actividad agrupada (ver
  * EvidenceReviewGroup) — miniatura + estado + acciones de aprobar/rechazar. */
 export function EvidenceReviewItem({ evidence, onReviewed }: EvidenceReviewItemProps) {
-  const { t } = useTranslation(["evidences", "common"]);
+  const { t, i18n } = useTranslation(["evidences", "common"]);
 
   const [isApproving, setIsApproving] = useState(false);
   const [isRejectFormOpen, setIsRejectFormOpen] = useState(false);
@@ -86,6 +98,9 @@ export function EvidenceReviewItem({ evidence, onReviewed }: EvidenceReviewItemP
             {t("uploadedBy", { ns: "evidences" })}: {evidence.uploadedBy.name}
           </span>
         </div>
+        <span className="card-meta evidence-sent-at">
+          {t("sentAt", { ns: "evidences", when: formatWhen(evidence.createdAt, i18n.language) })}
+        </span>
 
         {evidence.description && <p className="card-description">{evidence.description}</p>}
 
@@ -132,6 +147,7 @@ export function EvidenceReviewItem({ evidence, onReviewed }: EvidenceReviewItemP
           <>
             <span className="card-meta">
               {t("reviewedBy", { ns: "evidences" })}: {evidence.reviewedBy?.name ?? "—"}
+              {evidence.reviewedAt ? ` · ${formatWhen(evidence.reviewedAt, i18n.language)}` : ""}
               {evidence.reviewComment ? ` · ${evidence.reviewComment}` : ""}
             </span>
             {evidence.status === "APROBADA" && !evidence.mediaDeletedAt && evidence.imageUrl && (

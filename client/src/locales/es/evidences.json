@@ -25,5 +25,6 @@
     "back": "Todas las carpetas",
     "count_one": "{{count}} evidencia",
     "count_other": "{{count}} evidencias"
-  }
+  },
+  "sentAt": "Enviada: {{when}}"
 }
