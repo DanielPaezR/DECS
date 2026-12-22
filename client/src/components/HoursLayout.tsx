@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../context/AuthContext";
 import { getHoursTabs } from "../utils/hoursTabs";
 import { BottomTabBar } from "./BottomTabBar";
+import { useNavAlertCounts } from "../context/NavAlertsContext";
 
 function useHoursTabs() {
   const { user, permissions } = useAuth();
@@ -24,6 +25,7 @@ export function HoursIndexRedirect() {
 export function HoursLayout() {
   const { t } = useTranslation(["hours"]);
   const tabs = useHoursTabs();
+  const alertCounts = useNavAlertCounts();
 
   if (tabs.length === 0) {
     return <Navigate to="/" replace />;
@@ -37,7 +39,14 @@ export function HoursLayout() {
       {showBar && (
         <BottomTabBar
           ariaLabel={t("tabs.label", { ns: "hours" })}
-          tabs={tabs.map(({ key, to, icon }) => ({ key, to, icon, label: t(`tabs.${key}`, { ns: "hours" }) }))}
+          tabs={tabs.map(({ key, to, icon }) => ({
+            key,
+            to,
+            icon,
+            label: t(`tabs.${key}`, { ns: "hours" }),
+            // Las solicitudes de adelanto se aprueban en Nomina.
+            badge: key === "payroll" ? alertCounts.advances : 0,
+          }))}
         />
       )}
     </div>

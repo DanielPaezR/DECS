@@ -8,7 +8,7 @@ import {
   ToolTransferStatus,
 } from "@prisma/client";
 import { prisma } from "../../config/prisma";
-import { INVENTORY_ROLES } from "../../middleware/auth.middleware";
+import { hasInventoryAccess } from "../../middleware/auth.middleware";
 
 type AuthUser = { id: string; role: Role };
 
@@ -30,7 +30,7 @@ const TOP_MANAGERS: Role[] = [Role.ADMINISTRADOR, Role.GERENTE];
 /** Cuantas cosas pendientes de atender tiene cada rol (los "punticos" del
  * menu). Solo cuenta lo que ese rol puede resolver: el resto queda en 0. */
 export async function getAlertCounts(user: AuthUser): Promise<AlertCounts> {
-  const forInventory = INVENTORY_ROLES.includes(user.role);
+  const forInventory = hasInventoryAccess(user);
 
   const [materialRequests, depositReturns, fuelRequests, toolIncidents, evidences, advances, vehicleIncidents, toAccept] =
     await Promise.all([

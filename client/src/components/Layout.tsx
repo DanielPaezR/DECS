@@ -7,10 +7,11 @@ import { useAuth } from "../context/AuthContext";
 import { useGeofenceCheck } from "../hooks/useGeofenceCheck";
 import { useMyUnresolvedEmergencies } from "../hooks/useMyUnresolvedEmergencies";
 import { useNavAlerts } from "../hooks/useNavAlerts";
+import { NavAlertsContext } from "../context/NavAlertsContext";
 import { useRevealOpenedPanels } from "../hooks/useRevealOpenedPanels";
 import { flushEvidenceQueue } from "../offline/evidenceQueue";
 import { getHoursTabs, isHoursPath } from "../utils/hoursTabs";
-import { isInventoryRole, isManagerRole, isTimeTrackingRole, isTopManagerRole, isInventoryHolderRole } from "../types/auth";
+import { isManagerRole, isTimeTrackingRole, isTopManagerRole, isInventoryHolderRole, canManageInventory } from "../types/auth";
 import type { Feature } from "../types/permissions";
 import { FloatingChatBubble } from "./FloatingChatBubble";
 import { LanguageIconSwitcher } from "./LanguageIconSwitcher";
@@ -251,30 +252,30 @@ export function Layout() {
                   {t("nav.teamMap", { ns: "common" })}
                 </NavLink>
               )}
-              {isInventoryRole(user.role) && hasFeature("INVENTARIO") && (
+              {canManageInventory(user.role, permissions) && hasFeature("INVENTARIO") && (
                 <NavLink to="/inventory" className={navLinkClassName}>
                   {t("nav.inventory", { ns: "common" })}
                   <NavCount count={alertCounts.depositReturns} />
                 </NavLink>
               )}
-              {isInventoryRole(user.role) && hasFeature("INVENTARIO") && (
+              {canManageInventory(user.role, permissions) && hasFeature("INVENTARIO") && (
                 <NavLink to="/material-requests" className={navLinkClassName}>
                   {t("nav.materialRequests", { ns: "common" })}
                   <NavCount count={alertCounts.materialRequests} />
                 </NavLink>
               )}
-              {isInventoryRole(user.role) && hasFeature("INVENTARIO") && (
+              {canManageInventory(user.role, permissions) && hasFeature("INVENTARIO") && (
                 <NavLink to="/fuel-requests" className={navLinkClassName}>
                   {t("nav.fuelRequests", { ns: "common" })}
                   <NavCount count={alertCounts.fuelRequests} />
                 </NavLink>
               )}
-              {isInventoryRole(user.role) && hasFeature("INVENTARIO") && (
+              {canManageInventory(user.role, permissions) && hasFeature("INVENTARIO") && (
                 <NavLink to="/tool-assignments" className={navLinkClassName}>
                   {t("nav.toolAssignments", { ns: "common" })}
                 </NavLink>
               )}
-              {isInventoryRole(user.role) && hasFeature("INVENTARIO") && (
+              {canManageInventory(user.role, permissions) && hasFeature("INVENTARIO") && (
                 <NavLink to="/tool-incidents" className={navLinkClassName}>
                   {t("nav.toolIncidents", { ns: "common" })}
                   <NavCount count={alertCounts.toolIncidents} />
@@ -282,12 +283,13 @@ export function Layout() {
               )}
               {/* isManagerRole, no isInventoryRole: la flota queda fuera de
                   Mercaderista a proposito (ver vehicles.routes.ts). */}
-              {isManagerRole(user.role) && hasFeature("INVENTARIO") && (
+              {/* Supervisor: la flota no depende de "Inventario" (eso es gestionar el Deposito). */}
+              {isManagerRole(user.role) && (user.role === "SUPERVISOR" || hasFeature("INVENTARIO")) && (
                 <NavLink to="/vehicles" className={navLinkClassName}>
                   {t("nav.vehicles", { ns: "common" })}
                 </NavLink>
               )}
-              {isManagerRole(user.role) && hasFeature("INVENTARIO") && (
+              {isManagerRole(user.role) && (user.role === "SUPERVISOR" || hasFeature("INVENTARIO")) && (
                 <NavLink to="/vehicle-incidents" className={navLinkClassName}>
                   {t("nav.vehicleIncidents", { ns: "common" })}
                   <NavCount count={alertCounts.vehicleIncidents} />
@@ -378,7 +380,9 @@ export function Layout() {
           animate={{ opacity: 1 }}
           transition={{ duration: 0.15 }}
         >
-          <Outlet />
+          <NavAlertsContext.Provider value={alertCounts}>
+            <Outlet />
+          </NavAlertsContext.Provider>
         </motion.div>
         <footer className="app-footer">
           <span className="app-footer-name">{t("app.name", { ns: "common" })}</span>

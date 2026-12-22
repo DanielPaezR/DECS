@@ -1,7 +1,7 @@
 import { randomUUID } from "crypto";
 import { InventoryItemType, MaterialTransferStatus, MaterialUsageSource, Prisma, Role } from "@prisma/client";
 import { prisma } from "../../config/prisma";
-import { INVENTORY_ROLES } from "../../middleware/auth.middleware";
+import { hasInventoryAccess } from "../../middleware/auth.middleware";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
 import { arubaDayRangeUtc } from "../../utils/geo";
@@ -395,7 +395,7 @@ export async function createUsage(user: AuthUser, input: CreateUsageInput) {
 }
 
 export async function listUsages(user: AuthUser, filters: ListUsagesQuery) {
-  const canSeePrice = INVENTORY_ROLES.includes(user.role);
+  const canSeePrice = hasInventoryAccess(user);
   const usages = await prisma.materialUsage.findMany({
     where: {
       // Un trabajador solo ve lo que el mismo marco; la gestion de inventario, todo.

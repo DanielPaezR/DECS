@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { Feature } from "@prisma/client";
-import { authenticate, authorize, INVENTORY_ROLES } from "../../middleware/auth.middleware";
+import { authenticate, INVENTORY_ROLES, authorizeInventory } from "../../middleware/auth.middleware";
 import { requireFeature } from "../../middleware/requireFeature.middleware";
 import * as toolAssignmentsController from "./tool-assignments.controller";
 
@@ -26,11 +26,11 @@ toolAssignmentsRouter.get("/vehicle-mine", toolAssignmentsController.listVehicle
 // GET no estaba en la lista original de rutas del pedido, pero sin ella no
 // hay forma de mostrar en el cliente que herramienta tiene cada quien para
 // poder marcarla como devuelta.
-toolAssignmentsRouter.get("/", authorize(...INVENTORY_ROLES), toolAssignmentsController.list);
-toolAssignmentsRouter.post("/", authorize(...INVENTORY_ROLES), toolAssignmentsController.create);
+toolAssignmentsRouter.get("/", authorizeInventory, toolAssignmentsController.list);
+toolAssignmentsRouter.post("/", authorizeInventory, toolAssignmentsController.create);
 toolAssignmentsRouter.patch(
   "/:assignmentId/return",
-  authorize(...INVENTORY_ROLES),
+  authorizeInventory,
   toolAssignmentsController.returnAssignment,
 );
 
@@ -48,7 +48,7 @@ toolAssignmentsRouter.get(
 );
 toolAssignmentsRouter.get(
   "/transfer-requests/deposit",
-  authorize(...INVENTORY_ROLES),
+  authorizeInventory,
   toolAssignmentsController.listDepositTransferRequests,
 );
 toolAssignmentsRouter.patch("/transfer-requests/:id/resolve", toolAssignmentsController.resolveTransfer);

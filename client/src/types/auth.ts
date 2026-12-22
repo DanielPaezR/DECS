@@ -1,3 +1,4 @@
+import type { FeaturePermissions } from "./permissions";
 // GERENTE es el rol mas nuevo: por encima de todos, mismo acceso que
 // ADMINISTRADOR (antiguo JEFE, mismo valor en la base de datos via @map en
 // el schema de Prisma) en todo lo existente, mas gestion de permisos.
@@ -21,6 +22,13 @@ export function isTopManagerRole(role: UserRole): boolean {
  * criterio que INVENTORY_ROLES en el backend (auth.middleware.ts). */
 export function isInventoryRole(role: UserRole): boolean {
   return role === "MERCADERISTA" || role === "ADMINISTRADOR" || role === "GERENTE";
+}
+
+/** Gestiona el inventario: los roles de inventario, o un Supervisor al que le
+ * dieron "Inventario" en Permisos (mismo criterio que hasInventoryAccess en el
+ * backend). Para el Supervisor espera a que carguen los permisos. */
+export function canManageInventory(role: UserRole, permissions: FeaturePermissions | null): boolean {
+  return isInventoryRole(role) || (role === "SUPERVISOR" && permissions?.INVENTARIO === true);
 }
 
 /** Puede marcar ENTRADA/SALIDA (ver /time-entries): Trabajador de Campo y

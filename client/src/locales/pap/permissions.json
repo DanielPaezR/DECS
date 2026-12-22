@@ -11,5 +11,6 @@
     "FACTURAS": "Facturanan",
     "EMERGENCIAS": "Emergensianan",
     "REPORTES": "Rapòrtnan"
-  }
+  },
+  "supervisorInventoryHint": "Supervisor ku Inventario: ta maneha inventario meskos ku e Mercaderista (Depósito, entrega, kompra, petishon). Sin Inventario e por sigui mira e katálogo i pidi material."
 }

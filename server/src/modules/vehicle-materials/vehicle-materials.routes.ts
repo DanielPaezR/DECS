@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { Feature } from "@prisma/client";
-import { authenticate, authorize, INVENTORY_ROLES } from "../../middleware/auth.middleware";
+import { authenticate, authorizeInventory } from "../../middleware/auth.middleware";
 import { requireFeature } from "../../middleware/requireFeature.middleware";
 import * as vehicleMaterialsController from "./vehicle-materials.controller";
 
@@ -17,6 +17,6 @@ vehicleMaterialsRouter.post("/", vehicleMaterialsController.addStock);
 
 vehicleMaterialsRouter.get("/transfers/mine", vehicleMaterialsController.listMyTransfers);
 vehicleMaterialsRouter.get("/transfers/destinations", vehicleMaterialsController.listDestinations);
-vehicleMaterialsRouter.get("/transfers", authorize(...INVENTORY_ROLES), vehicleMaterialsController.listAllTransfers);
+vehicleMaterialsRouter.get("/transfers", authorizeInventory, vehicleMaterialsController.listAllTransfers);
 vehicleMaterialsRouter.post("/transfers", vehicleMaterialsController.requestTransfer);
 vehicleMaterialsRouter.patch("/transfers/:id/resolve", vehicleMaterialsController.resolveTransfer);

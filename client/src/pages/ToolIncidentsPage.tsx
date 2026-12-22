@@ -15,7 +15,7 @@ import { EMPTY_HISTORY_FILTER, arubaDayKey, matchesHistory } from "../utils/hist
 import type { HistoryFilterValue } from "../utils/historyFilter";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
-import { isInventoryRole } from "../types/auth";
+import { canManageInventory } from "../types/auth";
 import type { ToolAssignment, ToolIncidentReport } from "../types/inventory";
 
 function formatDateTime(iso: string): string {
@@ -26,7 +26,7 @@ type StatusFilter = "" | "PENDIENTE" | "RESUELTO";
 
 export function ToolIncidentsPage() {
   const { t } = useTranslation(["toolIncidents", "common"]);
-  const { user } = useAuth();
+  const { user, permissions } = useAuth();
 
   const [reports, setReports] = useState<ToolIncidentReport[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -116,7 +116,7 @@ export function ToolIncidentsPage() {
   }
 
   // Cola de gestion: solo Mercaderista/Jefe (ver tool-incident-reports.routes.ts).
-  if (!isInventoryRole(user.role)) {
+  if (!canManageInventory(user.role, permissions)) {
     return <Navigate to="/" replace />;
   }
 

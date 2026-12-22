@@ -6208,3 +6208,28 @@ select {
 .purchase-total {
   font-weight: 600;
 }
+
+/* Puntico rojo de pendientes en una pestaña de abajo o en una carpeta. */
+.bottom-tab .bottom-tab__icon {
+  position: relative;
+  display: inline-flex;
+  max-width: none;
+  overflow: visible;
+}
+
+.bottom-tab .bottom-tab__icon .unread-badge {
+  top: -6px;
+  right: -12px;
+  max-width: none;
+  overflow: visible;
+}
+
+.folder-card__icon {
+  position: relative;
+  display: inline-block;
+}
+
+.folder-card__icon .unread-badge {
+  font-size: 10px;
+  line-height: 16px;
+}

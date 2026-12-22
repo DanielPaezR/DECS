@@ -10,7 +10,7 @@ import { EMPTY_HISTORY_FILTER, arubaDayKey, matchesHistory } from "../utils/hist
 import type { HistoryFilterValue } from "../utils/historyFilter";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
-import { isInventoryRole } from "../types/auth";
+import { canManageInventory } from "../types/auth";
 import { MATERIAL_REQUEST_STATUSES } from "../types/inventory";
 import type { MaterialRequest, MaterialRequestStatus } from "../types/inventory";
 
@@ -28,7 +28,7 @@ const NEXT_ACTIONS: Record<MaterialRequestStatus, MaterialRequestStatus[]> = {
 
 export function MaterialRequestsPage() {
   const { t } = useTranslation(["materialRequests", "common"]);
-  const { user } = useAuth();
+  const { user, permissions } = useAuth();
 
   const [requests, setRequests] = useState<MaterialRequest[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -97,7 +97,7 @@ export function MaterialRequestsPage() {
   }
 
   // Cola de gestion: solo Mercaderista/Jefe (ver material-requests.routes.ts).
-  if (!isInventoryRole(user.role)) {
+  if (!canManageInventory(user.role, permissions)) {
     return <Navigate to="/" replace />;
   }
 

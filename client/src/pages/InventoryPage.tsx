@@ -16,13 +16,14 @@ import { DeliverMaterialPanel } from "../components/DeliverMaterialPanel";
 import { InTransitDeliveries } from "../components/InTransitDeliveries";
 import { DepositReturnsSection } from "../components/DepositReturnsSection";
 import { AddPurchasePanel } from "../components/AddPurchasePanel";
+import { useNavAlertCounts } from "../context/NavAlertsContext";
 import { DeliverToolPanel } from "../components/DeliverToolPanel";
 import { MediaThumb } from "../components/MediaThumb";
 import { PageHeader } from "../components/PageHeader";
 import { StockReportButtons } from "../components/StockReportButtons";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
-import { isInventoryRole } from "../types/auth";
+import { canManageInventory } from "../types/auth";
 import { INVENTORY_ITEM_TYPES } from "../types/inventory";
 import type { InventoryFolder, InventoryItem, InventoryItemType } from "../types/inventory";
 import { formatCurrency } from "../utils/formatCurrency";
@@ -75,8 +76,8 @@ const DEPOSIT_ALIAS = "deposit";
 
 export function InventoryPage() {
   const { t } = useTranslation(["inventory", "stock", "common"]);
-  const { user } = useAuth();
-  const canManage = Boolean(user && isInventoryRole(user.role));
+  const { user, permissions } = useAuth();
+  const canManage = Boolean(user && canManageInventory(user.role, permissions));
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedFolderId = searchParams.get("folder");
 
@@ -128,6 +129,7 @@ export function InventoryPage() {
   const [inTransitKey, setInTransitKey] = useState(0);
   const [isDeliverToolOpen, setIsDeliverToolOpen] = useState(false);
   const [isPurchaseOpen, setIsPurchaseOpen] = useState(false);
+  const alertCounts = useNavAlertCounts();
 
   const selectedFolder = folders?.find((folder) => folder.id === selectedFolderId) ?? null;
 
@@ -575,6 +577,10 @@ export function InventoryPage() {
               <li key={folder.id} className="folder-card">
                 <button type="button" className="folder-card__open" onClick={() => openFolder(folder.id)}>
                   <span className="folder-card__icon" aria-hidden="true">
+                    {/* Devoluciones por aceptar: el puntico va en la carpeta Deposito. */}
+                    {folder.isDeposit && canManage && alertCounts.depositReturns > 0 && (
+                      <span className="unread-badge">{alertCounts.depositReturns > 9 ? "9+" : alertCounts.depositReturns}</span>
+                    )}
                     {folder.photoUrl ? (
                       <img src={thumbnailUrl(folder.photoUrl)} alt="" className="folder-card__photo" loading="lazy" />
                     ) : (

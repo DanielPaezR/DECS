@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { Feature } from "@prisma/client";
-import { authenticate, authorize, INVENTORY_ROLES } from "../../middleware/auth.middleware";
+import { authenticate, authorizeInventory } from "../../middleware/auth.middleware";
 import { requireFeature } from "../../middleware/requireFeature.middleware";
 import * as stockController from "./stock.controller";
 
@@ -25,32 +25,32 @@ stockRouter.get("/deliveries/mine", stockController.myPendingDeliveries);
 stockRouter.patch("/deliveries/batches/:batchId/resolve", stockController.resolveDeliveryBatch);
 
 // ---- Gestion de inventario (Mercaderista/Admin/Gerente) ----
-stockRouter.post("/deliveries", authorize(...INVENTORY_ROLES), stockController.createDelivery);
-stockRouter.get("/deliveries", authorize(...INVENTORY_ROLES), stockController.listDeliveries);
+stockRouter.post("/deliveries", authorizeInventory, stockController.createDelivery);
+stockRouter.get("/deliveries", authorizeInventory, stockController.listDeliveries);
 // "En camino": envios que el tecnico aun no acepta (ya salieron del Deposito).
-stockRouter.get("/deliveries/pending", authorize(...INVENTORY_ROLES), stockController.pendingDeliveries);
+stockRouter.get("/deliveries/pending", authorizeInventory, stockController.pendingDeliveries);
 stockRouter.patch(
   "/deliveries/batches/:batchId/cancel",
-  authorize(...INVENTORY_ROLES),
+  authorizeInventory,
   stockController.cancelDeliveryBatch,
 );
 // Devoluciones de material de los tecnicos al Deposito (las acepta la mercaderista).
-stockRouter.get("/transfers/deposit", authorize(...INVENTORY_ROLES), stockController.depositMaterialReturns);
-stockRouter.patch("/usages/:usageId", authorize(...INVENTORY_ROLES), stockController.updateUsage);
-stockRouter.delete("/usages/:usageId", authorize(...INVENTORY_ROLES), stockController.removeUsage);
+stockRouter.get("/transfers/deposit", authorizeInventory, stockController.depositMaterialReturns);
+stockRouter.patch("/usages/:usageId", authorizeInventory, stockController.updateUsage);
+stockRouter.delete("/usages/:usageId", authorizeInventory, stockController.removeUsage);
 
 // Carpetas virtuales "Tecnicos" y "Proyectos".
-stockRouter.get("/views/technicians", authorize(...INVENTORY_ROLES), stockController.technicians);
-stockRouter.get("/views/technicians/:userId", authorize(...INVENTORY_ROLES), stockController.technicianDetail);
+stockRouter.get("/views/technicians", authorizeInventory, stockController.technicians);
+stockRouter.get("/views/technicians/:userId", authorizeInventory, stockController.technicianDetail);
 stockRouter.patch(
   "/technicians/:userId/materials/:itemId",
-  authorize(...INVENTORY_ROLES),
+  authorizeInventory,
   stockController.adjustTechnicianMaterial,
 );
-stockRouter.get("/views/projects", authorize(...INVENTORY_ROLES), stockController.projects);
-stockRouter.get("/views/projects/:projectId", authorize(...INVENTORY_ROLES), stockController.projectDetail);
+stockRouter.get("/views/projects", authorizeInventory, stockController.projects);
+stockRouter.get("/views/projects/:projectId", authorizeInventory, stockController.projectDetail);
 
-stockRouter.get("/movements", authorize(...INVENTORY_ROLES), stockController.movements);
+stockRouter.get("/movements", authorizeInventory, stockController.movements);
 
 // Informes Excel/PDF.
-stockRouter.get("/export", authorize(...INVENTORY_ROLES), stockController.exportReport);
+stockRouter.get("/export", authorizeInventory, stockController.exportReport);

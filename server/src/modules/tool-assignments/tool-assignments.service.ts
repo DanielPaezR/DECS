@@ -2,7 +2,7 @@ import { InventoryItemType, Role, ToolTransferStatus } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
-import { INVENTORY_ROLES } from "../../middleware/auth.middleware";
+import { INVENTORY_ROLES, hasInventoryAccess } from "../../middleware/auth.middleware";
 import { notifyInventoryRoles, sendPushToUser } from "../../utils/push";
 import type {
   CreateToolAssignmentInput,
@@ -101,7 +101,7 @@ export async function listToolAssignments(filters: ListToolAssignmentsQuery) {
 export async function listVehicleToolAssignments(user: AuthUser, vehicleId: string, filters: ListToolAssignmentsQuery) {
   const vehicle = await getVehicleOrThrow(vehicleId);
   const isHolder = vehicle.assignedToId === user.id;
-  if (!isHolder && !INVENTORY_ROLES.includes(user.role)) {
+  if (!isHolder && !hasInventoryAccess(user)) {
     throw ApiError.forbidden(ErrorCode.VEHICLE_NOT_ASSIGNED_TO_YOU, "Este vehículo no está a tu cargo");
   }
   const assignments = await listToolAssignments({ ...filters, vehicleId, active: filters.active ?? true });
@@ -266,7 +266,7 @@ export async function requestToolTransfer(user: AuthUser, assignmentId: string, 
   } else {
     const vehicle = await getVehicleOrThrow(assignment.vehicleId!);
     const isVehicleHolder = vehicle.assignedToId === user.id;
-    if (!isVehicleHolder && !INVENTORY_ROLES.includes(user.role)) {
+    if (!isVehicleHolder && !hasInventoryAccess(user)) {
       throw ApiError.forbidden(ErrorCode.TOOL_NOT_ASSIGNED_TO_YOU, "Esta herramienta no está a tu cargo");
     }
   }
@@ -412,7 +412,7 @@ export async function resolveToolTransferRequest(
   // criterio que antes.
   const isDepositReturn = !existing.toUserId && !existing.toVehicleId;
   if (isDepositReturn) {
-    if (!INVENTORY_ROLES.includes(user.role)) {
+    if (!hasInventoryAccess(user)) {
       throw ApiError.forbidden(
         ErrorCode.TOOL_TRANSFER_NOT_YOURS_TO_RESOLVE,
         "Solo quien maneja el inventario puede recibir una devolución al Depósito",
@@ -428,7 +428,7 @@ export async function resolveToolTransferRequest(
   } else {
     const targetVehicle = await getVehicleOrThrow(existing.toVehicleId!);
     const isVehicleHolder = targetVehicle.assignedToId === user.id;
-    if (!isVehicleHolder && !INVENTORY_ROLES.includes(user.role)) {
+    if (!isVehicleHolder && !hasInventoryAccess(user)) {
       throw ApiError.forbidden(
         ErrorCode.TOOL_TRANSFER_NOT_YOURS_TO_RESOLVE,
         "Solo quien recibe la herramienta puede aprobar o rechazar esta solicitud",

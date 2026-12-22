@@ -36,7 +36,11 @@ const ROLE_FEATURE_DEFAULTS: Partial<Record<Role, Record<Feature, boolean>>> = {
     USUARIOS: true,
     PROYECTOS: true,
     CLIENTES: true,
-    INVENTARIO: true,
+    // Para Supervisor, "Inventario" es gestionar el inventario como el
+    // Mercaderista (Deposito, entregas, compras). Apagado por defecto: lo de
+    // siempre (ver el catalogo, pedir materiales, flota) no depende de esto,
+    // ver requireFeature.middleware.ts.
+    INVENTARIO: false,
     EVIDENCIAS: true,
     FACTURAS: false,
     EMERGENCIAS: true,
@@ -80,6 +84,23 @@ export async function hasFeatureAccess(userId: string, role: Role, feature: Feat
   return ROLE_FEATURE_DEFAULTS[role]?.[feature] ?? false;
 }
 
+// Lo pide cada peticion de un Supervisor (ver authenticate): se guarda 30 s y
+// se olvida apenas alguien le cambia los permisos.
+const SUPERVISOR_INVENTORY_TTL_MS = 30 * 1000;
+const supervisorInventoryCache = new Map<string, { granted: boolean; expiresAt: number }>();
+
+/** Un Supervisor al que le dieron "Inventario" en Permisos gestiona el
+ * inventario igual que el Mercaderista. */
+export async function supervisorHasInventory(userId: string): Promise<boolean> {
+  const cached = supervisorInventoryCache.get(userId);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.granted;
+  }
+  const granted = await hasFeatureAccess(userId, Role.SUPERVISOR, Feature.INVENTARIO);
+  supervisorInventoryCache.set(userId, { granted, expiresAt: Date.now() + SUPERVISOR_INVENTORY_TTL_MS });
+  return granted;
+}
+
 async function getTargetUserOrThrow(userId: string) {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true } });
   if (!user) {
@@ -118,6 +139,7 @@ export async function setFeatureAccess(
     update: { granted, grantedById },
     create: { userId: targetUserId, feature, granted, grantedById },
   });
+  supervisorInventoryCache.delete(targetUserId);
 
   return getEffectivePermissions(targetUserId);
 }

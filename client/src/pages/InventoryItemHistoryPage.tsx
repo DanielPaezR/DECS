@@ -5,7 +5,7 @@ import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { PageHeader } from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
-import { isInventoryRole } from "../types/auth";
+import { canManageInventory } from "../types/auth";
 import type { InventoryItem, ToolAssignment, ToolAssignmentVehicle } from "../types/inventory";
 
 function formatDateTime(iso: string): string {
@@ -35,7 +35,7 @@ function holderName(user: { name: string } | null, vehicle: ToolAssignmentVehicl
  */
 export function InventoryItemHistoryPage() {
   const { t } = useTranslation(["inventory", "toolAssignments", "common"]);
-  const { user } = useAuth();
+  const { user, permissions } = useAuth();
   const { itemId } = useParams<{ itemId: string }>();
 
   const [item, setItem] = useState<InventoryItem | null>(null);
@@ -73,7 +73,7 @@ export function InventoryItemHistoryPage() {
     return null;
   }
 
-  if (!isInventoryRole(user.role)) {
+  if (!canManageInventory(user.role, permissions)) {
     return <Navigate to="/" replace />;
   }
 

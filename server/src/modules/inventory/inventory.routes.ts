@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { Feature } from "@prisma/client";
-import { authenticate, authorize, INVENTORY_ROLES } from "../../middleware/auth.middleware";
+import { authenticate, authorizeInventory } from "../../middleware/auth.middleware";
 import { imageUpload } from "../../config/storage";
 import { requireFeature } from "../../middleware/requireFeature.middleware";
 import * as inventoryController from "./inventory.controller";
@@ -18,31 +18,31 @@ inventoryRouter.get("/", inventoryController.list);
 
 // Carpetas: antes de "/:itemId" para que "folders" no se lea como un id.
 inventoryRouter.get("/folders", inventoryController.listFolders);
-inventoryRouter.post("/folders", authorize(...INVENTORY_ROLES), imageUpload.single("photo"), inventoryController.createFolder);
+inventoryRouter.post("/folders", authorizeInventory, imageUpload.single("photo"), inventoryController.createFolder);
 inventoryRouter.patch(
   "/folders/:folderId",
-  authorize(...INVENTORY_ROLES),
+  authorizeInventory,
   imageUpload.single("photo"),
   inventoryController.renameFolder,
 );
-inventoryRouter.delete("/folders/:folderId", authorize(...INVENTORY_ROLES), inventoryController.removeFolder);
+inventoryRouter.delete("/folders/:folderId", authorizeInventory, inventoryController.removeFolder);
 // Compras de items que ya existen (con la foto de la factura).
-inventoryRouter.get("/purchases", authorize(...INVENTORY_ROLES), inventoryController.listPurchases);
+inventoryRouter.get("/purchases", authorizeInventory, inventoryController.listPurchases);
 inventoryRouter.post(
   "/purchases",
-  authorize(...INVENTORY_ROLES),
+  authorizeInventory,
   imageUpload.single("invoice"),
   inventoryController.createPurchaseBatch,
 );
-inventoryRouter.delete("/purchases/:purchaseId", authorize(...INVENTORY_ROLES), inventoryController.removePurchase);
+inventoryRouter.delete("/purchases/:purchaseId", authorizeInventory, inventoryController.removePurchase);
 inventoryRouter.post(
   "/:itemId/purchases",
-  authorize(...INVENTORY_ROLES),
+  authorizeInventory,
   imageUpload.single("invoice"),
   inventoryController.createPurchase,
 );
-inventoryRouter.post("/move", authorize(...INVENTORY_ROLES), inventoryController.moveItems);
+inventoryRouter.post("/move", authorizeInventory, inventoryController.moveItems);
 
-inventoryRouter.post("/", authorize(...INVENTORY_ROLES), imageUpload.single("photo"), inventoryController.create);
-inventoryRouter.patch("/:itemId", authorize(...INVENTORY_ROLES), imageUpload.single("photo"), inventoryController.update);
-inventoryRouter.delete("/:itemId", authorize(...INVENTORY_ROLES), inventoryController.remove);
+inventoryRouter.post("/", authorizeInventory, imageUpload.single("photo"), inventoryController.create);
+inventoryRouter.patch("/:itemId", authorizeInventory, imageUpload.single("photo"), inventoryController.update);
+inventoryRouter.delete("/:itemId", authorizeInventory, inventoryController.remove);

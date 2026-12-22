@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { Feature } from "@prisma/client";
-import { authenticate, authorize, INVENTORY_ROLES } from "../../middleware/auth.middleware";
+import { authenticate, authorizeInventory } from "../../middleware/auth.middleware";
 import { requireFeature } from "../../middleware/requireFeature.middleware";
 import * as materialRequestsController from "./material-requests.controller";
 
@@ -12,7 +12,7 @@ export const materialRequestsRouter = Router();
 materialRequestsRouter.use(authenticate, requireFeature(Feature.INVENTARIO));
 
 // Cola de trabajo de Mercaderista/Administrador/Gerente.
-materialRequestsRouter.get("/", authorize(...INVENTORY_ROLES), materialRequestsController.list);
+materialRequestsRouter.get("/", authorizeInventory, materialRequestsController.list);
 
 // Historial propio: cualquier autenticado ve solo lo que el mismo pidio (el
 // service filtra por requestedById, no hay authorize a nivel de ruta).
@@ -28,4 +28,4 @@ materialRequestsRouter.post("/", materialRequestsController.create);
 // Varias lineas de material para un proyecto, en un solo envio.
 materialRequestsRouter.post("/batch", materialRequestsController.createBatch);
 
-materialRequestsRouter.patch("/:requestId/resolve", authorize(...INVENTORY_ROLES), materialRequestsController.resolve);
+materialRequestsRouter.patch("/:requestId/resolve", authorizeInventory, materialRequestsController.resolve);

@@ -4,6 +4,7 @@ import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import type { AdvanceRequest } from "../types/advance";
 import { formatCurrency } from "../utils/formatCurrency";
+import { requestAlertsRefresh } from "../types/alerts";
 
 /** Cola de solicitudes de adelanto pendientes (Administrador/Gerente), arriba
  * de la liquidacion: aprobar crea el adelanto de sueldo que la liquidacion y
@@ -35,6 +36,7 @@ export function AdvanceRequestsQueue() {
     setResolvingId(requestId);
     try {
       await apiClient.patch(`/advances/${requestId}/resolve`, { approved });
+      requestAlertsRefresh();
       await load();
     } catch (resolveError) {
       setError(translateApiError(t, resolveError));

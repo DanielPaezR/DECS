@@ -11,5 +11,6 @@
     "FACTURAS": "Facturas",
     "EMERGENCIAS": "Emergencias",
     "REPORTES": "Reportes"
-  }
+  },
+  "supervisorInventoryHint": "Supervisor con Inventario: maneja el inventario igual que el Mercaderista (Depósito, entregas, compras, solicitudes). Sin Inventario sigue pudiendo ver el catálogo y pedir materiales."
 }

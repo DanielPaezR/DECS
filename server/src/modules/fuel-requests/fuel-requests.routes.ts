@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { Feature } from "@prisma/client";
-import { authenticate, authorize, INVENTORY_ROLES } from "../../middleware/auth.middleware";
+import { authenticate, authorizeInventory } from "../../middleware/auth.middleware";
 import { requireFeature } from "../../middleware/requireFeature.middleware";
 import * as fuelRequestsController from "./fuel-requests.controller";
 
@@ -12,7 +12,7 @@ export const fuelRequestsRouter = Router();
 fuelRequestsRouter.use(authenticate, requireFeature(Feature.INVENTARIO));
 
 // Cola de trabajo de Mercaderista/Administrador/Gerente.
-fuelRequestsRouter.get("/", authorize(...INVENTORY_ROLES), fuelRequestsController.list);
+fuelRequestsRouter.get("/", authorizeInventory, fuelRequestsController.list);
 
 // Historial propio: cualquier autenticado ve solo lo que el mismo pidio (el
 // service filtra por requestedById, no hay authorize a nivel de ruta).
@@ -23,4 +23,4 @@ fuelRequestsRouter.get("/mine", fuelRequestsController.listMine);
 // POST /material-requests.
 fuelRequestsRouter.post("/", fuelRequestsController.create);
 
-fuelRequestsRouter.patch("/:requestId/resolve", authorize(...INVENTORY_ROLES), fuelRequestsController.resolve);
+fuelRequestsRouter.patch("/:requestId/resolve", authorizeInventory, fuelRequestsController.resolve);

@@ -25,6 +25,14 @@ export function requireFeature(feature: Feature) {
       return;
     }
 
+    // Supervisor: "Inventario" solo decide si gestiona el inventario (eso lo
+    // revisa authorizeInventory en cada ruta). Ver el catalogo, pedir
+    // materiales y la flota los tiene siempre, como antes.
+    if (feature === Feature.INVENTARIO && req.user.role === Role.SUPERVISOR) {
+      next();
+      return;
+    }
+
     const allowed = await hasFeatureAccess(req.user.id, req.user.role, feature);
     if (!allowed) {
       throw ApiError.forbidden(ErrorCode.FEATURE_ACCESS_DENIED, "No tienes acceso a esta sección");

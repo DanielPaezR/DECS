@@ -10,7 +10,7 @@ import { EMPTY_HISTORY_FILTER, arubaDayKey, matchesHistory } from "../utils/hist
 import type { HistoryFilterValue } from "../utils/historyFilter";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
-import { isInventoryRole } from "../types/auth";
+import { canManageInventory } from "../types/auth";
 import { FUEL_REQUEST_STATUSES } from "../types/vehicle";
 import type { FuelRequest, FuelRequestStatus } from "../types/vehicle";
 
@@ -34,7 +34,7 @@ type ResolveAction = "COMPLETADA" | "RECHAZADA";
 
 export function FuelRequestsPage() {
   const { t } = useTranslation(["fuelRequests", "common"]);
-  const { user } = useAuth();
+  const { user, permissions } = useAuth();
 
   const [requests, setRequests] = useState<FuelRequest[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -120,7 +120,7 @@ export function FuelRequestsPage() {
 
   // Cola de gestion: solo Mercaderista/Administrador/Gerente (ver
   // fuel-requests.routes.ts, mismo INVENTORY_ROLES que material-requests).
-  if (!isInventoryRole(user.role)) {
+  if (!canManageInventory(user.role, permissions)) {
     return <Navigate to="/" replace />;
   }
 

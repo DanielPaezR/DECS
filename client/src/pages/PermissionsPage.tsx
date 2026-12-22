@@ -99,6 +99,7 @@ export function PermissionsPage() {
     <div className="permissions-page">
       <PageHeader title={t("title", { ns: "permissions" })} />
       <p className="form-hint">{t("hint", { ns: "permissions" })}</p>
+      <p className="form-hint">{t("supervisorInventoryHint", { ns: "permissions" })}</p>
 
       {isLoading && <p className="page-loading">{t("loading", { ns: "common" })}</p>}
 

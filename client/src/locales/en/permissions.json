@@ -11,5 +11,6 @@
     "FACTURAS": "Invoices",
     "EMERGENCIAS": "Emergencies",
     "REPORTES": "Reports"
-  }
+  },
+  "supervisorInventoryHint": "Supervisor with Inventory: manages the inventory like the stock clerk (Deposit, deliveries, purchases, requests). Without it they can still see the catalog and request materials."
 }

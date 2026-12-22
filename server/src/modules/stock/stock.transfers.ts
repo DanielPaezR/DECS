@@ -2,7 +2,7 @@ import { InventoryItemType, MaterialTransferStatus, Prisma, Role } from "@prisma
 import { prisma } from "../../config/prisma";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
-import { INVENTORY_ROLES } from "../../middleware/auth.middleware";
+import { hasInventoryAccess } from "../../middleware/auth.middleware";
 import { notifyInventoryRoles, sendPushToUser } from "../../utils/push";
 import { itemSummarySelect } from "./stock.service";
 import type { CreateUserMaterialTransferInput, ResolveUserMaterialTransferInput } from "./stock.validators";
@@ -163,7 +163,7 @@ export async function resolveUserMaterialTransfer(
   // Deposito -- quien maneja inventario. Quien lo envio puede cancelarlo
   // (rechazarlo) mientras siga pendiente.
   const isDepositReturn = existing.toUserId === null;
-  const isRecipient = isDepositReturn ? INVENTORY_ROLES.includes(user.role) : existing.toUserId === user.id;
+  const isRecipient = isDepositReturn ? hasInventoryAccess(user) : existing.toUserId === user.id;
   const isSenderCancelling = existing.fromUserId === user.id && !input.approved;
   if (!isRecipient && !isSenderCancelling) {
     throw ApiError.forbidden(

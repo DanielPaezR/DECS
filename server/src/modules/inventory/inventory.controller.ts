@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import { asyncHandler } from "../../utils/asyncHandler";
 import * as inventoryService from "./inventory.service";
 import * as purchasesService from "./inventory.purchases";
-import { isInventoryRole } from "../../middleware/auth.middleware";
+import { hasInventoryAccess } from "../../middleware/auth.middleware";
 import {
   createInventoryItemSchema,
   createPurchaseBatchSchema,
@@ -15,7 +15,7 @@ import {
 } from "./inventory.validators";
 
 function canSeePrice(req: Request): boolean {
-  return Boolean(req.user && isInventoryRole(req.user.role));
+  return Boolean(req.user && hasInventoryAccess(req.user));
 }
 
 export const list = asyncHandler(async (req: Request, res: Response) => {

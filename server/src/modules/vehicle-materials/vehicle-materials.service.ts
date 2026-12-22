@@ -1,6 +1,6 @@
 import { InventoryItemType, MaterialTransferStatus, Role } from "@prisma/client";
 import { prisma } from "../../config/prisma";
-import { INVENTORY_ROLES } from "../../middleware/auth.middleware";
+import { hasInventoryAccess } from "../../middleware/auth.middleware";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
 import { sendPushToUser } from "../../utils/push";
@@ -56,7 +56,7 @@ async function getMaterialOrThrow(itemId: string) {
 
 /** Dueño de la Ban (trabajador asignado) o gestion de inventario. */
 function assertCanActOnVehicle(user: AuthUser, vehicle: { assignedToId: string | null }) {
-  if (vehicle.assignedToId !== user.id && !INVENTORY_ROLES.includes(user.role)) {
+  if (vehicle.assignedToId !== user.id && !hasInventoryAccess(user)) {
     throw ApiError.forbidden(ErrorCode.VEHICLE_NOT_ASSIGNED_TO_YOU, "Este vehículo no está a tu cargo");
   }
 }
@@ -205,7 +205,7 @@ export async function resolveTransfer(user: AuthUser, transferId: string, input:
   // inventario solo si esa Ban no tiene a nadie asignado, o si el destino es
   // el deposito (nadie mas puede aceptar la devolucion).
   const destinationHolderId = existing.toVehicle?.assignedToId ?? null;
-  const canResolve = destinationHolderId ? destinationHolderId === user.id : INVENTORY_ROLES.includes(user.role);
+  const canResolve = destinationHolderId ? destinationHolderId === user.id : hasInventoryAccess(user);
   if (!canResolve) {
     throw ApiError.forbidden(
       ErrorCode.MATERIAL_TRANSFER_NOT_YOURS_TO_RESOLVE,

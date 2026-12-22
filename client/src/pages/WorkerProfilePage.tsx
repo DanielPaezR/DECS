@@ -11,7 +11,7 @@ import { WorkerDocumentCard } from "../components/WorkerDocumentCard";
 import { WorkerInventorySection } from "../components/WorkerInventorySection";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
-import { isInventoryRole, isManagerRole, isTopManagerRole, isInventoryHolderRole } from "../types/auth";
+import { isManagerRole, isTopManagerRole, isInventoryHolderRole, canManageInventory } from "../types/auth";
 import type { SalaryAdjustment, SalaryAdjustmentType } from "../types/salaryAdjustment";
 import type { SalaryRaise } from "../types/salaryRaise";
 import type { WorkerDocument } from "../types/workerDocument";
@@ -64,7 +64,7 @@ function profileToFormState(profile: WorkerProfile): EditFormState {
 
 export function WorkerProfilePage() {
   const { t } = useTranslation(["users", "common", "teamMap", "projects"]);
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, permissions } = useAuth();
   const { userId } = useParams<{ userId: string }>();
 
   const isTopManager = Boolean(currentUser && isTopManagerRole(currentUser.role));
@@ -742,7 +742,7 @@ export function WorkerProfilePage() {
             </dl>
           </section>
 
-          {isInventoryRole(currentUser.role) &&
+          {canManageInventory(currentUser.role, permissions) &&
             (profile.user.role === "TRABAJADOR_CAMPO" || profile.user.role === "SUPERVISOR") && (
               <WorkerInventorySection userId={userId} role={profile.user.role} isActive={profile.user.isActive} />
             )}

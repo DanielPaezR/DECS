@@ -4,6 +4,7 @@ import { ApiError } from "../utils/ApiError";
 import { ErrorCode } from "../utils/errorCodes";
 import { verifyAccessToken } from "../utils/jwt";
 import { isUserActive } from "../utils/userActivity";
+import { supervisorHasInventory } from "../modules/permissions/permissions.service";
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -12,6 +13,8 @@ declare global {
       user?: {
         id: string;
         role: Role;
+        /** Supervisor con "Inventario" en Permisos: gestiona el inventario. */
+        inventoryAccess?: boolean;
       };
     }
   }
@@ -36,11 +39,12 @@ export function authenticate(req: Request, _res: Response, next: NextFunction) {
 
   // Cuenta desactivada: el token deja de servir aunque no haya vencido.
   isUserActive(payload.sub)
-    .then((active) => {
+    .then(async (active) => {
       if (!active) {
         throw ApiError.unauthorized(ErrorCode.INVALID_SESSION, "Sesión inválida, vuelva a iniciar sesión");
       }
-      req.user = { id: payload.sub, role: payload.role };
+      const inventoryAccess = payload.role === Role.SUPERVISOR ? await supervisorHasInventory(payload.sub) : undefined;
+      req.user = { id: payload.sub, role: payload.role, ...(inventoryAccess ? { inventoryAccess } : {}) };
       next();
     })
     .catch(next);
@@ -74,4 +78,21 @@ export const INVENTORY_ROLES: Role[] = [Role.MERCADERISTA, Role.ADMINISTRADOR, R
 
 export function isInventoryRole(role: Role): boolean {
   return INVENTORY_ROLES.includes(role);
+}
+
+/** Gestiona el inventario: los INVENTORY_ROLES, o un Supervisor al que le
+ * dieron "Inventario" en Permisos (ver authenticate). */
+export function hasInventoryAccess(user: { role: Role; inventoryAccess?: boolean }): boolean {
+  return isInventoryRole(user.role) || user.inventoryAccess === true;
+}
+
+/** Como authorize(...INVENTORY_ROLES), contando al Supervisor con "Inventario". */
+export function authorizeInventory(req: Request, _res: Response, next: NextFunction) {
+  if (!req.user) {
+    throw ApiError.unauthorized();
+  }
+  if (!hasInventoryAccess(req.user)) {
+    throw ApiError.forbidden();
+  }
+  next();
 }

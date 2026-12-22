@@ -6,7 +6,7 @@ import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { PageHeader } from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
-import { isInventoryRole } from "../types/auth";
+import { canManageInventory } from "../types/auth";
 import type { User } from "../types/auth";
 import type { InventoryItem, ToolAssignment, ToolAssignmentVehicle } from "../types/inventory";
 import type { Vehicle } from "../types/vehicle";
@@ -29,7 +29,7 @@ function holderName(user: { name: string } | null, vehicle: ToolAssignmentVehicl
 
 export function ToolAssignmentsPage() {
   const { t } = useTranslation(["toolAssignments", "common"]);
-  const { user } = useAuth();
+  const { user, permissions } = useAuth();
 
   const [assignments, setAssignments] = useState<ToolAssignment[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -133,7 +133,7 @@ export function ToolAssignmentsPage() {
   }
 
   // Solo Mercaderista/Jefe (ver tool-assignments.routes.ts).
-  if (!isInventoryRole(user.role)) {
+  if (!canManageInventory(user.role, permissions)) {
     return <Navigate to="/" replace />;
   }
 

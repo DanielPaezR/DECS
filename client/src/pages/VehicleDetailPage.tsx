@@ -11,7 +11,7 @@ import { PageHeader } from "../components/PageHeader";
 import { VehicleMaterialsReadOnly } from "../components/VehicleMaterialsReadOnly";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
-import { isInventoryRole, isManagerRole } from "../types/auth";
+import { isManagerRole, canManageInventory } from "../types/auth";
 import type { User } from "../types/auth";
 import type { ToolAssignment, ToolAssignmentVehicle } from "../types/inventory";
 import type { FuelLog, Vehicle, VehicleIncidentReport } from "../types/vehicle";
@@ -41,7 +41,7 @@ function formatDateTime(iso: string): string {
 
 export function VehicleDetailPage() {
   const { t } = useTranslation(["vehicles", "common"]);
-  const { user } = useAuth();
+  const { user, permissions } = useAuth();
   const { vehicleId } = useParams<{ vehicleId: string }>();
 
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
@@ -153,7 +153,7 @@ export function VehicleDetailPage() {
       void loadVehicle(vehicleId);
       void loadFuelLogs(vehicleId);
       void loadIncidents(vehicleId);
-      if (user && isInventoryRole(user.role)) {
+      if (user && canManageInventory(user.role, permissions)) {
         void loadInventory(vehicleId, !showReturnedTools);
         void loadTransferFormOptions();
       }
@@ -349,7 +349,7 @@ export function VehicleDetailPage() {
 
           <VehicleMaterialsReadOnly vehicleId={vehicleId} />
 
-          {isInventoryRole(user.role) && (
+          {canManageInventory(user.role, permissions) && (
             <section>
               <div className="page-header">
                 <h2 className="section-label">{t("inventorySection")}</h2>

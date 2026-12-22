@@ -6,6 +6,8 @@ export interface BottomTab {
   to: string;
   icon: LucideIcon;
   label: string;
+  /** Pendientes en esa pestaña: pone el puntico rojo encima del icono. */
+  badge?: number;
 }
 
 interface BottomTabBarProps {
@@ -20,9 +22,16 @@ interface BottomTabBarProps {
 export function BottomTabBar({ tabs, ariaLabel }: BottomTabBarProps) {
   return (
     <nav className="bottom-tabbar" aria-label={ariaLabel}>
-      {tabs.map(({ key, to, icon: Icon, label }) => (
+      {tabs.map(({ key, to, icon: Icon, label, badge = 0 }) => (
         <NavLink key={key} to={to} className={({ isActive }) => (isActive ? "bottom-tab active" : "bottom-tab")}>
-          <Icon size={22} aria-hidden="true" />
+          <span className="bottom-tab__icon">
+            <Icon size={22} aria-hidden="true" />
+            {badge > 0 && (
+              <span className="unread-badge" aria-label={String(badge)}>
+                {badge > 9 ? "9+" : badge}
+              </span>
+            )}
+          </span>
           <span>{label}</span>
         </NavLink>
       ))}
