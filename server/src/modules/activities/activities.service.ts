@@ -221,7 +221,44 @@ export async function updateActivity(
 
 export async function deleteActivity(activityId: string) {
   await ensureActivityExists(activityId);
+  // La base borra en cascada las evidencias de la actividad, pero sus fotos y
+  // videos (y la imagen de referencia) quedaban para siempre en Cloudinary,
+  // ocupando espacio sin que nada los use. Se leen antes de borrar la fila y
+  // se borran despues, best-effort: un fallo de Cloudinary no debe impedir
+  // borrar la actividad.
+  const files = await prisma.activity.findUnique({
+    where: { id: activityId },
+    select: {
+      referenceImagePublicId: true,
+      referenceMediaType: true,
+      evidences: { select: { imagePublicId: true, mediaType: true } },
+    },
+  });
+
   await prisma.activity.delete({ where: { id: activityId } });
+
+  const toDelete: { publicId: string; resourceType: "image" | "video" }[] = [];
+  if (files?.referenceImagePublicId) {
+    toDelete.push({
+      publicId: files.referenceImagePublicId,
+      resourceType: files.referenceMediaType === MediaType.VIDEO ? "video" : "image",
+    });
+  }
+  for (const evidence of files?.evidences ?? []) {
+    if (evidence.imagePublicId) {
+      toDelete.push({
+        publicId: evidence.imagePublicId,
+        resourceType: evidence.mediaType === MediaType.VIDEO ? "video" : "image",
+      });
+    }
+  }
+  for (const file of toDelete) {
+    try {
+      await deleteImage(file.publicId, file.resourceType);
+    } catch (error) {
+      console.error(`No se pudo borrar de Cloudinary un archivo de la actividad ${activityId} (public_id ${file.publicId}):`, error);
+    }
+  }
 }
 
 const WORKER_ALLOWED_TRANSITIONS: ActivityStatus[] = [

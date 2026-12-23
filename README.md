@@ -144,6 +144,22 @@ archivo después con `cloudinary.uploader.destroy`).
 Esto reemplaza el enfoque anterior de disco local + Railway Volume — no hace
 falta montar ningún Volume para evidencias.
 
+### Medir y limpiar el espacio en Cloudinary
+
+`server/scripts/limpiar-cloudinary.mjs` usa las mismas variables que el
+servidor, así que se corre desde la shell de Railway del servicio:
+
+- `node scripts/limpiar-cloudinary.mjs uso`: créditos usados de la cuenta
+  (almacenamiento, tráfico, transformaciones), cuánto ocupa cada carpeta de
+  `decs/` y los 15 archivos más pesados. No toca nada.
+- `node scripts/limpiar-cloudinary.mjs huerfanos`: lista los archivos de
+  `decs/` que la base ya no usa (de más de 2 días). No toca nada.
+- `node scripts/limpiar-cloudinary.mjs huerfanos --si`: los **borra** de
+  Cloudinary. No se puede deshacer.
+
+Borrar una actividad borra también los archivos de sus evidencias y su imagen
+de referencia (antes quedaban en Cloudinary aunque la base ya no los usara).
+
 ### Fotos de marcación de horario (retención de 2 meses)
 
 Marcar ENTRADA exige una foto tomada en el momento (control anti-fraude, ver
