@@ -66,5 +66,7 @@
   },
   "materialsSection": "Materials in the van",
   "materialsEmpty": "No materials registered in this van",
-  "materialsQuantity": "Quantity"
+  "materialsQuantity": "Quantity",
+  "photoLabel": "Vehicle photo",
+  "removePhoto": "Remove photo"
 }

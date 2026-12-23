@@ -66,5 +66,7 @@
   },
   "materialsSection": "Material den e Ban",
   "materialsEmpty": "No tin material registrá den e Ban aki",
-  "materialsQuantity": "Kantidad"
+  "materialsQuantity": "Kantidad",
+  "photoLabel": "Potrèt di vehíkulo",
+  "removePhoto": "Kita potrèt"
 }

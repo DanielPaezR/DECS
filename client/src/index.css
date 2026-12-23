@@ -6233,3 +6233,51 @@ select {
   font-size: 10px;
   line-height: 16px;
 }
+
+/* Flota: foto del carro/Ban a la izquierda de la tarjeta. */
+.card a.card-link.vehicle-card {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.vehicle-card__photo {
+  flex: 0 0 88px;
+  width: 88px;
+  height: 88px;
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  font-size: 2.2rem;
+}
+
+.vehicle-card__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.vehicle-card__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vehicle-photo-current {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.vehicle-photo-current img {
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  border-radius: 10px;
+}

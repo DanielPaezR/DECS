@@ -66,5 +66,7 @@
   },
   "materialsSection": "Materiales en la Ban",
   "materialsEmpty": "No hay materiales registrados en esta Ban",
-  "materialsQuantity": "Cantidad"
+  "materialsQuantity": "Cantidad",
+  "photoLabel": "Foto del vehículo",
+  "removePhoto": "Quitar foto"
 }

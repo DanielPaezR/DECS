@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { PhotoInput } from "../components/PhotoInput";
+import { MediaFilePreview } from "../components/MediaFilePreview";
+import { thumbnailUrl } from "../utils/cloudinaryUrl";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate } from "react-router-dom";
@@ -63,6 +66,8 @@ export function VehiclesPage() {
   const [form, setForm] = useState<VehicleFormState>(EMPTY_FORM);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [removePhoto, setRemovePhoto] = useState(false);
 
   const [vehicleToDelete, setVehicleToDelete] = useState<Vehicle | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -105,10 +110,14 @@ export function VehiclesPage() {
     return <Navigate to="/" replace />;
   }
 
+  const editingPhotoUrl = vehicles?.find((vehicle) => vehicle.id === editingVehicleId)?.photoUrl ?? null;
+
   function openCreateForm() {
     setEditingVehicleId(null);
     setForm(EMPTY_FORM);
     setFormError(null);
+    setPhoto(null);
+    setRemovePhoto(false);
     setIsFormOpen(true);
   }
 
@@ -116,6 +125,8 @@ export function VehiclesPage() {
     setEditingVehicleId(vehicle.id);
     setForm(vehicleToFormState(vehicle));
     setFormError(null);
+    setPhoto(null);
+    setRemovePhoto(false);
     setIsFormOpen(true);
   }
 
@@ -134,10 +145,20 @@ export function VehiclesPage() {
         status: form.status,
         notes: form.notes || undefined,
       };
+      let vehicleId = editingVehicleId;
       if (editingVehicleId) {
         await apiClient.patch(`/vehicles/${editingVehicleId}`, payload);
       } else {
-        await apiClient.post("/vehicles", payload);
+        const created = await apiClient.post<{ vehicle: Vehicle }>("/vehicles", payload);
+        vehicleId = created.data.vehicle.id;
+      }
+      // La foto va aparte (multipart), despues de guardar los datos.
+      if (vehicleId && photo) {
+        const formData = new FormData();
+        formData.append("photo", photo);
+        await apiClient.put(`/vehicles/${vehicleId}/photo`, formData);
+      } else if (vehicleId && removePhoto) {
+        await apiClient.delete(`/vehicles/${vehicleId}/photo`);
       }
       setIsFormOpen(false);
       await loadVehicles();
@@ -233,6 +254,24 @@ export function VehiclesPage() {
             {t("notesLabel")}
             <textarea value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} />
           </label>
+          <div className="photo-field">
+            <span>{t("photoLabel")}</span>
+            <PhotoInput
+              onChange={(file) => {
+                setPhoto(file);
+                setRemovePhoto(false);
+              }}
+            />
+          </div>
+          {photo && <MediaFilePreview file={photo} />}
+          {!photo && editingPhotoUrl && !removePhoto && (
+            <div className="vehicle-photo-current">
+              <img src={thumbnailUrl(editingPhotoUrl)} alt="" />
+              <button type="button" className="link-button" onClick={() => setRemovePhoto(true)}>
+                {t("removePhoto")}
+              </button>
+            </div>
+          )}
           {formError && (
             <p className="form-error" role="alert">
               {formError}
@@ -266,7 +305,11 @@ export function VehiclesPage() {
           <ul className="card-list">
             {vehicles.map((vehicle) => (
               <li key={vehicle.id} className="card">
-                <Link to={`/vehicles/${vehicle.id}`} className="card-link">
+                <Link to={`/vehicles/${vehicle.id}`} className="card-link vehicle-card">
+                  <span className="vehicle-card__photo" aria-hidden="true">
+                    {vehicle.photoUrl ? <img src={thumbnailUrl(vehicle.photoUrl)} alt="" loading="lazy" /> : "🚐"}
+                  </span>
+                  <span className="vehicle-card__info">
                   <div className="card-header">
                     <span className="card-title">
                       {vehicle.plate} — {vehicle.brand} {vehicle.model}
@@ -282,6 +325,7 @@ export function VehiclesPage() {
                       : t("unassignedOption")}
                   </span>
                   {vehicle.notes && <p className="card-description">{vehicle.notes}</p>}
+                  </span>
                 </Link>
                 <div className="card-actions">
                   <button type="button" onClick={() => openEditForm(vehicle)}>

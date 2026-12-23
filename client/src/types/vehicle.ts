@@ -12,6 +12,7 @@ export interface Vehicle {
   assignedTo: { id: string; name: string } | null;
   status: VehicleStatus;
   notes: string | null;
+  photoUrl?: string | null;
   createdAt: string;
   updatedAt: string;
 }
