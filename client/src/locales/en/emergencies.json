@@ -54,7 +54,8 @@
   "mine": {
     "title": "My emergencies",
     "empty": "You don't have any emergencies assigned",
-    "directionsButton": "Get directions"
+    "directionsButton": "Get directions",
+    "activityHint": "Start the timer, upload photos or videos and mark the last evidence when you finish, same as your activities."
   },
   "reportedAt": "Reported {{date}}",
   "scheduledAt": "📅 Attend: {{date}}",

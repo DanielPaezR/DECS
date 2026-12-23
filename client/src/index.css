@@ -6281,3 +6281,15 @@ select {
   object-fit: cover;
   border-radius: 10px;
 }
+
+/* Mis emergencias: la tarjeta de la actividad dentro de la emergencia. */
+.emergency-activity {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.emergency-activity .card-list {
+  margin: 0;
+}

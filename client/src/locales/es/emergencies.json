@@ -54,7 +54,8 @@
   "mine": {
     "title": "Mis emergencias",
     "empty": "No tienes emergencias asignadas",
-    "directionsButton": "Cómo llegar"
+    "directionsButton": "Cómo llegar",
+    "activityHint": "Inicia el tiempo, sube las fotos o videos y marca la última evidencia al terminar, igual que en tus actividades."
   },
   "reportedAt": "Reportada el {{date}}",
   "scheduledAt": "📅 Atender: {{date}}",

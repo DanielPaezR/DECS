@@ -1,5 +1,6 @@
 import { ActivityPauseReason, ActivityStatus, EvidenceStatus, MediaType, Prisma, Role } from "@prisma/client";
 import { prisma } from "../../config/prisma";
+import { syncEmergencyFromActivity } from "../emergencies/emergency-activity-sync";
 import {
   ACTIVITY_REFERENCE_IMAGES_FOLDER,
   deleteImage,
@@ -28,6 +29,12 @@ const activityInclude = {
     orderBy: { pausedAt: "asc" },
   },
   _count: { select: { evidences: true } },
+} as const;
+
+/** Mismo shape que listMyActivities (lo que necesita MyActivityCard). */
+export const myActivityInclude = {
+  ...activityInclude,
+  project: { select: { id: true, name: true, address: true, mapsUrl: true, workType: true } },
 } as const;
 
 /** Un Trabajador de Campo solo ve actividades donde está asignado. */
@@ -291,6 +298,7 @@ export async function syncActivityAfterEvidenceReview(activityId: string, eviden
   const pending = await prisma.evidence.count({ where: { activityId, status: EvidenceStatus.PENDIENTE } });
   if (pending === 0) {
     await prisma.activity.update({ where: { id: activityId }, data: { status: ActivityStatus.COMPLETADA } });
+    await syncEmergencyFromActivity(activityId);
   }
 }
 
@@ -380,7 +388,7 @@ export async function updateActivityStatus(
     }
   }
 
-  return prisma.$transaction(async (tx) => {
+  const updated = await prisma.$transaction(async (tx) => {
     if (status === ActivityStatus.PENDIENTE) {
       await tx.activityPause.deleteMany({ where: { activityId } });
       await tx.activityAssignment.updateMany({ where: { activityId }, data: { startedAt: null, endedAt: null } });
@@ -428,6 +436,8 @@ export async function updateActivityStatus(
 
     return tx.activity.findUniqueOrThrow({ where: { id: activityId }, include: activityInclude });
   });
+  await syncEmergencyFromActivity(activityId);
+  return updated;
 }
 
 type Tx = Prisma.TransactionClient;

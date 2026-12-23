@@ -54,7 +54,8 @@
   "mine": {
     "title": "Mi emergensianan",
     "empty": "Bo no tin emergensia asigná",
-    "directionsButton": "Kon pa yega"
+    "directionsButton": "Kon pa yega",
+    "activityHint": "Kuminsá e tempu, subi potrèt òf video i marka e último evidensia ora bo kaba, mescos ku bo aktividatnan."
   },
   "reportedAt": "Reportá dia {{date}}",
   "scheduledAt": "📅 Atendé: {{date}}",

@@ -1,8 +1,14 @@
-import { EmergencyStatus, Role } from "@prisma/client";
+import { ActivityStatus, EmergencyStatus, Role } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
 import { sendPushToUser } from "../../utils/push";
+import { myActivityInclude } from "../activities/activities.service";
+import {
+  backfillEmergencyActivities,
+  ensureEmergencyActivity,
+  syncActivityFromEmergency,
+} from "./emergency-activity-sync";
 import type {
   AssignEmergencyInput,
   CreateEmergencyInput,
@@ -15,6 +21,7 @@ const emergencyInclude = {
   reportedBy: { select: { id: true, name: true } },
   project: { select: { id: true, name: true } },
   assignments: { include: { user: { select: { id: true, name: true } } } },
+  activity: { select: { id: true, status: true } },
 } as const;
 
 async function ensureProjectExists(projectId: string) {
@@ -75,6 +82,7 @@ export async function createEmergency(reporterId: string, input: CreateEmergency
 }
 
 export async function listEmergencies(filters: ListEmergenciesQuery) {
+  await backfillEmergencyActivities({});
   return prisma.emergency.findMany({
     where: { ...(filters.status ? { status: filters.status } : {}) },
     include: emergencyInclude,
@@ -85,9 +93,12 @@ export async function listEmergencies(filters: ListEmergenciesQuery) {
 /** Emergencias asignadas al trabajador autenticado — mismo criterio que
  * activities.service.ts listMyActivities. */
 export async function listMyEmergencies(userId: string) {
+  await backfillEmergencyActivities({ assignments: { some: { userId } } });
+  // La actividad completa: la pantalla del tecnico muestra la misma tarjeta
+  // que en Hoy (Iniciar, evidencias, terminar).
   return prisma.emergency.findMany({
     where: { assignments: { some: { userId } } },
-    include: emergencyInclude,
+    include: { ...emergencyInclude, activity: { include: myActivityInclude } },
     orderBy: { createdAt: "desc" },
   });
 }
@@ -109,7 +120,7 @@ export async function updateEmergency(emergencyId: string, input: UpdateEmergenc
     await ensureProjectExists(input.projectId);
   }
 
-  return prisma.emergency.update({
+  const updated = await prisma.emergency.update({
     where: { id: emergencyId },
     data: {
       ...(input.projectId !== undefined ? { projectId: input.projectId } : {}),
@@ -122,6 +133,8 @@ export async function updateEmergency(emergencyId: string, input: UpdateEmergenc
     },
     include: emergencyInclude,
   });
+  await syncActivityFromEmergency(emergencyId);
+  return updated;
 }
 
 /**
@@ -180,6 +193,9 @@ export async function assignWorker(emergencyId: string, input: AssignEmergencyIn
       });
     }
 
+    // La emergencia le llega al tecnico como una actividad.
+    await ensureEmergencyActivity(tx, emergencyId);
+
     return created;
   });
 
@@ -222,6 +238,15 @@ export async function resolveEmergency(emergencyId: string, input: ResolveEmerge
     );
   }
 
+  // Resuelta a mano antes de que el tecnico la empezara: su actividad ya no
+  // hace falta, se cancela para que no le quede pendiente.
+  if (existing.activityId) {
+    await prisma.activity.updateMany({
+      where: { id: existing.activityId, status: ActivityStatus.PENDIENTE },
+      data: { status: ActivityStatus.CANCELADA },
+    });
+  }
+
   return prisma.emergency.update({
     where: { id: emergencyId },
     data: {
@@ -236,6 +261,23 @@ export async function resolveEmergency(emergencyId: string, input: ResolveEmerge
 /** Borra una emergencia (cancelada o cargada por error). Sus asignaciones se
  * borran en cascada. */
 export async function deleteEmergency(emergencyId: string) {
-  await getEmergencyOrThrow(emergencyId);
+  const emergency = await getEmergencyOrThrow(emergencyId);
   await prisma.emergency.delete({ where: { id: emergencyId } });
+  // Su actividad se borra tambien si nadie la empezo; si ya tiene tiempo o
+  // evidencias se queda, para no perder ese registro.
+  if (emergency.activityId) {
+    const activity = await prisma.activity.findUnique({
+      where: { id: emergency.activityId },
+      select: { status: true, startedAt: true, _count: { select: { evidences: true, timeEntries: true } } },
+    });
+    if (
+      activity &&
+      activity.status === ActivityStatus.PENDIENTE &&
+      !activity.startedAt &&
+      activity._count.evidences === 0 &&
+      activity._count.timeEntries === 0
+    ) {
+      await prisma.activity.delete({ where: { id: emergency.activityId } });
+    }
+  }
 }
