@@ -2,6 +2,7 @@ import axios from "axios";
 import { apiClient } from "../api/client";
 import type { Activity } from "../types/activity";
 import type { Evidence } from "../types/evidence";
+import { compressVideo } from "./videoCompression";
 
 interface SignedVideoUpload {
   uploadUrl: string;
@@ -25,6 +26,8 @@ export class VideoTooLargeError extends Error {
 
 // Esperas entre reintentos de un mismo pedazo (con mala señal).
 const RETRY_DELAYS_MS = [2000, 4000, 8000, 15000, 30000];
+// Parte de la barra (0-100) que ocupa la compresion, cuando se comprime.
+const COMPRESS_SHARE = 30;
 // La firma de Cloudinary vale ~1 hora: se renueva antes por si la subida es lenta.
 const SIGNATURE_MAX_AGE_MS = 45 * 60 * 1000;
 
@@ -82,20 +85,29 @@ export async function uploadEvidenceVideoDirectWithActivity(
   onProgress?: (percent: number) => void,
   finish?: FinishWithEvidence,
 ): Promise<{ evidence: Evidence; activity: Activity | null }> {
+  // Primero se comprime en el telefono (ver videoCompression.ts): el porcentaje
+  // va de 0 a COMPRESS_SHARE mientras comprime y el resto mientras sube. Si no
+  // se puede comprimir, sigue con el original.
+  onProgress?.(0);
+  const video = await compressVideo(file, (fraction) => onProgress?.(Math.floor(fraction * COMPRESS_SHARE)));
+  const uploadShare = video === file ? 100 : 100 - COMPRESS_SHARE;
+  const uploadStart = 100 - uploadShare;
+  const report = (fraction: number) => onProgress?.(Math.min(99, uploadStart + Math.floor(fraction * uploadShare)));
+
   const sign = async () =>
     (await apiClient.post<{ upload: SignedVideoUpload }>(`/activities/${activityId}/evidences/video-upload`)).data.upload;
 
   let signed = await sign();
   let signedAt = Date.now();
-  if (file.size > signed.maxBytes) {
+  if (video.size > signed.maxBytes) {
     throw new VideoTooLargeError(signed.maxBytes);
   }
 
   const uploadId = newUploadId();
-  const total = file.size;
+  const total = video.size;
   let start = 0;
   let publicId: string | null = null;
-  onProgress?.(0);
+  report(0);
 
   while (start < total) {
     const end = Math.min(start + signed.chunkSize, total);
@@ -106,7 +118,7 @@ export async function uploadEvidenceVideoDirectWithActivity(
         signedAt = Date.now();
       }
       const form = new FormData();
-      form.append("file", file.slice(start, end), file.name || "video.mp4");
+      form.append("file", video.slice(start, end), video.name || "video.mp4");
       form.append("api_key", signed.apiKey);
       form.append("timestamp", String(signed.timestamp));
       form.append("signature", signed.signature);
@@ -121,7 +133,7 @@ export async function uploadEvidenceVideoDirectWithActivity(
           timeout: 120_000,
           onUploadProgress: (event) => {
             const sent = start + Math.min(event.loaded, end - start);
-            onProgress?.(Math.min(99, Math.floor((sent / total) * 100)));
+            report(sent / total);
           },
         });
         if (response.data.public_id) {
@@ -137,7 +149,7 @@ export async function uploadEvidenceVideoDirectWithActivity(
       }
     }
     start = end;
-    onProgress?.(Math.min(99, Math.floor((end / total) * 100)));
+    report(end / total);
   }
 
   if (!publicId) {
