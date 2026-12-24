@@ -60,7 +60,7 @@ async function review(token: string, evidenceId: string, status: "APROBADA" | "R
 }
 
 describe("actividades — se terminan al subir la ultima evidencia", () => {
-  it("la ultima evidencia la deja terminada a esa hora (por revisar) y cierra el tiempo", async () => {
+  it("la ultima evidencia la deja Realizada a esa hora (sin esperar revision) y cierra el tiempo", async () => {
     const { worker, activity } = await setup();
     const start = new Date(Date.now() - 2 * 60 * 60 * 1000);
     const finishedAt = new Date(Date.now() - 30 * 60 * 1000);
@@ -73,22 +73,21 @@ describe("actividades — se terminan al subir la ultima evidencia", () => {
 
     const last = await uploadVideo(worker.accessToken, activity.id, true, finishedAt);
     expect(last.status).toBe(201);
-    expect(last.body.activity.status).toBe("EN_REVISION");
+    expect(last.body.activity.status).toBe("COMPLETADA");
     expect(new Date(last.body.activity.completedAt).getTime()).toBe(finishedAt.getTime());
     const assignment = await prisma.activityAssignment.findFirstOrThrow({ where: { activityId: activity.id } });
     expect(assignment.endedAt?.getTime()).toBe(finishedAt.getTime());
   });
 
-  it("aprobar todo la deja realizada (COMPLETADA) sin cambiar la hora de terminado", async () => {
+  it("aprobar despues no cambia nada: sigue realizada con la misma hora", async () => {
     const { manager, worker, activity } = await setup();
     await setStatus(worker.accessToken, activity.id, "EN_PROGRESO");
     const one = await uploadVideo(worker.accessToken, activity.id, false);
     const two = await uploadVideo(worker.accessToken, activity.id, true);
     const completedAt = two.body.activity.completedAt;
 
+    expect(two.body.activity.status).toBe("COMPLETADA");
     await review(manager.accessToken, one.body.evidence.id, "APROBADA");
-    // Aun falta revisar la otra.
-    expect((await prisma.activity.findUniqueOrThrow({ where: { id: activity.id } })).status).toBe("EN_REVISION");
     await review(manager.accessToken, two.body.evidence.id, "APROBADA");
     const done = await prisma.activity.findUniqueOrThrow({ where: { id: activity.id } });
     expect(done.status).toBe("COMPLETADA");
@@ -112,12 +111,12 @@ describe("actividades — se terminan al subir la ultima evidencia", () => {
     expect(gap?.pausedAt.getTime()).toBe(finishedAt.getTime());
     expect(gap?.resumedAt?.getTime()).toBe(resumedAt.getTime());
 
-    // Vuelve a mandar la evidencia: otra vez por revisar.
+    // Vuelve a mandar la evidencia: queda realizada otra vez.
     const again = await uploadVideo(worker.accessToken, activity.id, true);
-    expect(again.body.activity.status).toBe("EN_REVISION");
+    expect(again.body.activity.status).toBe("COMPLETADA");
   });
 
-  it("Terminar sin ninguna evidencia no se puede; con evidencia pendiente queda por revisar", async () => {
+  it("Terminar sin ninguna evidencia no se puede; con evidencia sin revisar queda realizada", async () => {
     const { worker, activity } = await setup();
     await setStatus(worker.accessToken, activity.id, "EN_PROGRESO");
     const denied = await setStatus(worker.accessToken, activity.id, "COMPLETADA");
@@ -129,10 +128,10 @@ describe("actividades — se terminan al subir la ultima evidencia", () => {
     });
     const finished = await setStatus(worker.accessToken, activity.id, "COMPLETADA");
     expect(finished.status).toBe(200);
-    expect(finished.body.activity.status).toBe("EN_REVISION");
+    expect(finished.body.activity.status).toBe("COMPLETADA");
   });
 
-  it("gestion sigue sin poder darla por realizada sin evidencia aprobada", async () => {
+  it("gestion no puede darla por realizada sin ninguna evidencia", async () => {
     const { manager, activity } = await setup();
     const res = await setStatus(manager.accessToken, activity.id, "COMPLETADA");
     expect(res.status).toBe(400);

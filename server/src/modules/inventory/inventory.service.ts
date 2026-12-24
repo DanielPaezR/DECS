@@ -199,6 +199,34 @@ export async function updateInventoryItem(itemId: string, input: UpdateInventory
  * 500 sin traducir, no en el "error claro" pedido. Mas estricto que el
  * pedido original, pero es la unica forma de garantizar un error legible en
  * vez de un crash. */
+/**
+ * Borra el item de todo lado: stock de tecnicos y Bans, usos en proyectos,
+ * entregas, pases, compras y herramientas asignadas (con sus reportes y
+ * traspasos, en cascada). Las solicitudes de material quedan con el nombre
+ * escrito (itemId SetNull). Pensado para items duplicados; no se puede deshacer.
+ */
+export async function deleteInventoryItemEverywhere(itemId: string) {
+  const existing = await getItemOrThrow(itemId);
+  await prisma.$transaction([
+    prisma.toolAssignment.deleteMany({ where: { itemId } }),
+    prisma.materialUsage.deleteMany({ where: { itemId } }),
+    prisma.materialDelivery.deleteMany({ where: { itemId } }),
+    prisma.userMaterialTransfer.deleteMany({ where: { itemId } }),
+    prisma.materialTransfer.deleteMany({ where: { itemId } }),
+    prisma.userMaterialStock.deleteMany({ where: { itemId } }),
+    prisma.vehicleMaterialStock.deleteMany({ where: { itemId } }),
+    prisma.inventoryPurchase.deleteMany({ where: { itemId } }),
+    prisma.inventoryItem.delete({ where: { id: itemId } }),
+  ]);
+  if (existing.photoPublicId) {
+    try {
+      await deleteImage(existing.photoPublicId);
+    } catch (error) {
+      console.error(`No se pudo borrar la foto del ítem eliminado ${itemId} (public_id ${existing.photoPublicId}):`, error);
+    }
+  }
+}
+
 export async function deleteInventoryItem(itemId: string) {
   const existing = await getItemOrThrow(itemId);
 

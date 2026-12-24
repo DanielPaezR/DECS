@@ -101,7 +101,7 @@
     "resumeButton": "Reanudar",
     "pauseWhy": "¿Por qué la pausas?",
     "finishWithEvidence": "Es la última evidencia: terminé la actividad",
-    "finishWithEvidenceHint": "Queda terminada a esta hora. Cuando la revisen pasa a Realizada, o a Rechazada si hay que volver.",
+    "finishWithEvidenceHint": "Queda Realizada a esta hora. La gestión revisa las evidencias después; si rechazan una, la actividad vuelve para corregirla.",
     "rejectedHint": "La evidencia fue rechazada. Revisa el comentario, vuelve a hacerla o espera a que la reprogramen.",
     "resumeRejected": "Retomar"
   },
@@ -125,7 +125,7 @@
     "materialButton": "Material usado por el técnico",
     "evidenceTitle": "Subir evidencia por el técnico",
     "evidenceHint": "Para lo que el técnico mandó por WhatsApp o sin señal. Queda registrado que la subiste tú.",
-    "finishHint": "La actividad queda terminada a la hora que pongas abajo y pasa a revisión.",
+    "finishHint": "La actividad queda Realizada a la hora que pongas abajo.",
     "finishedAtLabel": "Hora en que el técnico terminó",
     "finishedAtFuture": "La hora en que terminó no puede ser en el futuro",
     "uploaded_one": "Listo: se subió 1 evidencia",

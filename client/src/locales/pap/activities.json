@@ -101,7 +101,7 @@
     "resumeButton": "Sigui",
     "pauseWhy": "Pakiko bo ta pausé?",
     "finishWithEvidence": "Esaki ta e último evidensia: mi a kaba e aktividat",
-    "finishWithEvidenceHint": "E ta keda kabá na e ora aki. Ora nan revisá, e ta pasa pa Realisá, òf Rechasá si mester hasi'é di nobo.",
+    "finishWithEvidenceHint": "E ta keda Realisá na e ora aki. Gestion ta revisá e evidensianan despues; si nan rechasá un, e aktividat ta bolbe pa drecha.",
     "rejectedHint": "Nan a rechasá e evidensia. Lesa e komentario, hasi'é di nobo òf warda pa nan reprográmé.",
     "resumeRejected": "Sigui"
   },
@@ -125,7 +125,7 @@
     "materialButton": "Material usá pa e tékniko",
     "evidenceTitle": "Subi evidensia pa e tékniko",
     "evidenceHint": "Pa loke e tékniko a manda pa WhatsApp òf sin señal. Ta keda registrá ku ta bo a sub'é.",
-    "finishHint": "E aktividat ta keda kabá na e ora ku bo pone abou i ta pasa pa revishon.",
+    "finishHint": "E aktividat ta keda Realisá na e ora ku bo pone abou.",
     "finishedAtLabel": "Ora ku e tékniko a kaba",
     "finishedAtFuture": "E ora ku el a kaba no por ta den futuro",
     "uploaded_one": "Kla: a subi 1 evidensia",

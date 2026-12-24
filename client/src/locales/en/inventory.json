@@ -59,5 +59,7 @@
   "bulkSubmit_other": "Save {{count}} items",
   "bulkSaved_one": "Done: {{count}} item saved.",
   "bulkSaved_other": "Done: {{count}} items saved.",
-  "deleteFolderWithItemsMessage": "Delete the folder \"{{name}}\"? It has {{count}} items and none are deleted: tools held by technicians stay visible in each technician's folder (and go back to the warehouse when returned), and the rest move to the warehouse."
+  "deleteFolderWithItemsMessage": "Delete the folder \"{{name}}\"? It has {{count}} items and none are deleted: tools held by technicians stay visible in each technician's folder (and go back to the warehouse when returned), and the rest move to the warehouse.",
+  "deleteEverywhereMessage": "\"{{name}}\" is held by a technician or van, or is in a project folder. Delete it everywhere? Its stock in technicians and vans, project usage, deliveries, transfers and purchases are removed. This can't be undone.",
+  "deleteEverywhereConfirm": "Delete everywhere"
 }

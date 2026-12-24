@@ -67,7 +67,7 @@ describe("gestion ayuda al tecnico en su actividad", () => {
     const evidence = await prisma.evidence.findFirstOrThrow({ where: { activityId: activity.id } });
     expect(evidence.uploadedById).toBe(gerente.user.id);
     const updated = await prisma.activity.findUniqueOrThrow({ where: { id: activity.id } });
-    expect(updated.status).toBe("EN_REVISION");
+    expect(updated.status).toBe("COMPLETADA");
     expect(updated.completedAt?.toISOString()).toBe(finishedAt);
   });
 

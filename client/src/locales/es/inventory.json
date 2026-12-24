@@ -59,5 +59,7 @@
   "bulkSubmit_other": "Guardar {{count}} ítems",
   "bulkSaved_one": "Listo: se guardó {{count}} ítem.",
   "bulkSaved_other": "Listo: se guardaron {{count}} ítems.",
-  "deleteFolderWithItemsMessage": "¿Eliminar la carpeta \"{{name}}\"? Tiene {{count}} ítems y no se borra ninguno: las herramientas que tienen los técnicos se siguen viendo en la carpeta de cada técnico (y al devolverlas vuelven al Depósito), y el resto pasa al Depósito."
+  "deleteFolderWithItemsMessage": "¿Eliminar la carpeta \"{{name}}\"? Tiene {{count}} ítems y no se borra ninguno: las herramientas que tienen los técnicos se siguen viendo en la carpeta de cada técnico (y al devolverlas vuelven al Depósito), y el resto pasa al Depósito.",
+  "deleteEverywhereMessage": "\"{{name}}\" lo tiene algún técnico, una Ban o está en la carpeta de un proyecto. ¿Eliminarlo de todo lado? Se quita el stock de técnicos y Bans, los usos en proyectos, las entregas, los pases y las compras de este ítem. No se puede deshacer.",
+  "deleteEverywhereConfirm": "Eliminar de todo lado"
 }
