@@ -5578,9 +5578,9 @@ th {
 }
 
 .send-tools {
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 0.5rem 0.75rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   margin: 0;
   min-width: 0;
 }
@@ -5621,7 +5621,8 @@ th {
   flex-shrink: 0;
 }
 
-.send-tools__item span:last-child {
+.send-tools__item > span:not(.material-picker__thumb) {
+  flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }

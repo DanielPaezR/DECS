@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { MaterialPicker } from "../components/MaterialPicker";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useOutletContext } from "react-router-dom";
@@ -308,26 +309,46 @@ export function VehicleSendPage() {
             )}
 
             {sendableTools.length > 0 && (
-              <fieldset className="send-tools">
-                <legend>{t("send.toolsLabel")}</legend>
-                <ul className="send-tools__list">
-                  {sendableTools.map((tool) => (
-                    <li key={tool.id}>
-                      <label className="send-tools__item">
-                        <input type="checkbox" checked={selectedTools.has(tool.id)} onChange={() => toggleTool(tool.id)} />
-                        {tool.item.photoUrl ? (
-                          <img src={thumbnailUrl(tool.item.photoUrl)} alt="" className="material-picker__thumb" loading="lazy" />
-                        ) : (
-                          <span className="material-picker__thumb material-picker__thumb--empty" aria-hidden="true">
-                            🔧
-                          </span>
-                        )}
-                        <span>{tool.item.name}</span>
-                      </label>
-                    </li>
-                  ))}
-                </ul>
-              </fieldset>
+              <div className="send-tools">
+                <span className="form-label">{t("send.toolsLabel")}</span>
+                {/* Igual que materiales: lupa, y la lista solo sale al tocarla. */}
+                <MaterialPicker
+                  items={sendableTools
+                    .filter((tool) => !selectedTools.has(tool.id))
+                    .map((tool) => ({ id: tool.id, name: tool.item.name, unit: "", photoUrl: tool.item.photoUrl }))}
+                  choice={null}
+                  onChoose={(choice) => choice?.itemId && toggleTool(choice.itemId)}
+                  placeholder={t("send.searchTools")}
+                  allowFreeText={false}
+                  emptyIcon="🔧"
+                />
+                {selectedTools.size > 0 && (
+                  <ul className="send-tools__list">
+                    {sendableTools
+                      .filter((tool) => selectedTools.has(tool.id))
+                      .map((tool) => (
+                        <li key={tool.id} className="send-tools__item">
+                          {tool.item.photoUrl ? (
+                            <img src={thumbnailUrl(tool.item.photoUrl)} alt="" className="material-picker__thumb" loading="lazy" />
+                          ) : (
+                            <span className="material-picker__thumb material-picker__thumb--empty" aria-hidden="true">
+                              🔧
+                            </span>
+                          )}
+                          <span>{tool.item.name}</span>
+                          <button
+                            type="button"
+                            className="material-picker__clear"
+                            aria-label={t("send.removeTool")}
+                            onClick={() => toggleTool(tool.id)}
+                          >
+                            ✕
+                          </button>
+                        </li>
+                      ))}
+                  </ul>
+                )}
+              </div>
             )}
 
             <label>

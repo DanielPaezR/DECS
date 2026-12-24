@@ -98,7 +98,9 @@
     "submitCount_one": "Enviar ({{count}})",
     "submitCount_other": "Enviar ({{count}})",
     "submitCount_zero": "Enviar",
-    "cancel": "Cancelar envío"
+    "cancel": "Cancelar envío",
+    "searchTools": "Busca la herramienta",
+    "removeTool": "Quitar herramienta"
   },
   "sendTools": {
     "formTitle": "Enviar herramientas",
