@@ -539,6 +539,8 @@ model Activity {
   evidences   Evidence[]
   materialUsages MaterialUsage[]
 
+  emergency Emergency?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -1441,6 +1443,10 @@ model Vehicle {
   status VehicleStatus @default(ACTIVO)
   notes  String?
 
+  // Foto del carro o la Ban, para reconocerlo rapido en Flota.
+  photoUrl      String?
+  photoPublicId String?
+
   fuelLogs        FuelLog[]
   fuelRequests    FuelRequest[]
   incidentReports VehicleIncidentReport[]
@@ -1717,6 +1723,13 @@ model Emergency {
   resolutionNote String?
 
   assignments EmergencyAssignment[]
+
+  // Actividad que se le crea al tecnico al asignarlo: ahi inicia el tiempo,
+  // sube evidencias y termina, igual que cualquier actividad. Cuando se
+  // aprueba (COMPLETADA) la emergencia queda RESUELTA sola (ver
+  // emergency-activity-sync.ts).
+  activityId String?   @unique
+  activity   Activity? @relation(fields: [activityId], references: [id], onDelete: SetNull)
 
   @@index([status])
   @@index([projectId])

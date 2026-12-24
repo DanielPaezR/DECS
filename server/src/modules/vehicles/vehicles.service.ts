@@ -1,6 +1,6 @@
 import { Role } from "@prisma/client";
 import { prisma } from "../../config/prisma";
-import { uploadImage, VEHICLE_INCIDENT_PHOTOS_FOLDER } from "../../config/storage";
+import { deleteImage, uploadImage, VEHICLE_INCIDENT_PHOTOS_FOLDER, VEHICLE_PHOTOS_FOLDER } from "../../config/storage";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
 import { notifyRoles, sendPushToUser } from "../../utils/push";
@@ -105,6 +105,41 @@ export async function updateVehicle(vehicleId: string, input: UpdateVehicleInput
   return prisma.vehicle.update({ where: { id: vehicleId }, data: input, include: vehicleInclude });
 }
 
+/** Pone (o cambia) la foto del vehiculo; la anterior se borra de Cloudinary. */
+export async function setVehiclePhoto(vehicleId: string, file: Express.Multer.File) {
+  const existing = await getVehicleOrThrow(vehicleId);
+  const uploaded = await uploadImage(file.buffer, { folder: VEHICLE_PHOTOS_FOLDER });
+  const vehicle = await prisma.vehicle.update({
+    where: { id: vehicleId },
+    data: { photoUrl: uploaded.url, photoPublicId: uploaded.publicId },
+    include: vehicleInclude,
+  });
+  await deleteVehiclePhotoBestEffort(existing.photoPublicId, vehicleId);
+  return vehicle;
+}
+
+export async function removeVehiclePhoto(vehicleId: string) {
+  const existing = await getVehicleOrThrow(vehicleId);
+  const vehicle = await prisma.vehicle.update({
+    where: { id: vehicleId },
+    data: { photoUrl: null, photoPublicId: null },
+    include: vehicleInclude,
+  });
+  await deleteVehiclePhotoBestEffort(existing.photoPublicId, vehicleId);
+  return vehicle;
+}
+
+async function deleteVehiclePhotoBestEffort(publicId: string | null, vehicleId: string) {
+  if (!publicId) {
+    return;
+  }
+  try {
+    await deleteImage(publicId);
+  } catch (error) {
+    console.error(`No se pudo borrar la foto anterior del vehiculo ${vehicleId} (public_id ${publicId}):`, error);
+  }
+}
+
 /** No se puede borrar un vehiculo con tanqueadas o incidentes registrados —
  * ambos tienen la FK en Restrict (ver schema.prisma) para no perder el
  * historial; este chequeo previo da un error claro en vez de dejar que la
@@ -124,7 +159,8 @@ export async function deleteVehicle(vehicleId: string) {
     );
   }
 
-  await prisma.vehicle.delete({ where: { id: vehicleId } });
+  const deleted = await prisma.vehicle.delete({ where: { id: vehicleId } });
+  await deleteVehiclePhotoBestEffort(deleted.photoPublicId, vehicleId);
 }
 
 /**

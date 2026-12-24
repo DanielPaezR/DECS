@@ -1,3 +1,4 @@
+import type { Activity } from "./activity";
 export const EMERGENCY_PRIORITIES = ["MEDIA", "ALTA", "URGENTE"] as const;
 export type EmergencyPriority = (typeof EMERGENCY_PRIORITIES)[number];
 
@@ -29,6 +30,8 @@ export interface Emergency {
   resolvedAt: string | null;
   resolutionNote: string | null;
   assignments: EmergencyAssignment[];
+  /** Actividad del tecnico para esta emergencia (Iniciar, evidencias, terminar). */
+  activity?: (Activity & { id: string }) | { id: string; status: string } | null;
 }
 
 /** "1 dic, 10:30 a. m." en la hora del celular. */

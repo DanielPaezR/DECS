@@ -32,6 +32,8 @@ vehiclesRouter.get("/", authorize(...MANAGERS, Role.MERCADERISTA), vehiclesContr
 vehiclesRouter.post("/", authorize(...MANAGERS), vehiclesController.create);
 vehiclesRouter.patch("/:id", authorize(...MANAGERS), vehiclesController.update);
 vehiclesRouter.delete("/:id", authorize(...MANAGERS), vehiclesController.remove);
+vehiclesRouter.put("/:id/photo", authorize(...MANAGERS), imageUpload.single("photo"), vehiclesController.setPhoto);
+vehiclesRouter.delete("/:id/photo", authorize(...MANAGERS), vehiclesController.removePhoto);
 
 // Cola de revision de incidentes (todos los vehiculos) — solo gestion,
 // mismo criterio que ToolIncidentReport.

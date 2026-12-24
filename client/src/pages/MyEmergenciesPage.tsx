@@ -4,7 +4,9 @@ import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router-dom";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
+import { MyActivityCard } from "../components/MyActivityCard";
 import { PageHeader } from "../components/PageHeader";
+import type { Activity } from "../types/activity";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
 import { isTimeTrackingRole } from "../types/auth";
@@ -20,6 +22,10 @@ function priorityBadgeClassName(priority: string): string {
 // para decidir a que responder primero.
 const PRIORITY_RANK: Record<EmergencyPriority, number> = { URGENTE: 0, ALTA: 1, MEDIA: 2 };
 
+function isFullActivity(activity: Emergency["activity"]): activity is Activity {
+  return !!activity && "assignments" in activity;
+}
+
 export function MyEmergenciesPage() {
   const { t } = useTranslation(["emergencies", "common"]);
   const { user } = useAuth();
@@ -28,8 +34,10 @@ export function MyEmergenciesPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  async function loadEmergencies() {
-    setIsLoading(true);
+  async function loadEmergencies(silent = false) {
+    if (!silent) {
+      setIsLoading(true);
+    }
     setErrorMessage(null);
     try {
       const response = await apiClient.get<{ emergencies: Emergency[] }>("/emergencies/mine");
@@ -45,6 +53,20 @@ export function MyEmergenciesPage() {
     void loadEmergencies();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // La tarjeta de la actividad cambio (inicio, pausa, evidencia, termino):
+  // se actualiza al instante y se recarga en silencio para traer el estado
+  // nuevo de la emergencia.
+  function handleActivityUpdated(updated: Activity) {
+    setEmergencies((list) =>
+      (list ?? []).map((emergency) =>
+        emergency.activity?.id === updated.id
+          ? { ...emergency, activity: { ...(emergency.activity as Activity), ...updated } }
+          : emergency,
+      ),
+    );
+    void loadEmergencies(true);
+  }
 
   if (!user) {
     return null;
@@ -96,6 +118,15 @@ export function MyEmergenciesPage() {
                   {t("resolvedLabel", { ns: "emergencies" })}
                   {emergency.resolutionNote ? `: ${emergency.resolutionNote}` : ""}
                 </p>
+              )}
+
+              {emergency.status !== "RESUELTA" && isFullActivity(emergency.activity) && (
+                <div className="emergency-activity">
+                  <p className="card-meta">{t("mine.activityHint", { ns: "emergencies" })}</p>
+                  <ul className="card-list">
+                    <MyActivityCard activity={emergency.activity} onActivityUpdated={handleActivityUpdated} />
+                  </ul>
+                </div>
               )}
 
               {directionsUrl && (

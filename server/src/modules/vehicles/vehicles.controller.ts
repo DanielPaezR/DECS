@@ -1,3 +1,5 @@
+import { ApiError } from "../../utils/ApiError";
+import { ErrorCode } from "../../utils/errorCodes";
 import type { Request, Response } from "express";
 import { asyncHandler } from "../../utils/asyncHandler";
 import * as vehiclesService from "./vehicles.service";
@@ -30,6 +32,17 @@ export const update = asyncHandler(async (req: Request, res: Response) => {
   const input = updateVehicleSchema.parse(req.body);
   const vehicle = await vehiclesService.updateVehicle(req.params.id, input);
   res.json({ vehicle });
+});
+
+export const setPhoto = asyncHandler(async (req: Request, res: Response) => {
+  if (!req.file) {
+    throw ApiError.badRequest(ErrorCode.VALIDATION_ERROR, "Falta la foto");
+  }
+  res.json({ vehicle: await vehiclesService.setVehiclePhoto(req.params.id, req.file) });
+});
+
+export const removePhoto = asyncHandler(async (req: Request, res: Response) => {
+  res.json({ vehicle: await vehiclesService.removeVehiclePhoto(req.params.id) });
 });
 
 export const remove = asyncHandler(async (req: Request, res: Response) => {
