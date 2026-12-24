@@ -1,5 +1,6 @@
 import { activityStatusBadgeClass } from "../types/activity";
 import { useTranslation } from "react-i18next";
+import { ActivityHelpPanel } from "./ActivityHelpPanel";
 import { ActivityTimeLine } from "./ActivityTimeLine";
 import { Link } from "react-router-dom";
 import { translateStatus } from "../i18n/statusLabel";
@@ -12,6 +13,8 @@ function activityStatusBadgeClassName(status: Activity["status"]): string {
 
 interface AgendaActivityCardProps {
   activity: Activity;
+  /** Administrador/Gerente subieron evidencia o material: recargar. */
+  onChanged?: () => void | Promise<void>;
 }
 
 /**
@@ -22,7 +25,7 @@ interface AgendaActivityCardProps {
  * y linkea al proyecto para gestionarla desde ahi. No se reconstruyen las
  * acciones: siguen viviendo exclusivamente en ProjectDetailPage.
  */
-export function AgendaActivityCard({ activity }: AgendaActivityCardProps) {
+export function AgendaActivityCard({ activity, onChanged }: AgendaActivityCardProps) {
   const { t } = useTranslation(["activities", "common"]);
 
   return (
@@ -50,6 +53,8 @@ export function AgendaActivityCard({ activity }: AgendaActivityCardProps) {
       </span>
 
       <ActivityTimeLine activity={activity} />
+
+      <ActivityHelpPanel activity={activity} onChanged={() => onChanged?.()} />
 
       <Link to={`/projects/${activity.projectId}`} className="button-link">
         {t("agendaViewInProjectButton", { ns: "activities" })}

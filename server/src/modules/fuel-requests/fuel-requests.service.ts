@@ -1,6 +1,7 @@
 import { arubaDayRangeUtc } from "../../utils/geo";
 import { FuelRequestStatus, Role } from "@prisma/client";
 import { prisma } from "../../config/prisma";
+import { deleteImage, FUEL_INVOICES_FOLDER, uploadImage } from "../../config/storage";
 import { ApiError } from "../../utils/ApiError";
 import { ErrorCode } from "../../utils/errorCodes";
 import { sendPushToUser } from "../../utils/push";
@@ -140,14 +141,51 @@ export async function createFuelRequest(user: AuthUser, input: CreateFuelRequest
  * (a diferencia de ToolTransferRequest, aca no hay un destinatario
  * especifico que "acepte", es una cola de trabajo compartida).
  */
-export async function resolveFuelRequest(user: AuthUser, requestId: string, input: ResolveFuelRequestInput) {
+export async function resolveFuelRequest(
+  user: AuthUser,
+  requestId: string,
+  input: ResolveFuelRequestInput,
+  invoice?: Express.Multer.File,
+) {
   const existing = await getRequestOrThrow(requestId);
   if (existing.status !== FuelRequestStatus.PENDIENTE) {
     throw ApiError.forbidden(ErrorCode.FUEL_REQUEST_ALREADY_RESOLVED, "Esta solicitud ya fue resuelta");
   }
 
-  const resolved =
-    input.status === FuelRequestStatus.RECHAZADA
+  // Foto de la factura (opcional), solo al completar. Se sube antes de la
+  // transaccion; si algo falla despues se borra para no dejarla huerfana.
+  let invoicePhoto: { url: string; publicId: string } | null = null;
+  if (invoice && input.status === FuelRequestStatus.COMPLETADA) {
+    invoicePhoto = await uploadImage(invoice.buffer, { folder: FUEL_INVOICES_FOLDER });
+  }
+
+  const resolved = await resolveInDb(user, requestId, existing.vehicleId, input, invoicePhoto).catch(async (error) => {
+    if (invoicePhoto) {
+      await deleteImage(invoicePhoto.publicId).catch(() => undefined);
+    }
+    throw error;
+  });
+
+  sendPushToUser(existing.requestedById, {
+    title:
+      input.status === FuelRequestStatus.COMPLETADA ? "Tanqueada completada" : "Solicitud de tanqueada rechazada",
+    body: `${resolved.vehicle.plate} — ${resolved.vehicle.brand} ${resolved.vehicle.model}`,
+    url: "/my-vehicle",
+  }).catch((error) => {
+    console.error(`No se pudo notificar al trabajador ${existing.requestedById} de la resolucion de tanqueada:`, error);
+  });
+
+  return resolved;
+}
+
+async function resolveInDb(
+  user: AuthUser,
+  requestId: string,
+  vehicleId: string,
+  input: ResolveFuelRequestInput,
+  invoicePhoto: { url: string; publicId: string } | null,
+) {
+  return input.status === FuelRequestStatus.RECHAZADA
       ? await prisma.fuelRequest.update({
           where: { id: requestId },
           data: {
@@ -161,11 +199,13 @@ export async function resolveFuelRequest(user: AuthUser, requestId: string, inpu
       : await prisma.$transaction(async (tx) => {
           const fuelLog = await tx.fuelLog.create({
             data: {
-              vehicleId: existing.vehicleId,
+              vehicleId,
               date: input.date,
               cost: input.cost,
               liters: input.liters,
               odometerReading: input.odometerReading,
+              invoicePhotoUrl: invoicePhoto?.url,
+              invoicePhotoPublicId: invoicePhoto?.publicId,
               recordedById: user.id,
             },
           });
@@ -181,15 +221,4 @@ export async function resolveFuelRequest(user: AuthUser, requestId: string, inpu
             include: fuelRequestInclude,
           });
         });
-
-  sendPushToUser(existing.requestedById, {
-    title:
-      input.status === FuelRequestStatus.COMPLETADA ? "Tanqueada completada" : "Solicitud de tanqueada rechazada",
-    body: `${resolved.vehicle.plate} — ${resolved.vehicle.brand} ${resolved.vehicle.model}`,
-    url: "/my-vehicle",
-  }).catch((error) => {
-    console.error(`No se pudo notificar al trabajador ${existing.requestedById} de la resolucion de tanqueada:`, error);
-  });
-
-  return resolved;
 }

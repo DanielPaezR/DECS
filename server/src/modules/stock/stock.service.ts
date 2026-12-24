@@ -42,6 +42,7 @@ const usageInclude = {
   item: { select: itemSummarySelect },
   usedBy: { select: { id: true, name: true } },
   editedBy: { select: { id: true, name: true } },
+  recordedBy: { select: { id: true, name: true } },
   project: { select: { id: true, name: true } },
   activity: { select: { id: true, title: true } },
   vehicle: { select: { id: true, plate: true } },
@@ -232,15 +233,22 @@ export async function listDeliveries(filters: ListDeliveriesQuery) {
 // Stock del propio trabajador (personal + Ban)
 // ---------------------------------------------------------------------------
 
-export async function getMyStock(user: AuthUser) {
+/** Solo Administrador/Gerente cargan evidencias o material por un tecnico. */
+const HELPER_ROLES: Role[] = [Role.ADMINISTRADOR, Role.GERENTE];
+
+export async function getMyStock(user: AuthUser, forUserId?: string) {
+  if (forUserId && forUserId !== user.id && !HELPER_ROLES.includes(user.role)) {
+    throw ApiError.forbidden();
+  }
+  const ownerId = forUserId ?? user.id;
   const [personal, vehicles] = await Promise.all([
     prisma.userMaterialStock.findMany({
-      where: { userId: user.id, quantity: { gt: 0 } },
+      where: { userId: ownerId, quantity: { gt: 0 } },
       include: { item: { select: { ...itemSummarySelect, price: false } } },
       orderBy: { item: { name: "asc" } },
     }),
     prisma.vehicle.findMany({
-      where: { assignedToId: user.id },
+      where: { assignedToId: ownerId },
       select: {
         id: true,
         plate: true,
@@ -337,10 +345,31 @@ export async function createUsage(user: AuthUser, input: CreateUsageInput) {
       where: { clientEventId: input.clientEventId },
       include: usageInclude,
     });
-    if (existing && existing.usedById === user.id) {
+    if (existing && (existing.usedById === user.id || existing.recordedById === user.id)) {
       return existing;
     }
   }
+
+  // Cargado por Administrador/Gerente a nombre de un tecnico de la actividad:
+  // el material sale del stock de ese tecnico (personal o su Ban) y el
+  // registro guarda quien lo cargo.
+  const helping = Boolean(input.forUserId && input.forUserId !== user.id);
+  if (helping) {
+    if (!HELPER_ROLES.includes(user.role)) {
+      throw ApiError.forbidden();
+    }
+    if (!input.activityId) {
+      throw ApiError.badRequest(ErrorCode.VALIDATION_ERROR, "Indica la actividad");
+    }
+    const assigned = await prisma.activityAssignment.findUnique({
+      where: { activityId_userId: { activityId: input.activityId, userId: input.forUserId! } },
+      select: { id: true },
+    });
+    if (!assigned) {
+      throw ApiError.badRequest(ErrorCode.VALIDATION_ERROR, "Ese técnico no está en la actividad");
+    }
+  }
+  const owner: AuthUser = helping ? { ...user, id: input.forUserId!, role: Role.TRABAJADOR_CAMPO } : user;
 
   if (!(await canAccessProject(user, input.projectId))) {
     throw ApiError.notFound(ErrorCode.PROJECT_NOT_FOUND, "Proyecto no encontrado");
@@ -368,14 +397,14 @@ export async function createUsage(user: AuthUser, input: CreateUsageInput) {
     if (!vehicle) {
       throw ApiError.notFound(ErrorCode.VEHICLE_NOT_FOUND, "Vehículo no encontrado");
     }
-    if (vehicle.assignedToId !== user.id) {
+    if (vehicle.assignedToId !== owner.id) {
       throw ApiError.forbidden(ErrorCode.MATERIAL_USAGE_VEHICLE_NOT_YOURS, "Esa Ban no está a tu cargo");
     }
     vehicleId = vehicle.id;
   }
 
   return prisma.$transaction(async (tx) => {
-    await takeFromSource(tx, { source: input.source, userId: user.id, vehicleId, itemId: item.id }, input.quantity);
+    await takeFromSource(tx, { source: input.source, userId: owner.id, vehicleId, itemId: item.id }, input.quantity);
     return tx.materialUsage.create({
       data: {
         projectId: input.projectId,
@@ -383,7 +412,8 @@ export async function createUsage(user: AuthUser, input: CreateUsageInput) {
         itemId: item.id,
         quantity: input.quantity,
         unitPrice: item.price,
-        usedById: user.id,
+        usedById: owner.id,
+        recordedById: helping ? user.id : null,
         source: input.source,
         vehicleId,
         note: input.note,

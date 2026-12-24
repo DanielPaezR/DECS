@@ -4,7 +4,9 @@ import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router-dom";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
+import { MediaFilePreview } from "../components/MediaFilePreview";
 import { PageHeader } from "../components/PageHeader";
+import { PhotoInput } from "../components/PhotoInput";
 import { HistoryFilters } from "../components/HistoryFilters";
 import { EMPTY_HISTORY_FILTER, arubaDayKey, matchesHistory } from "../utils/historyFilter";
 import type { HistoryFilterValue } from "../utils/historyFilter";
@@ -47,8 +49,7 @@ export function FuelRequestsPage() {
   const [resolvingAction, setResolvingAction] = useState<ResolveAction | null>(null);
   const [completeDate, setCompleteDate] = useState(todayDateInputValue);
   const [completeCost, setCompleteCost] = useState("");
-  const [completeLiters, setCompleteLiters] = useState("");
-  const [completeOdometer, setCompleteOdometer] = useState("");
+  const [completeInvoice, setCompleteInvoice] = useState<File | null>(null);
   const [resolutionNote, setResolutionNote] = useState("");
   const [isResolving, setIsResolving] = useState(false);
   const [resolveError, setResolveError] = useState<string | null>(null);
@@ -78,8 +79,7 @@ export function FuelRequestsPage() {
     setResolvingAction(action);
     setCompleteDate(todayDateInputValue());
     setCompleteCost("");
-    setCompleteLiters("");
-    setCompleteOdometer("");
+    setCompleteInvoice(null);
     setResolutionNote("");
     setResolveError(null);
   }
@@ -92,18 +92,25 @@ export function FuelRequestsPage() {
     setResolveError(null);
     setIsResolving(true);
     try {
-      const payload =
-        resolvingAction === "COMPLETADA"
-          ? {
-              status: "COMPLETADA",
-              date: new Date(completeDate).toISOString(),
-              cost: Number(completeCost),
-              liters: completeLiters ? Number(completeLiters) : undefined,
-              odometerReading: completeOdometer ? Number(completeOdometer) : undefined,
-              resolutionNote: resolutionNote || undefined,
-            }
-          : { status: "RECHAZADA", resolutionNote: resolutionNote || undefined };
-      await apiClient.patch(`/fuel-requests/${resolvingId}/resolve`, payload);
+      if (resolvingAction === "COMPLETADA") {
+        // Multipart: va con la foto de la factura.
+        const formData = new FormData();
+        formData.append("status", "COMPLETADA");
+        formData.append("date", new Date(completeDate).toISOString());
+        formData.append("cost", String(Number(completeCost)));
+        if (resolutionNote) {
+          formData.append("resolutionNote", resolutionNote);
+        }
+        if (completeInvoice) {
+          formData.append("invoice", completeInvoice);
+        }
+        await apiClient.patch(`/fuel-requests/${resolvingId}/resolve`, formData);
+      } else {
+        await apiClient.patch(`/fuel-requests/${resolvingId}/resolve`, {
+          status: "RECHAZADA",
+          resolutionNote: resolutionNote || undefined,
+        });
+      }
       setResolvingId(null);
       setResolvingAction(null);
       await loadRequests();
@@ -186,6 +193,14 @@ export function FuelRequestsPage() {
                     Afl. {Number(request.fuelLog.cost).toFixed(2)}
                     {request.fuelLog.liters ? ` · ${Number(request.fuelLog.liters)} L` : ""}
                     {request.fuelLog.odometerReading !== null ? ` · ${request.fuelLog.odometerReading} km` : ""}
+                    {request.fuelLog.invoicePhotoUrl && (
+                      <>
+                        {" · "}
+                        <a href={request.fuelLog.invoicePhotoUrl} target="_blank" rel="noreferrer">
+                          {t("viewInvoice", { ns: "fuelRequests" })}
+                        </a>
+                      </>
+                    )}
                   </p>
                 )}
   
@@ -230,26 +245,11 @@ export function FuelRequestsPage() {
                           required
                         />
                       </label>
-                      <label>
-                        {t("litersLabel", { ns: "fuelRequests" })}
-                        <input
-                          type="number"
-                          min="0.01"
-                          step="0.01"
-                          value={completeLiters}
-                          onChange={(event) => setCompleteLiters(event.target.value)}
-                        />
-                      </label>
-                      <label>
-                        {t("odometerLabel", { ns: "fuelRequests" })}
-                        <input
-                          type="number"
-                          min="0"
-                          step="1"
-                          value={completeOdometer}
-                          onChange={(event) => setCompleteOdometer(event.target.value)}
-                        />
-                      </label>
+                      <div className="photo-field">
+                        <span>{t("invoicePhotoLabel", { ns: "fuelRequests" })}</span>
+                        <PhotoInput onChange={setCompleteInvoice} />
+                      </div>
+                      {completeInvoice && <MediaFilePreview file={completeInvoice} />}
                     </>
                   )}
   

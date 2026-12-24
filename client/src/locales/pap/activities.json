@@ -119,5 +119,19 @@
     "EMERGENCIA": "Emergencia",
     "OTRA_ACTIVIDAD": "Otro actividad",
     "OTRO": "Otro"
+  },
+  "help": {
+    "evidenceButton": "Subi evidensia pa e tékniko",
+    "materialButton": "Material usá pa e tékniko",
+    "evidenceTitle": "Subi evidensia pa e tékniko",
+    "evidenceHint": "Pa loke e tékniko a manda pa WhatsApp òf sin señal. Ta keda registrá ku ta bo a sub'é.",
+    "finishHint": "E aktividat ta keda kabá na e ora ku bo pone abou i ta pasa pa revishon.",
+    "finishedAtLabel": "Ora ku e tékniko a kaba",
+    "finishedAtFuture": "E ora ku el a kaba no por ta den futuro",
+    "uploaded_one": "Kla: a subi 1 evidensia",
+    "uploaded_other": "Kla: a subi {{count}} evidensia",
+    "materialTitle": "Material usá pa e tékniko",
+    "technicianLabel": "Tékniko",
+    "materialHint": "Ta deskontá for di e material ku e tékniko tin na su nòmber òf for di su Ban, i ta keda registrá ku ta bo a karg'é."
   }
 }

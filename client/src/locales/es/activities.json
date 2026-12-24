@@ -119,5 +119,19 @@
     "EMERGENCIA": "Emergencia",
     "OTRA_ACTIVIDAD": "Otra actividad",
     "OTRO": "Otro"
+  },
+  "help": {
+    "evidenceButton": "Subir evidencia por el técnico",
+    "materialButton": "Material usado por el técnico",
+    "evidenceTitle": "Subir evidencia por el técnico",
+    "evidenceHint": "Para lo que el técnico mandó por WhatsApp o sin señal. Queda registrado que la subiste tú.",
+    "finishHint": "La actividad queda terminada a la hora que pongas abajo y pasa a revisión.",
+    "finishedAtLabel": "Hora en que el técnico terminó",
+    "finishedAtFuture": "La hora en que terminó no puede ser en el futuro",
+    "uploaded_one": "Listo: se subió 1 evidencia",
+    "uploaded_other": "Listo: se subieron {{count}} evidencias",
+    "materialTitle": "Material usado por el técnico",
+    "technicianLabel": "Técnico",
+    "materialHint": "Se descuenta del material que el técnico tiene a su nombre o de su Ban, y queda registrado que lo cargaste tú."
   }
 }

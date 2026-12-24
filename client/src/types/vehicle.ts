@@ -25,6 +25,8 @@ export interface FuelLog {
   cost: string;
   liters: string | null;
   odometerReading: number | null;
+  /** Foto de la factura de la gasolinera. */
+  invoicePhotoUrl?: string | null;
   recordedById: string;
   recordedBy: { id: string; name: string };
   createdAt: string;

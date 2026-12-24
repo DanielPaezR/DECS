@@ -53,7 +53,10 @@ export const listDeliveries = asyncHandler(async (req: Request, res: Response) =
 });
 
 export const mine = asyncHandler(async (req: Request, res: Response) => {
-  res.json(await stockService.getMyStock(req.user!));
+  // ?userId=: Administrador/Gerente ven el stock de un tecnico para cargar
+  // material por el (ver createUsage forUserId).
+  const userId = typeof req.query.userId === "string" ? req.query.userId : undefined;
+  res.json(await stockService.getMyStock(req.user!, userId));
 });
 
 export const createUsage = asyncHandler(async (req: Request, res: Response) => {

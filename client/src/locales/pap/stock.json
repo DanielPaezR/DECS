@@ -213,7 +213,8 @@
       "DEVOLUCION": "Devolucion na Depósito",
       "BAN": "Movimento di Ban",
       "HERRAMIENTA": "Herment",
-      "COMPRA": "Kompra"
+      "COMPRA": "Kompra",
+      "GASOLINA": "Gasolin"
     },
     "status": {
       "PENDIENTE": "Pendiente",
@@ -267,5 +268,8 @@
     "addLine": "+ Agregá otro ítem",
     "savedMany_one": "Kla: a sumá {{count}} ítem na Depósito.",
     "savedMany_other": "Kla: a sumá {{count}} ítem na Depósito."
-  }
+  },
+  "usageRecordedBy": "kargá pa {{name}}",
+  "usageNoStockFor": "E tékniko aki no tin material na su nòmber ni den su Ban.",
+  "usageSourcePersonalFor": "Material na nòmber di e tékniko"
 }

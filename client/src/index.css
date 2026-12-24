@@ -6293,3 +6293,17 @@ select {
 .emergency-activity .card-list {
   margin: 0;
 }
+
+/* Administrador/Gerente: subir evidencia y material por el tecnico. */
+.activity-help {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.activity-help .card-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

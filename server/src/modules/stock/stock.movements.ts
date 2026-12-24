@@ -13,8 +13,9 @@ import type { ReportDocument } from "../reports/reportDocument";
  * - HERRAMIENTA: entrega de herramienta del Deposito (ToolAssignment) y
  *   pase de herramienta (ToolTransferRequest)
  * - COMPRA: compra que entra al Deposito (InventoryPurchase)
+ * - GASOLINA: tanqueada completada de un vehiculo (FuelLog), con su factura
  */
-export const MOVEMENT_TYPES = ["ENTREGA", "PASE", "DEVOLUCION", "BAN", "HERRAMIENTA", "COMPRA"] as const;
+export const MOVEMENT_TYPES = ["ENTREGA", "PASE", "DEVOLUCION", "BAN", "HERRAMIENTA", "COMPRA", "GASOLINA"] as const;
 export type MovementType = (typeof MOVEMENT_TYPES)[number];
 
 export const MOVEMENT_STATUSES = ["PENDIENTE", "ACEPTADA", "RECHAZADA", "DEVUELTA"] as const;
@@ -42,7 +43,7 @@ export interface MovementRow {
   resolvedAt: string | null;
   resolvedBy: string | null;
   note: string | null;
-  /** Foto de la factura (solo compras). */
+  /** Foto de la factura (compras y gasolina). */
   invoicePhotoUrl?: string | null;
 }
 
@@ -89,7 +90,7 @@ export async function listMovements(filters: MovementFilters = {}): Promise<Move
   const range = instantRange(filters.from, filters.to);
   const wants = (type: MovementType) => !filters.type || filters.type === type;
 
-  const [deliveries, userTransfers, vanTransfers, toolAssignments, toolTransfers, purchases] = await Promise.all([
+  const [deliveries, userTransfers, vanTransfers, toolAssignments, toolTransfers, purchases, fuelLogs] = await Promise.all([
     wants("ENTREGA")
       ? prisma.materialDelivery.findMany({
           where: { createdAt: range },
@@ -136,6 +137,16 @@ export async function listMovements(filters: MovementFilters = {}): Promise<Move
       ? prisma.inventoryPurchase.findMany({
           where: { createdAt: range },
           include: { item: itemSelect, createdBy: userName },
+        })
+      : [],
+    wants("GASOLINA")
+      ? prisma.fuelLog.findMany({
+          where: { createdAt: range },
+          include: {
+            vehicle: vehicleSelect,
+            recordedBy: userName,
+            fuelRequest: { select: { note: true, resolutionNote: true, requestedBy: userName } },
+          },
         })
       : [],
   ]);
@@ -287,6 +298,28 @@ export async function listMovements(filters: MovementFilters = {}): Promise<Move
     });
   }
 
+  for (const log of fuelLogs) {
+    const requestedBy = log.fuelRequest?.requestedBy ?? null;
+    rows.push({
+      id: `gasolina-${log.id}`,
+      type: "GASOLINA",
+      sentAt: log.createdAt.toISOString(),
+      day: arubaDateKey(log.date),
+      item: { id: "gasolina", name: "Gasolina", unit: "tanqueada" },
+      quantity: 1,
+      from: "Gasolinera",
+      to: vehicleLabel(log.vehicle) ?? "Vehículo",
+      userIds: [log.recordedBy.id, ...(requestedBy ? [requestedBy.id] : []), ...(log.vehicle.assignedTo ? [log.vehicle.assignedTo.id] : [])],
+      sentBy: log.recordedBy.name,
+      project: null,
+      status: "ACEPTADA",
+      resolvedAt: log.createdAt.toISOString(),
+      resolvedBy: log.recordedBy.name,
+      note: [`Costo: AWG ${log.cost.toFixed(2)}`, log.fuelRequest?.resolutionNote].filter(Boolean).join(" · "),
+      invoicePhotoUrl: log.invoicePhotoUrl,
+    });
+  }
+
   const query = filters.q ? normalize(filters.q.trim()) : "";
   return rows
     .filter((row) => !filters.status || row.status === filters.status)
@@ -306,6 +339,7 @@ const TYPE_LABEL: Record<MovementType, string> = {
   BAN: "Movimiento de Ban",
   HERRAMIENTA: "Herramienta",
   COMPRA: "Compra",
+  GASOLINA: "Gasolina",
 };
 
 const STATUS_LABEL: Record<MovementStatus, string> = {

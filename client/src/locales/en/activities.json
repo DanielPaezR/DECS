@@ -119,5 +119,19 @@
     "EMERGENCIA": "Emergency",
     "OTRA_ACTIVIDAD": "Another activity",
     "OTRO": "Other"
+  },
+  "help": {
+    "evidenceButton": "Upload evidence for the technician",
+    "materialButton": "Material used by the technician",
+    "evidenceTitle": "Upload evidence for the technician",
+    "evidenceHint": "For what the technician sent by WhatsApp or without signal. It is recorded that you uploaded it.",
+    "finishHint": "The activity is finished at the time you set below and goes to review.",
+    "finishedAtLabel": "Time the technician finished",
+    "finishedAtFuture": "The finish time can't be in the future",
+    "uploaded_one": "Done: 1 evidence uploaded",
+    "uploaded_other": "Done: {{count}} evidences uploaded",
+    "materialTitle": "Material used by the technician",
+    "technicianLabel": "Technician",
+    "materialHint": "It is taken from the material the technician holds or from their van, and it is recorded that you entered it."
   }
 }

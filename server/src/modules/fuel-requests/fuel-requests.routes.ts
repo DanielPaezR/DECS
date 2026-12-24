@@ -2,6 +2,7 @@ import { Router } from "express";
 import { Feature } from "@prisma/client";
 import { authenticate, authorizeInventory } from "../../middleware/auth.middleware";
 import { requireFeature } from "../../middleware/requireFeature.middleware";
+import { imageUpload } from "../../config/storage";
 import * as fuelRequestsController from "./fuel-requests.controller";
 
 export const fuelRequestsRouter = Router();
@@ -23,4 +24,9 @@ fuelRequestsRouter.get("/mine", fuelRequestsController.listMine);
 // POST /material-requests.
 fuelRequestsRouter.post("/", fuelRequestsController.create);
 
-fuelRequestsRouter.patch("/:requestId/resolve", authorizeInventory, fuelRequestsController.resolve);
+fuelRequestsRouter.patch(
+  "/:requestId/resolve",
+  authorizeInventory,
+  imageUpload.single("invoice"),
+  fuelRequestsController.resolve,
+);

@@ -17,6 +17,7 @@ const MOVEMENT_TYPES = [
   "BAN",
   "HERRAMIENTA",
   "COMPRA",
+  "GASOLINA",
 ] as const;
 type MovementType = (typeof MOVEMENT_TYPES)[number];
 const MOVEMENT_STATUSES = [
@@ -43,13 +44,13 @@ interface Movement {
   resolvedAt: string | null;
   resolvedBy: string | null;
   note: string | null;
-  /** Foto de la factura (solo compras). */
+  /** Foto de la factura (compras y gasolina). */
   invoicePhotoUrl?: string | null;
 }
 
 /** El proveedor de una compra va completo (no es una persona). */
 function fromLabel(movement: Movement): string {
-  return movement.type === "COMPRA" ? movement.from : shortName(movement.from);
+  return movement.type === "COMPRA" || movement.type === "GASOLINA" ? movement.from : shortName(movement.from);
 }
 
 interface Person {

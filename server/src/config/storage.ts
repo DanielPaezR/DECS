@@ -26,6 +26,7 @@ export const VEHICLE_PHOTOS_FOLDER = "decs/vehicles";
 export const PUNCH_PHOTOS_FOLDER = "decs/punch-photos";
 export const INVENTORY_PHOTOS_FOLDER = "decs/inventory";
 export const INVENTORY_INVOICES_FOLDER = "decs/inventory-invoices";
+export const FUEL_INVOICES_FOLDER = "decs/fuel-invoices";
 export const TOOL_INCIDENT_PHOTOS_FOLDER = "decs/tool-incidents";
 
 const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]);
