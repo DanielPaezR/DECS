@@ -373,6 +373,7 @@ model User {
   inventoryPurchases         InventoryPurchase[]
   materialUsages             MaterialUsage[]          @relation("MaterialUsageBy")
   materialUsagesEdited       MaterialUsage[]          @relation("MaterialUsageEditedBy")
+  materialUsagesRecorded MaterialUsage[] @relation("MaterialUsageRecordedBy")
   resolvedMaterialRequests   MaterialRequest[]        @relation("MaterialRequestResolvedBy")
   toolIncidentReports        ToolIncidentReport[]     @relation("ToolIncidentReportedBy")
   toolTransferRequestsFrom   ToolTransferRequest[]    @relation("ToolTransferRequestFromUser")
@@ -1492,6 +1493,10 @@ model FuelLog {
   recordedById String
   recordedBy   User   @relation("FuelLogRecordedBy", fields: [recordedById], references: [id])
 
+  // Foto de la factura de la gasolinera (la sube quien completa la tanqueada).
+  invoicePhotoUrl      String?
+  invoicePhotoPublicId String?
+
   createdAt DateTime @default(now())
 
   fuelRequest FuelRequest?
@@ -1844,6 +1849,11 @@ model MaterialUsage {
   editedById String?
   editedBy   User?     @relation("MaterialUsageEditedBy", fields: [editedById], references: [id])
   editedAt   DateTime?
+
+  // Administrador/Gerente que lo cargo por el tecnico (usedBy). Null cuando
+  // lo marco el mismo tecnico.
+  recordedById String?
+  recordedBy   User?   @relation("MaterialUsageRecordedBy", fields: [recordedById], references: [id])
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

@@ -639,7 +639,7 @@ export function AgendaPage() {
                         isWorker || activity.assignments?.some((assignment) => assignment.userId === user?.id) ? (
                           <MyActivityCard key={activity.id} activity={activity} onActivityUpdated={handleActivityUpdated} hideProject />
                         ) : (
-                          <AgendaActivityCard key={activity.id} activity={activity} />
+                          <AgendaActivityCard key={activity.id} activity={activity} onChanged={() => loadAgenda()} />
                         ),
                       )}
                     </ul>

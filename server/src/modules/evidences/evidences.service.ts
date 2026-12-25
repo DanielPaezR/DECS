@@ -51,6 +51,18 @@ async function ensureActivityAccess(user: AuthUser, activityId: string) {
   return activity;
 }
 
+/** Subir evidencia: el asignado (tecnico o jefe) siempre; alguien de gestion
+ * que no esta en la actividad, solo Administrador/Gerente (ayudan a cargar lo
+ * que el tecnico mando por fuera de la app). */
+async function ensureUploadAccess(user: AuthUser, activityId: string) {
+  const activity = await ensureActivityAccess(user, activityId);
+  const isAssigned = activity.assignments.some((a) => a.userId === user.id);
+  if (!isAssigned && user.role !== Role.ADMINISTRADOR && user.role !== Role.GERENTE) {
+    throw ApiError.forbidden(ErrorCode.ACTIVITY_NOT_ASSIGNED, "No tienes esta actividad asignada");
+  }
+  return activity;
+}
+
 export async function listForActivity(user: AuthUser, activityId: string) {
   await ensureActivityAccess(user, activityId);
 
@@ -89,7 +101,7 @@ export async function uploadEvidence(
   file: Express.Multer.File,
   description?: string,
 ) {
-  const activity = await ensureActivityAccess(user, activityId);
+  const activity = await ensureUploadAccess(user, activityId);
   ensureMediaWithinSizeLimit(file);
 
   const isVideo = isVideoMimeType(file.mimetype);
@@ -141,7 +153,7 @@ export async function finishActivityWithEvidence(user: AuthUser, activityId: str
 
 /** Firma para subir un video de evidencia directo a Cloudinary (ver signDirectVideoUpload). */
 export async function signEvidenceVideoUpload(user: AuthUser, activityId: string) {
-  await ensureActivityAccess(user, activityId);
+  await ensureUploadAccess(user, activityId);
   return signDirectVideoUpload(EVIDENCES_FOLDER);
 }
 
@@ -154,7 +166,7 @@ export async function registerUploadedEvidenceVideo(
   publicId: string,
   description?: string,
 ) {
-  const activity = await ensureActivityAccess(user, activityId);
+  const activity = await ensureUploadAccess(user, activityId);
   if (!publicId.startsWith(`${EVIDENCES_FOLDER}/`)) {
     throw ApiError.badRequest(ErrorCode.UPLOAD_ERROR, "El video no corresponde a una evidencia");
   }

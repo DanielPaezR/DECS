@@ -21,5 +21,7 @@
   "searchPlaceholder": "Search plate, technician or note",
   "approvedAtLabel": "Completed on",
   "rejectedAtLabel": "Rejected on",
-  "filledOnLabel": "Fueled on"
+  "filledOnLabel": "Fueled on",
+  "invoicePhotoLabel": "Invoice photo",
+  "viewInvoice": "View invoice"
 }

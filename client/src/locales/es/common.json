@@ -175,7 +175,7 @@
       "ACTIVITY_NOT_FOUND": "Actividad no encontrada",
       "ACTIVITY_NOT_ASSIGNED": "No tienes esta actividad asignada",
       "INVALID_STATUS_TRANSITION": "Ese cambio de estado no está permitido",
-      "ACTIVITY_MISSING_APPROVED_EVIDENCE": "No se puede marcar como completada: falta al menos una evidencia aprobada por un supervisor",
+      "ACTIVITY_MISSING_APPROVED_EVIDENCE": "No se puede marcar como completada: falta al menos una evidencia",
       "EVIDENCE_DELETE_FORBIDDEN": "No puedes eliminar esta evidencia",
       "IMAGE_REQUIRED": "Selecciona una imagen para subir",
       "UNSUPPORTED_IMAGE_TYPE": "Formato de imagen no soportado (usa JPEG, PNG o WEBP)",

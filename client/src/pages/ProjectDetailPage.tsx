@@ -1,4 +1,5 @@
 import { activityStatusBadgeClass } from "../types/activity";
+import { ActivityHelpPanel } from "../components/ActivityHelpPanel";
 import { useEffect, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { MessageCircle, Receipt, Wallet } from "lucide-react";
@@ -782,6 +783,17 @@ export function ProjectDetailPage() {
                         {t("actions.delete", { ns: "common" })}
                       </button>
                     </div>
+                  )}
+
+                  {canManage && (
+                    <ActivityHelpPanel
+                      activity={activity}
+                      onChanged={async () => {
+                        if (projectId) {
+                          await loadProject(projectId);
+                        }
+                      }}
+                    />
                   )}
 
                   {assigningActivityId === activity.id && (

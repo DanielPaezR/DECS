@@ -37,6 +37,8 @@ export const createUsageSchema = z
     note: z.string().trim().max(300).optional(),
     // Registro guardado sin conexion: id unico para no duplicarlo al reenviar.
     clientEventId: z.string().uuid().optional(),
+    // Administrador/Gerente cargandolo por un tecnico: sale del stock de ese tecnico.
+    forUserId: z.string().min(1).optional(),
   })
   .refine((data) => data.source !== MaterialUsageSource.VEHICLE || Boolean(data.vehicleId), {
     message: "Indica la Ban de la que salió el material",

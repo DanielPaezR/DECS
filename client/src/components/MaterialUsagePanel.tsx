@@ -13,12 +13,14 @@ import { stockRowsAsItems, useMaterialLines } from "./materialLines";
 interface MaterialUsagePanelProps {
   projectId: string;
   activityId: string;
+  /** Administrador/Gerente cargandolo por este tecnico: usa SU stock. */
+  forUserId?: string;
 }
 
 /** El trabajador marca el material que uso en esta actividad. Sale de su stock
  * personal o de su Ban; baja de ahi y queda registrado en la carpeta del
  * proyecto (donde la Mercaderista lo puede corregir). */
-export function MaterialUsagePanel({ projectId, activityId }: MaterialUsagePanelProps) {
+export function MaterialUsagePanel({ projectId, activityId, forUserId }: MaterialUsagePanelProps) {
   const { t } = useTranslation(["stock", "common"]);
   const { user } = useAuth();
 
@@ -35,7 +37,7 @@ export function MaterialUsagePanel({ projectId, activityId }: MaterialUsagePanel
   async function load() {
     try {
       const [stockResponse, usageResponse] = await Promise.all([
-        apiClient.get<MyStock>("/stock/mine"),
+        apiClient.get<MyStock>("/stock/mine", { params: forUserId ? { userId: forUserId } : undefined }),
         apiClient.get<{ usages: MaterialUsage[] }>("/stock/usages", { params: { activityId } }),
       ]);
       setStock(stockResponse.data);
@@ -48,7 +50,7 @@ export function MaterialUsagePanel({ projectId, activityId }: MaterialUsagePanel
   useEffect(() => {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activityId]);
+  }, [activityId, forUserId]);
 
   // source = "PERSONAL" o el id de una Ban ("VEHICLE:<id>").
   const vehicleId = source.startsWith("VEHICLE:") ? source.slice("VEHICLE:".length) : null;
@@ -72,7 +74,9 @@ export function MaterialUsagePanel({ projectId, activityId }: MaterialUsagePanel
     }
 
     setIsSubmitting(true);
-    reportLocation(user?.id, "MATERIAL", all.map((line) => `${line.quantity} ${line.name}`).join(", "));
+    if (!forUserId) {
+      reportLocation(user?.id, "MATERIAL", all.map((line) => `${line.quantity} ${line.name}`).join(", "));
+    }
     const done = new Set<string>();
     let anyQueued = false;
     try {
@@ -99,6 +103,7 @@ export function MaterialUsagePanel({ projectId, activityId }: MaterialUsagePanel
             vehicleId: vehicleId ?? undefined,
             note: note || undefined,
             clientEventId,
+            forUserId,
           },
         });
         anyQueued = anyQueued || result.queued;
@@ -139,9 +144,11 @@ export function MaterialUsagePanel({ projectId, activityId }: MaterialUsagePanel
 
   return (
     <div className="material-usage-panel">
-      <h4>{t("usageTitleWorker", { ns: "stock" })}</h4>
+      {!forUserId && <h4>{t("usageTitleWorker", { ns: "stock" })}</h4>}
 
-      {stock && !hasAnyStock && <p className="form-hint">{t("usageNoStock", { ns: "stock" })}</p>}
+      {stock && !hasAnyStock && (
+        <p className="form-hint">{t(forUserId ? "usageNoStockFor" : "usageNoStock", { ns: "stock" })}</p>
+      )}
 
       {hasAnyStock && (
         <form className="inline-form" onSubmit={(event) => void handleSubmit(event)}>
@@ -154,7 +161,7 @@ export function MaterialUsagePanel({ projectId, activityId }: MaterialUsagePanel
                 materialLines.reset();
               }}
             >
-              <option value="PERSONAL">{t("usageSourcePersonal", { ns: "stock" })}</option>
+              <option value="PERSONAL">{t(forUserId ? "usageSourcePersonalFor" : "usageSourcePersonal", { ns: "stock" })}</option>
               {stock?.vehicles.map((vehicle) => (
                 <option key={vehicle.id} value={`VEHICLE:${vehicle.id}`}>
                   {t("usageSourceVehicle", { ns: "stock", plate: vehicle.plate })}
@@ -192,6 +199,7 @@ export function MaterialUsagePanel({ projectId, activityId }: MaterialUsagePanel
             <li key={usage.id}>
               {usage.quantity} {usage.item.unit} — {usage.item.name}
               {usage.note ? ` · ${usage.note}` : ""}
+              {usage.recordedBy ? ` · ${t("usageRecordedBy", { ns: "stock", name: usage.recordedBy.name })}` : ""}
             </li>
           ))}
         </ul>

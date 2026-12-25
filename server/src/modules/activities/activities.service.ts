@@ -286,10 +286,10 @@ export const FINISHED_STATUSES: ActivityStatus[] = [
 
 /**
  * Cuando el tecnico termina (al subir su ultima evidencia o con "Terminar"),
- * no espera la revision: la actividad queda terminada a esa hora y "por
- * revisar". Si ya no queda nada por revisar y hay evidencia aprobada, pasa
- * directo a realizada. Sin ninguna evidencia (que no este rechazada) no se
- * puede terminar.
+ * la actividad queda Realizada a esa hora: no espera ninguna aprobacion. Las
+ * evidencias quedan "por revisar" como novedad para la gestion; si despues
+ * rechazan una, la actividad vuelve a Rechazada para que el tecnico la
+ * corrija. Sin ninguna evidencia (que no este rechazada) no se puede terminar.
  */
 async function statusWhenWorkerFinishes(activityId: string): Promise<ActivityStatus> {
   const [pending, approved] = await Promise.all([
@@ -302,7 +302,7 @@ async function statusWhenWorkerFinishes(activityId: string): Promise<ActivitySta
       "Para terminar la actividad primero sube la evidencia (foto o video)",
     );
   }
-  return pending > 0 ? ActivityStatus.EN_REVISION : ActivityStatus.COMPLETADA;
+  return ActivityStatus.COMPLETADA;
 }
 
 /**
@@ -316,7 +316,10 @@ export async function syncActivityAfterEvidenceReview(activityId: string, eviden
     where: { id: activityId },
     select: { status: true, title: true, assignments: { select: { userId: true } } },
   });
-  if (!activity || activity.status !== ActivityStatus.EN_REVISION) {
+  // EN_REVISION ya no se usa al terminar (queda COMPLETADA de una); se
+  // acepta por las que quedaron asi de antes.
+  const finished = activity?.status === ActivityStatus.COMPLETADA || activity?.status === ActivityStatus.EN_REVISION;
+  if (!activity || !finished) {
     return;
   }
   if (evidenceStatus === EvidenceStatus.RECHAZADA) {
@@ -333,7 +336,7 @@ export async function syncActivityAfterEvidenceReview(activityId: string, eviden
     return;
   }
   const pending = await prisma.evidence.count({ where: { activityId, status: EvidenceStatus.PENDIENTE } });
-  if (pending === 0) {
+  if (pending === 0 && activity.status === ActivityStatus.EN_REVISION) {
     await prisma.activity.update({ where: { id: activityId }, data: { status: ActivityStatus.COMPLETADA } });
     await syncEmergencyFromActivity(activityId);
   }
@@ -396,16 +399,17 @@ export async function updateActivityStatus(
     (status === ActivityStatus.COMPLETADA || status === ActivityStatus.EN_REVISION)
   ) {
     status = await statusWhenWorkerFinishes(activityId);
-  } else if (status === ActivityStatus.COMPLETADA) {
-    // Regla de integridad de datos: gestion no da por realizada una
-    // actividad sin evidencia aprobada que respalde que se hizo.
-    const approvedEvidenceCount = await prisma.evidence.count({
-      where: { activityId, status: EvidenceStatus.APROBADA },
+  } else if (status === ActivityStatus.COMPLETADA || status === ActivityStatus.EN_REVISION) {
+    // Gestion tampoco da por realizada una actividad sin evidencia (aprobada
+    // o por revisar) que respalde que se hizo. Ya no queda "por revisar".
+    status = ActivityStatus.COMPLETADA;
+    const evidenceCount = await prisma.evidence.count({
+      where: { activityId, status: { in: [EvidenceStatus.APROBADA, EvidenceStatus.PENDIENTE] } },
     });
-    if (approvedEvidenceCount === 0) {
+    if (evidenceCount === 0) {
       throw ApiError.badRequest(
         ErrorCode.ACTIVITY_MISSING_APPROVED_EVIDENCE,
-        "No se puede marcar como completada: necesita al menos una evidencia aprobada",
+        "No se puede marcar como completada: necesita al menos una evidencia",
       );
     }
   }

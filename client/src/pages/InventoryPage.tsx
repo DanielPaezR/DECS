@@ -1,3 +1,4 @@
+import axios from "axios";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,7 +24,7 @@ import { PageHeader } from "../components/PageHeader";
 import { StockReportButtons } from "../components/StockReportButtons";
 import { useAuth } from "../context/AuthContext";
 import { translateStatus } from "../i18n/statusLabel";
-import { canManageInventory } from "../types/auth";
+import { canManageInventory, isTopManagerRole } from "../types/auth";
 import { INVENTORY_ITEM_TYPES } from "../types/inventory";
 import type { InventoryFolder, InventoryItem, InventoryItemType } from "../types/inventory";
 import { formatCurrency } from "../utils/formatCurrency";
@@ -74,9 +75,18 @@ function isLowStock(item: InventoryItem): boolean {
  * Admin/Gerente) crea, renombra y elimina carpetas y mueve items entre ellas. */
 const DEPOSIT_ALIAS = "deposit";
 
+// Errores de "lo tiene un tecnico / esta en un proyecto / tiene historial".
+const IN_USE_CODES = [
+  "INVENTORY_ITEM_HAS_HISTORY",
+  "INVENTORY_ITEM_HAS_ACTIVE_ASSIGNMENTS",
+  "INVENTORY_ITEM_HAS_PENDING_REQUESTS",
+];
+
 export function InventoryPage() {
   const { t } = useTranslation(["inventory", "stock", "common"]);
   const { user, permissions } = useAuth();
+  // Solo Administrador/Gerente borran un item "de todo lado".
+  const canDeleteEverywhere = Boolean(user && isTopManagerRole(user.role));
   const canManage = Boolean(user && canManageInventory(user.role, permissions));
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedFolderId = searchParams.get("folder");
@@ -99,6 +109,7 @@ export function InventoryPage() {
   const [itemToDelete, setItemToDelete] = useState<InventoryItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteEverywhere, setDeleteEverywhere] = useState(false);
 
   // Carpetas: formulario de crear/renombrar y confirmacion de borrado.
   const [isFolderFormOpen, setIsFolderFormOpen] = useState(false);
@@ -314,10 +325,20 @@ export function InventoryPage() {
     setDeleteError(null);
     setIsDeleting(true);
     try {
-      await apiClient.delete(`/inventory/${itemToDelete.id}`);
+      await apiClient.delete(`/inventory/${itemToDelete.id}`, {
+        params: deleteEverywhere ? { everywhere: "true" } : undefined,
+      });
       setItemToDelete(null);
+      setDeleteEverywhere(false);
       await Promise.all([loadItems(), loadFolders()]);
     } catch (error) {
+      // Lo tiene un tecnico o esta en un proyecto: Administrador/Gerente
+      // pueden confirmar de nuevo para quitarlo de todo lado.
+      const code = axios.isAxiosError(error) ? (error.response?.data as { errorCode?: string } | undefined)?.errorCode : undefined;
+      if (!deleteEverywhere && canDeleteEverywhere && code && IN_USE_CODES.includes(code)) {
+        setDeleteEverywhere(true);
+        return;
+      }
       setDeleteError(translateApiError(t, error));
     } finally {
       setIsDeleting(false);
@@ -880,14 +901,19 @@ export function InventoryPage() {
       {itemToDelete && (
         <ConfirmDialog
           title={t("deleteTitle", { ns: "inventory" })}
-          message={t("deleteMessage", { ns: "inventory", name: itemToDelete.name })}
-          confirmLabel={t("actions.delete", { ns: "common" })}
+          message={
+            deleteEverywhere
+              ? t("deleteEverywhereMessage", { ns: "inventory", name: itemToDelete.name })
+              : t("deleteMessage", { ns: "inventory", name: itemToDelete.name })
+          }
+          confirmLabel={deleteEverywhere ? t("deleteEverywhereConfirm", { ns: "inventory" }) : t("actions.delete", { ns: "common" })}
           isConfirming={isDeleting}
           error={deleteError}
           onConfirm={() => void handleDelete()}
           onCancel={() => {
             setItemToDelete(null);
             setDeleteError(null);
+            setDeleteEverywhere(false);
           }}
         />
       )}

@@ -27,6 +27,6 @@ export const create = asyncHandler(async (req: Request, res: Response) => {
 
 export const resolve = asyncHandler(async (req: Request, res: Response) => {
   const input = resolveFuelRequestSchema.parse(req.body);
-  const request = await fuelRequestsService.resolveFuelRequest(req.user!, req.params.requestId, input);
+  const request = await fuelRequestsService.resolveFuelRequest(req.user!, req.params.requestId, input, req.file);
   res.json({ request });
 });

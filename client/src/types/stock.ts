@@ -65,6 +65,8 @@ export interface MaterialUsage {
   vehicle?: { id: string; plate: string } | null;
   note: string | null;
   editedBy?: { id: string; name: string } | null;
+  /** Administrador/Gerente que lo cargo por el tecnico. */
+  recordedBy?: { id: string; name: string } | null;
   editedAt: string | null;
   createdAt: string;
 }

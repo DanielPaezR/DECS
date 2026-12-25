@@ -98,7 +98,9 @@
     "submitCount_one": "Send ({{count}})",
     "submitCount_other": "Send ({{count}})",
     "submitCount_zero": "Send",
-    "cancel": "Cancel transfer"
+    "cancel": "Cancel transfer",
+    "searchTools": "Search tool",
+    "removeTool": "Remove tool"
   },
   "sendTools": {
     "formTitle": "Send tools",

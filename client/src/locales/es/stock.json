@@ -189,9 +189,9 @@
   "reportToolSent": "Reporte enviado: aparece en Reportes de daño o pérdida.",
   "movements": {
     "folder": "Movimientos",
-    "folderHint": "Compras, entregas, pases y devoluciones",
+    "folderHint": "Compras, gasolina, entregas, pases y devoluciones",
     "title": "Historial de movimientos",
-    "intro": "Cada compra, entrega del Depósito, pase entre técnicos, devolución y herramienta: de dónde a dónde, si lo aceptaron, quién y a qué hora.",
+    "intro": "Cada compra, tanqueada, entrega del Depósito, pase entre técnicos, devolución y herramienta: de dónde a dónde, si lo aceptaron, quién y a qué hora.",
     "typeLabel": "Tipo",
     "allTypes": "Todos los tipos",
     "statusLabel": "Estado",
@@ -213,7 +213,8 @@
       "DEVOLUCION": "Devolución al Depósito",
       "BAN": "Movimiento de Ban",
       "HERRAMIENTA": "Herramienta",
-      "COMPRA": "Compra"
+      "COMPRA": "Compra",
+      "GASOLINA": "Gasolina"
     },
     "status": {
       "PENDIENTE": "Pendiente",
@@ -267,5 +268,8 @@
     "addLine": "+ Agregar otro ítem",
     "savedMany_one": "Listo: se sumó {{count}} ítem al Depósito.",
     "savedMany_other": "Listo: se sumaron {{count}} ítems al Depósito."
-  }
+  },
+  "usageRecordedBy": "cargado por {{name}}",
+  "usageNoStockFor": "Este técnico no tiene material a su nombre ni en su Ban.",
+  "usageSourcePersonalFor": "Material a nombre del técnico"
 }

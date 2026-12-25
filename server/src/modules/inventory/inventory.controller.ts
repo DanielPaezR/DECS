@@ -1,3 +1,5 @@
+import { Role } from "@prisma/client";
+import { ApiError } from "../../utils/ApiError";
 import type { Request, Response } from "express";
 import { asyncHandler } from "../../utils/asyncHandler";
 import * as inventoryService from "./inventory.service";
@@ -37,7 +39,16 @@ export const update = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const remove = asyncHandler(async (req: Request, res: Response) => {
-  await inventoryService.deleteInventoryItem(req.params.itemId);
+  // ?everywhere=true: Administrador/Gerente lo borran aunque tenga stock en
+  // tecnicos/Bans o historial en proyectos (ej. items duplicados).
+  if (req.query.everywhere === "true") {
+    if (req.user!.role !== Role.ADMINISTRADOR && req.user!.role !== Role.GERENTE) {
+      throw ApiError.forbidden();
+    }
+    await inventoryService.deleteInventoryItemEverywhere(req.params.itemId);
+  } else {
+    await inventoryService.deleteInventoryItem(req.params.itemId);
+  }
   res.status(204).send();
 });
 

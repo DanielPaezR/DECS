@@ -11,7 +11,7 @@ vi.mock("../../utils/push", async (importOriginal) => {
 });
 
 describe("emergencias como actividad del tecnico", () => {
-  it("asignar crea la actividad; iniciarla la pone En progreso; aprobada la evidencia queda Resuelta", async () => {
+  it("asignar crea la actividad; iniciarla la pone En progreso; al terminar queda Resuelta", async () => {
     const admin = await createAndLoginUser(app, { role: Role.ADMINISTRADOR });
     const worker = await createAndLoginUser(app, { role: Role.TRABAJADOR_CAMPO });
 
@@ -56,13 +56,9 @@ describe("emergencias como actividad del tecnico", () => {
       .patch(`/api/activities/${activityId}/status`)
       .set(...authHeader(worker.accessToken))
       .send({ status: ActivityStatus.COMPLETADA });
-    expect((await prisma.activity.findUniqueOrThrow({ where: { id: activityId } })).status).toBe(ActivityStatus.EN_REVISION);
-
-    const reviewed = await request(app)
-      .patch(`/api/evidences/${evidence.id}/review`)
-      .set(...authHeader(admin.accessToken))
-      .send({ status: "APROBADA" });
-    expect(reviewed.status).toBe(200);
+    // Terminar ya no espera la revision: la emergencia queda resuelta de una.
+    expect((await prisma.activity.findUniqueOrThrow({ where: { id: activityId } })).status).toBe(ActivityStatus.COMPLETADA);
+    void evidence;
     const resolved = await prisma.emergency.findUniqueOrThrow({ where: { id: emergencyId } });
     expect(resolved.status).toBe(EmergencyStatus.RESUELTA);
     expect(resolved.resolvedAt).not.toBeNull();

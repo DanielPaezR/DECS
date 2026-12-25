@@ -26,9 +26,10 @@ export const resolveFuelRequestSchema = z.discriminatedUnion("status", [
   z.object({
     status: z.literal(FuelRequestStatus.COMPLETADA),
     date: z.coerce.date(),
-    cost: z.number().positive(),
-    liters: z.number().positive().optional(),
-    odometerReading: z.number().int().min(0).optional(),
+    // z.coerce: llega como texto cuando viene con la foto de la factura (multipart).
+    cost: z.coerce.number().positive(),
+    liters: z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().positive().optional()),
+    odometerReading: z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().int().min(0).optional()),
     resolutionNote: z.string().trim().optional(),
   }),
   z.object({

@@ -98,7 +98,9 @@
     "submitCount_one": "Manda ({{count}})",
     "submitCount_other": "Manda ({{count}})",
     "submitCount_zero": "Manda",
-    "cancel": "Kansela envio"
+    "cancel": "Kansela envio",
+    "searchTools": "Buska e hèrmentnan",
+    "removeTool": "Kita hèrmènt"
   },
   "sendTools": {
     "formTitle": "Manda heramentanan",

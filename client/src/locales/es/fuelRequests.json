@@ -21,5 +21,7 @@
   "searchPlaceholder": "Buscar placa, técnico o nota",
   "approvedAtLabel": "Completada el",
   "rejectedAtLabel": "Rechazada el",
-  "filledOnLabel": "Tanqueada el"
+  "filledOnLabel": "Tanqueada el",
+  "invoicePhotoLabel": "Foto de la factura",
+  "viewInvoice": "Ver factura"
 }

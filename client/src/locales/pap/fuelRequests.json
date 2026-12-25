@@ -21,5 +21,7 @@
   "searchPlaceholder": "Buska plaka, téknico òf nota",
   "approvedAtLabel": "Kompletá dia",
   "rejectedAtLabel": "Rechasá dia",
-  "filledOnLabel": "Tanki dia"
+  "filledOnLabel": "Tanki dia",
+  "invoicePhotoLabel": "Potrèt di faktura",
+  "viewInvoice": "Mira faktura"
 }
