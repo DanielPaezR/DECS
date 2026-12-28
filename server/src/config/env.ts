@@ -29,6 +29,14 @@ export function resolveAccessTokenSeconds(raw: string | undefined): number {
   return Math.max(parsed ?? MIN_ACCESS_TOKEN_SECONDS, MIN_ACCESS_TOKEN_SECONDS);
 }
 
+function parseOrigins(value: string): string | string[] {
+  const origins = value
+    .split(",")
+    .map((origin) => origin.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+  return origins.length === 1 ? origins[0] : origins;
+}
+
 export const env = {
   nodeEnv: process.env.NODE_ENV ?? "development",
   port: Number(process.env.PORT ?? 4000),
@@ -37,7 +45,9 @@ export const env = {
   jwtRefreshSecret: required("JWT_REFRESH_SECRET"),
   jwtAccessExpiresInSeconds: resolveAccessTokenSeconds(process.env.JWT_ACCESS_EXPIRES_IN),
   jwtRefreshExpiresInDays: Number(process.env.JWT_REFRESH_EXPIRES_IN_DAYS ?? 30),
-  corsOrigin: process.env.CORS_ORIGIN ?? "http://localhost:5173",
+  // Una o varias direcciones de la app separadas por coma (ej. mientras se
+  // pasa la app de una direccion a otra, las dos funcionan a la vez).
+  corsOrigin: parseOrigins(process.env.CORS_ORIGIN ?? "http://localhost:5173"),
   // Rate limiting de /api/auth/login (defensa contra fuerza bruta /
   // credential stuffing). Configurable por env solo para poder acortar la
   // ventana en tests (ver server/.env.test) sin tocar el default de
