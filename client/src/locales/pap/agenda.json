@@ -61,6 +61,13 @@
     "count_other": "{{count}} aktividat",
     "open_one": "{{count}} pa hasi",
     "open_other": "{{count}} pa hasi",
-    "backToDay": "Proyektonan di e dia"
+    "backToDay": "Proyektonan di e dia",
+    "backToPeriod": "Bolbe na e proyektonan"
+  },
+  "periodPanel": {
+    "weekTitle": "Aktividatnan di e siman aki",
+    "monthTitle": "Aktividatnan di {{month}}",
+    "hint": "Tur e aktividatnan di e periodo, pa proyekto. Toka un dia den e kalender pa mira solamente e dia ei.",
+    "empty": "No tin aktividat den e periodo aki."
   }
 }

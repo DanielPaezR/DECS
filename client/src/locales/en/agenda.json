@@ -61,6 +61,13 @@
     "count_other": "{{count}} activities",
     "open_one": "{{count}} to do",
     "open_other": "{{count}} to do",
-    "backToDay": "Projects of the day"
+    "backToDay": "Projects of the day",
+    "backToPeriod": "Back to projects"
+  },
+  "periodPanel": {
+    "weekTitle": "This week's activities",
+    "monthTitle": "{{month}} activities",
+    "hint": "All activities in this period, by project. Tap a day on the calendar to see only that day.",
+    "empty": "No activities in this period."
   }
 }
