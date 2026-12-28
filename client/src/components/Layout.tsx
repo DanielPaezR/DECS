@@ -62,6 +62,14 @@ export function Layout() {
   useEffect(() => {
     void flushEvidenceQueue();
     window.addEventListener("online", flushEvidenceQueue);
+    // Al volver a la app (estaba en otra app o con la pantalla apagada) se
+    // retoma lo que haya quedado a medio subir.
+    function handleVisible() {
+      if (document.visibilityState === "visible") {
+        void flushEvidenceQueue();
+      }
+    }
+    document.addEventListener("visibilitychange", handleVisible);
 
     function handleServiceWorkerMessage(event: MessageEvent) {
       if ((event.data as { type?: string } | undefined)?.type === "flush-evidence-queue") {
@@ -72,6 +80,7 @@ export function Layout() {
 
     return () => {
       window.removeEventListener("online", flushEvidenceQueue);
+      document.removeEventListener("visibilitychange", handleVisible);
       navigator.serviceWorker?.removeEventListener("message", handleServiceWorkerMessage);
     };
   }, []);

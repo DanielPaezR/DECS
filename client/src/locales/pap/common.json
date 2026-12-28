@@ -324,5 +324,13 @@
   "photoInput": {
     "camera": "Saka foto",
     "gallery": "Galeria"
+  },
+  "share": {
+    "sharePhoto": "Kompartí potrèt",
+    "shareVideo": "Kompartí video",
+    "preparing": "Preparando…",
+    "sendFile": "Manda pa WhatsApp",
+    "sendLink": "Manda link pa WhatsApp",
+    "fileFailed": "No por kompartí e archivo for di e telefòn aki; manda e link."
   }
 }

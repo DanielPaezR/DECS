@@ -2,7 +2,8 @@ import axios from "axios";
 import { openDB, type IDBPDatabase } from "idb";
 import { apiClient } from "../api/client";
 import { getApiErrorCode } from "../api/apiError";
-import { isVideoFile, uploadEvidenceVideoDirect, VideoTooLargeError } from "../utils/directVideoUpload";
+import type { Activity } from "../types/activity";
+import { isVideoFile, uploadEvidenceVideoDirectWithActivity, VideoTooLargeError } from "../utils/directVideoUpload";
 
 const DB_NAME = "decs-offline-evidences";
 const DB_VERSION = 1;
@@ -52,6 +53,13 @@ function notifyChanged(): void {
   }
 }
 
+// Aviso de "se subio una evidencia de la cola" (para que la tarjeta de esa
+// actividad recargue su lista y su contador).
+export const EVIDENCE_UPLOADED_EVENT = "decs:evidence-uploaded";
+function notifyUploaded(activityId: string): void {
+  window.dispatchEvent(new CustomEvent(EVIDENCE_UPLOADED_EVENT, { detail: { activityId } }));
+}
+
 export function subscribeToEvidenceQueueChanges(listener: QueueListener): () => void {
   listeners.add(listener);
   return () => {
@@ -83,12 +91,25 @@ async function requestBackgroundSync(): Promise<void> {
   }
 }
 
-export async function enqueueEvidence(input: {
-  activityId: string;
-  file: File;
-  description: string;
-  finishedAt?: string;
-}): Promise<PendingEvidence> {
+// Archivos que la tarjeta de la actividad esta subiendo ahora mismo (con su
+// barra de progreso): flushEvidenceQueue no los toca para no subirlos dos
+// veces. Si la app se cierra, este Set se pierde y la cola los retoma al
+// volver a abrirla.
+const claimedIds = new Set<string>();
+
+export function releaseClaimedEvidence(id: string): void {
+  claimedIds.delete(id);
+}
+
+export async function enqueueEvidence(
+  input: {
+    activityId: string;
+    file: File;
+    description: string;
+    finishedAt?: string;
+  },
+  options: { claim?: boolean } = {},
+): Promise<PendingEvidence> {
   const db = await getDb();
   const pending: PendingEvidence = {
     id: crypto.randomUUID(),
@@ -97,8 +118,11 @@ export async function enqueueEvidence(input: {
     description: input.description,
     ...(input.finishedAt ? { finishedAt: input.finishedAt } : {}),
     createdAt: Date.now(),
-    status: "pending",
+    status: options.claim ? "uploading" : "pending",
   };
+  if (options.claim) {
+    claimedIds.add(pending.id);
+  }
   await db.put(STORE_NAME, pending);
   notifyChanged();
   void requestBackgroundSync();
@@ -111,12 +135,13 @@ export async function listPendingForActivity(activityId: string): Promise<Pendin
 }
 
 export async function discardPendingEvidence(id: string): Promise<void> {
+  claimedIds.delete(id);
   const db = await getDb();
   await db.delete(STORE_NAME, id);
   notifyChanged();
 }
 
-async function updatePendingEvidence(id: string, patch: Partial<PendingEvidence>): Promise<void> {
+export async function updatePendingEvidence(id: string, patch: Partial<PendingEvidence>): Promise<void> {
   const db = await getDb();
   const existing = await db.get(STORE_NAME, id);
   if (!existing) {
@@ -140,6 +165,38 @@ function isNetworkError(error: unknown): boolean {
   return axios.isAxiosError(error) && !error.response;
 }
 
+/** Sube un archivo de la cola. El id del item va como clientUploadId: si el
+ * servidor ya lo tenia (la app se cerro justo al terminar), devuelve el mismo
+ * en vez de crear uno repetido. Devuelve la actividad si quedo terminada. */
+export async function uploadPendingEvidence(
+  item: PendingEvidence,
+  onProgress?: (percent: number) => void,
+): Promise<Activity | null> {
+  const finish = item.finishedAt ? { finish: true as const, finishedAt: item.finishedAt } : undefined;
+  if (isVideoFile(item.file)) {
+    // Videos: directo a Cloudinary en pedazos (ver directVideoUpload.ts).
+    const result = await uploadEvidenceVideoDirectWithActivity(
+      item.activityId,
+      item.file,
+      item.description,
+      onProgress,
+      finish,
+      item.id,
+    );
+    return result.activity;
+  }
+  const formData = new FormData();
+  formData.append("image", item.file);
+  formData.append("description", item.description);
+  formData.append("clientUploadId", item.id);
+  if (finish) {
+    formData.append("finish", "true");
+    formData.append("finishedAt", finish.finishedAt);
+  }
+  const response = await apiClient.post<{ activity?: Activity | null }>(`/activities/${item.activityId}/evidences`, formData);
+  return response.data.activity ?? null;
+}
+
 let isFlushing = false;
 
 /**
@@ -161,31 +218,16 @@ export async function flushEvidenceQueue(): Promise<void> {
     // Tambien las que quedaron "uploading": si la app se cerro o se apago la
     // pantalla a mitad de una subida, quedaban asi para siempre (sin reintento
     // ni boton). Aqui nadie mas esta subiendo (isFlushing), asi que se retoman.
-    const toUpload = all.sort((a, b) => a.createdAt - b.createdAt);
+    const toUpload = all
+      .filter((item) => !claimedIds.has(item.id))
+      .sort((a, b) => a.createdAt - b.createdAt);
 
     for (const item of toUpload) {
       await updatePendingEvidence(item.id, { status: "uploading" });
       try {
-        if (isVideoFile(item.file)) {
-          // Videos: directo a Cloudinary en pedazos (ver directVideoUpload.ts).
-          await uploadEvidenceVideoDirect(
-            item.activityId,
-            item.file,
-            item.description,
-            undefined,
-            item.finishedAt ? { finish: true, finishedAt: item.finishedAt } : undefined,
-          );
-        } else {
-          const formData = new FormData();
-          formData.append("image", item.file);
-          formData.append("description", item.description);
-          if (item.finishedAt) {
-            formData.append("finish", "true");
-            formData.append("finishedAt", item.finishedAt);
-          }
-          await apiClient.post(`/activities/${item.activityId}/evidences`, formData);
-        }
+        await uploadPendingEvidence(item);
         await discardPendingEvidence(item.id);
+        notifyUploaded(item.activityId);
       } catch (error) {
         if (error instanceof VideoTooLargeError) {
           await updatePendingEvidence(item.id, { status: "failed", lastErrorCode: "VIDEO_TOO_LARGE" });

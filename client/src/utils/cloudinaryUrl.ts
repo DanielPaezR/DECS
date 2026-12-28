@@ -160,3 +160,13 @@ export function fallBackToOriginal(element: HTMLImageElement | HTMLVideoElement,
   element.dataset.fellBack = "1";
   element.src = original;
 }
+
+/** Version del video para mandar por WhatsApp: en .mp4 (Cloudinary lo
+ * convierte), porque un .webm grabado en la app no se reproduce alla. */
+export function videoShareUrl<T extends string | null | undefined>(url: T): T {
+  const playback = videoPlaybackUrl(url);
+  if (!playback || playback === url) {
+    return playback;
+  }
+  return playback.replace(/\.(webm|mov|mkv|3gp|avi|ogv)(\?|$)/i, ".mp4$2") as T;
+}

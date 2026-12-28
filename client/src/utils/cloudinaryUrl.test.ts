@@ -8,6 +8,7 @@ import {
   thumbnailUrl,
   videoPlaybackUrl,
   videoPosterUrl,
+  videoShareUrl,
 } from "./cloudinaryUrl";
 import { downloadUrl } from "./mediaDownload";
 
@@ -99,5 +100,15 @@ describe("respaldo al original", () => {
     element.src = "otro-intento";
     fallBackToOriginal(element, IMG);
     expect(element.src).toBe("otro-intento");
+  });
+});
+
+describe("videoShareUrl", () => {
+  it("pide a Cloudinary el video en mp4 para WhatsApp y deja igual lo que no es video de Cloudinary", () => {
+    expect(videoShareUrl(`${BASE}/video/upload/v1712345678/decs/evidences/clip.webm`)).toBe(
+      `${BASE}/video/upload/q_auto/v1712345678/decs/evidences/clip.mp4`,
+    );
+    expect(videoShareUrl(VIDEO)).toBe(`${BASE}/video/upload/q_auto/v1712345678/decs/evidences/clip.mp4`);
+    expect(videoShareUrl("https://example.com/v.webm")).toBe("https://example.com/v.webm");
   });
 });

@@ -22,8 +22,14 @@ export const upload = asyncHandler(async (req: Request, res: Response) => {
     throw ApiError.badRequest(ErrorCode.IMAGE_REQUIRED, "Falta la imagen (campo 'image')");
   }
 
-  const { description, finish, finishedAt } = uploadEvidenceSchema.parse(req.body);
-  const evidence = await evidencesService.uploadEvidence(req.user!, req.params.activityId, req.file, description);
+  const { description, finish, finishedAt, clientUploadId } = uploadEvidenceSchema.parse(req.body);
+  const evidence = await evidencesService.uploadEvidence(
+    req.user!,
+    req.params.activityId,
+    req.file,
+    description,
+    clientUploadId,
+  );
   const activity = finish ? await evidencesService.finishActivityWithEvidence(req.user!, req.params.activityId, finishedAt) : null;
   res.status(201).json({ evidence, activity });
 });
@@ -36,12 +42,13 @@ export const signVideoUpload = asyncHandler(async (req: Request, res: Response) 
 
 // ...y cuando termino de subir, se registra como evidencia.
 export const registerVideo = asyncHandler(async (req: Request, res: Response) => {
-  const { publicId, description, finish, finishedAt } = registerEvidenceVideoSchema.parse(req.body);
+  const { publicId, description, finish, finishedAt, clientUploadId } = registerEvidenceVideoSchema.parse(req.body);
   const evidence = await evidencesService.registerUploadedEvidenceVideo(
     req.user!,
     req.params.activityId,
     publicId,
     description,
+    clientUploadId,
   );
   const activity = finish ? await evidencesService.finishActivityWithEvidence(req.user!, req.params.activityId, finishedAt) : null;
   res.status(201).json({ evidence, activity });

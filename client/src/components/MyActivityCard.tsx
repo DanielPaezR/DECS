@@ -1,6 +1,6 @@
 import { activityStatusBadgeClass } from "../types/activity";
 import axios from "axios";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import {
   AlertTriangle,
@@ -31,7 +31,18 @@ import { apiClient } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useOfflineEvidenceQueue } from "../hooks/useOfflineEvidenceQueue";
 import { sendOrQueue } from "../offline/outbox";
-import { isVideoFile, uploadEvidenceVideoDirectWithActivity, VideoTooLargeError } from "../utils/directVideoUpload";
+import {
+  discardPendingEvidence,
+  enqueueEvidence,
+  EVIDENCE_UPLOADED_EVENT,
+  flushEvidenceQueue,
+  releaseClaimedEvidence,
+  updatePendingEvidence,
+  uploadPendingEvidence,
+  type PendingEvidence,
+} from "../offline/evidenceQueue";
+import { VideoTooLargeError } from "../utils/directVideoUpload";
+import { requestScreenWakeLock } from "../utils/wakeLock";
 import { ActivityTimeLine } from "./ActivityTimeLine";
 import { MaterialUsagePanel } from "./MaterialUsagePanel";
 import { translateStatus } from "../i18n/statusLabel";
@@ -44,6 +55,8 @@ import type { ProjectWorkType } from "../types/project";
 import { resolveMapsUrl } from "../utils/mapsUrl";
 import { reportLocation } from "../utils/reportLocation";
 import { CameraCaptureModal } from "./CameraCaptureModal";
+import { VideoRecorderModal } from "./VideoRecorderModal";
+import { canRecordInApp } from "../utils/canRecordInApp";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { MediaFilePreview } from "./MediaFilePreview";
 import { MediaLightbox } from "./MediaLightbox";
@@ -127,7 +140,9 @@ export function MyActivityCard({ activity, onActivityUpdated, className, hidePro
   // Varias fotos y/o videos en una sola subida (cada uno queda como una evidencia).
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
+  const [uploadHint, setUploadHint] = useState(false);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const [isRecorderOpen, setIsRecorderOpen] = useState(false);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
@@ -144,8 +159,30 @@ export function MyActivityCard({ activity, onActivityUpdated, className, hidePro
 
   const [lightboxMedia, setLightboxMedia] = useState<LightboxMedia | null>(null);
 
-  const { pendingEvidences, enqueue: enqueueOfflineEvidence, discard: discardOfflineEvidence, retry: retryOfflineEvidence } =
+  const { pendingEvidences, discard: discardOfflineEvidence, retry: retryOfflineEvidence } =
     useOfflineEvidenceQueue(activity.id);
+
+  // La cola subio en segundo plano una evidencia de esta actividad (se habian
+  // salido de la app a mitad): se pone al dia la lista y el contador.
+  const latestActivity = useRef(activity);
+  latestActivity.current = activity;
+  const isEvidencesOpenRef = useRef(isEvidencesOpen);
+  isEvidencesOpenRef.current = isEvidencesOpen;
+  useEffect(() => {
+    function handleUploaded(event: Event) {
+      if ((event as CustomEvent<{ activityId: string }>).detail?.activityId !== activity.id) {
+        return;
+      }
+      const current = latestActivity.current;
+      onActivityUpdated({ ...current, _count: { evidences: (current._count?.evidences ?? 0) + 1 } });
+      if (isEvidencesOpenRef.current) {
+        void loadEvidences();
+      }
+    }
+    window.addEventListener(EVIDENCE_UPLOADED_EVENT, handleUploaded);
+    return () => window.removeEventListener(EVIDENCE_UPLOADED_EVENT, handleUploaded);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activity.id]);
 
   const myTimer = user ? workerTimer(activity, user.id) : null;
   const nextStatus = nextStatusFor(activity.status, myTimer);
@@ -270,70 +307,62 @@ export function MyActivityCard({ activity, onActivityUpdated, className, hidePro
 
     setIsUploading(true);
     reportLocation(user?.id, "EVIDENCIA", activity.title);
-    const remaining = [...selectedFiles];
+    const total = selectedFiles.length;
     let uploaded = 0;
     let queuedOffline = false;
     // Hora en que el tecnico termino: la de ahora, aunque se suba despues sin señal.
     const finishedAt = canFinishWithUpload && finishWithUpload ? new Date().toISOString() : undefined;
     let finishedActivity: Activity | null = null;
+    // Primero todo queda guardado en el telefono (IndexedDB): si se salen de
+    // la app, apagan la pantalla o se cae la señal a mitad, nada se pierde y
+    // la cola lo termina de subir sola al volver a abrir la app (Layout).
+    const items: PendingEvidence[] = [];
+    let remainingFiles = [...selectedFiles];
+    const wakeLock = await requestScreenWakeLock();
     try {
-      // Uno por uno (cada archivo es una evidencia con la misma descripcion).
-      while (remaining.length > 0) {
-        const file = remaining[0];
-        const current = uploaded + 1;
-        // Solo el ultimo archivo termina la actividad.
-        const finish = finishedAt && remaining.length === 1 ? { finish: true as const, finishedAt } : undefined;
-        setUploadProgress(t("mine.uploadingProgress", { ns: "activities", current, total: selectedFiles.length }));
+      for (const [index, file] of selectedFiles.entries()) {
+        const isLastFile = index === selectedFiles.length - 1;
+        const input = { activityId: activity.id, file, description: uploadDescription, finishedAt: isLastFile ? finishedAt : undefined };
         try {
-          if (isVideoFile(file)) {
-            // Video: directo a Cloudinary en pedazos, con reintentos y porcentaje real.
-            const result = await uploadEvidenceVideoDirectWithActivity(
-              activity.id,
-              file,
-              uploadDescription,
-              (percent) =>
-                setUploadProgress(
-                  t("mine.uploadingVideoProgress", { ns: "activities", current, total: selectedFiles.length, percent }),
-                ),
-              finish,
-            );
-            finishedActivity = result.activity ?? finishedActivity;
-          } else {
-            const formData = new FormData();
-            formData.append("image", file);
-            formData.append("description", uploadDescription);
-            if (finish) {
-              formData.append("finish", "true");
-              formData.append("finishedAt", finish.finishedAt);
-            }
-            const response = await apiClient.post<{ activity?: Activity | null }>(
-              `/activities/${activity.id}/evidences`,
-              formData,
-            );
-            finishedActivity = response.data.activity ?? finishedActivity;
-          }
+          items.push(await enqueueEvidence(input, { claim: true }));
+        } catch {
+          // Sin espacio en el telefono: se sube igual, solo que sin respaldo.
+          items.push({ ...input, id: crypto.randomUUID(), createdAt: Date.now(), status: "uploading" });
+        }
+      }
+      setUploadHint(true);
+
+      // Uno por uno (cada archivo es una evidencia con la misma descripcion).
+      for (const [index, item] of items.entries()) {
+        const current = index + 1;
+        setUploadProgress(t("mine.uploadingProgress", { ns: "activities", current, total }));
+        try {
+          const result = await uploadPendingEvidence(item, (percent) =>
+            setUploadProgress(t("mine.uploadingVideoProgress", { ns: "activities", current, total, percent })),
+          );
+          finishedActivity = result ?? finishedActivity;
+          await discardPendingEvidence(item.id).catch(() => undefined);
           uploaded += 1;
+          remainingFiles = remainingFiles.slice(1);
         } catch (error) {
-          if (error instanceof VideoTooLargeError) {
-            throw error;
-          }
-          // Sin respuesta del servidor (offline, DNS, timeout): no es un rechazo
-          // real, se guarda en el telefono y se sube sola cuando vuelva la señal
-          // (ver evidenceQueue.ts / Layout.tsx). Un 4xx/5xx real se muestra.
+          // Sin respuesta del servidor (offline, DNS, timeout, app suspendida):
+          // lo que falta ya esta en la cola y se sube solo cuando se pueda.
           if (axios.isAxiosError(error) && !error.response) {
-            for (const [index, pending] of remaining.entries()) {
-              const isLastFile = index === remaining.length - 1;
-              await enqueueOfflineEvidence(pending, uploadDescription, isLastFile ? finishedAt : undefined);
+            for (const pending of items.slice(index)) {
+              await updatePendingEvidence(pending.id, { status: "pending" }).catch(() => undefined);
+              releaseClaimedEvidence(pending.id);
             }
-            remaining.length = 0;
             queuedOffline = true;
+            void flushEvidenceQueue();
             break;
+          }
+          // Rechazo real: se saca de la cola lo que falta y se devuelve al formulario.
+          for (const pending of items.slice(index)) {
+            await discardPendingEvidence(pending.id).catch(() => undefined);
           }
           throw error;
         }
-        remaining.shift();
       }
-
       setSelectedFiles([]);
       setUploadDescription("");
       setFinishWithUpload(false);
@@ -343,15 +372,18 @@ export function MyActivityCard({ activity, onActivityUpdated, className, hidePro
       }
     } catch (error) {
       // Lo que ya subio se quita de la lista; queda lo que falta para reintentar.
-      setSelectedFiles(remaining);
+      setSelectedFiles(remainingFiles);
+      setIsUploadFormOpen(true);
       setUploadError(
         error instanceof VideoTooLargeError
           ? translateErrorCode(t, "VIDEO_TOO_LARGE")
           : translateApiError(t, error),
       );
     } finally {
+      void wakeLock?.release().catch(() => undefined);
       setIsUploading(false);
       setUploadProgress(null);
+      setUploadHint(false);
       if (uploaded > 0) {
         if (isEvidencesOpen) {
           await loadEvidences();
@@ -624,7 +656,10 @@ export function MyActivityCard({ activity, onActivityUpdated, className, hidePro
                 <Camera size={18} aria-hidden="true" />
                 {t("mine.takePhoto", { ns: "activities" })}
               </button>
-              <button type="button" onClick={() => videoInputRef.current?.click()}>
+              <button
+                type="button"
+                onClick={() => (canRecordInApp() ? setIsRecorderOpen(true) : videoInputRef.current?.click())}
+              >
                 <Video size={18} aria-hidden="true" />
                 {t("mine.recordVideo", { ns: "activities" })}
               </button>
@@ -683,6 +718,11 @@ export function MyActivityCard({ activity, onActivityUpdated, className, hidePro
               {uploadError}
             </p>
           )}
+          {uploadHint && (
+            <p className="form-hint upload-safe-hint" role="status">
+              {t("mine.uploadSafeHint", { ns: "activities" })}
+            </p>
+          )}
           <div className="form-actions">
             <button type="submit" disabled={isUploading}>
               {isUploading
@@ -694,6 +734,20 @@ export function MyActivityCard({ activity, onActivityUpdated, className, hidePro
             </button>
           </div>
         </form>
+      )}
+
+      {isRecorderOpen && (
+        <VideoRecorderModal
+          onRecorded={(file) => {
+            setSelectedFiles((current) => [...current, file]);
+            setIsRecorderOpen(false);
+          }}
+          onCancel={() => setIsRecorderOpen(false)}
+          onUseNativeCamera={() => {
+            setIsRecorderOpen(false);
+            videoInputRef.current?.click();
+          }}
+        />
       )}
 
       {isCameraOpen && (

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import { ShareMediaBar } from "./ShareMediaBar";
 import { fallBackToOriginal, largeImageUrl, videoPlaybackUrl } from "../utils/cloudinaryUrl";
 
 export interface LightboxMedia {
@@ -79,6 +80,7 @@ export function MediaLightbox({ media, onClose }: MediaLightboxProps) {
             onError={(event) => fallBackToOriginal(event.currentTarget, media.url)}
           />
         )}
+        {!isPdf && <ShareMediaBar key={media.url} url={media.url} isVideo={isVideo} text={media.alt} />}
       </div>
     </div>,
     document.body,
