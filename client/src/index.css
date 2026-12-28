@@ -6308,3 +6308,27 @@ select {
   align-items: center;
   gap: 6px;
 }
+
+.inline-form label.purchase-new-toggle {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.inline-form .purchase-new-toggle input {
+  width: auto;
+  flex: none;
+  margin: 0;
+}
+
+.purchase-new-item {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.purchase-row select {
+  width: 100%;
+  min-width: 0;
+}

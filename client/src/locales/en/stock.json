@@ -267,7 +267,12 @@
     "removeLine": "Remove",
     "addLine": "+ Add another item",
     "savedMany_one": "Done: {{count}} item added to the Deposit.",
-    "savedMany_other": "Done: {{count}} items added to the Deposit."
+    "savedMany_other": "Done: {{count}} items added to the Deposit.",
+    "newItemToggle": "It's a new item (not in the inventory yet)",
+    "newItemName": "New item name",
+    "newItemType": "Type",
+    "newItemUnit": "Unit",
+    "newItemPhoto": "Item photo"
   },
   "usageRecordedBy": "entered by {{name}}",
   "usageNoStockFor": "This technician has no material in their name or van.",

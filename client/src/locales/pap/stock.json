@@ -267,7 +267,12 @@
     "removeLine": "Kita",
     "addLine": "+ Agregá otro ítem",
     "savedMany_one": "Kla: a sumá {{count}} ítem na Depósito.",
-    "savedMany_other": "Kla: a sumá {{count}} ítem na Depósito."
+    "savedMany_other": "Kla: a sumá {{count}} ítem na Depósito.",
+    "newItemToggle": "Ta un item nobo (no ta den inventario)",
+    "newItemName": "Nòmber di e item nobo",
+    "newItemType": "Tipo",
+    "newItemUnit": "Unidat",
+    "newItemPhoto": "Potrèt di e item"
   },
   "usageRecordedBy": "kargá pa {{name}}",
   "usageNoStockFor": "E tékniko aki no tin material na su nòmber ni den su Ban.",

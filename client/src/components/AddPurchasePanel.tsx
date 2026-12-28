@@ -25,11 +25,27 @@ interface PurchaseLine {
   choice: MaterialChoice | null;
   quantity: string;
   unitPrice: string;
+  /** "Es un ítem nuevo": se crea en el Depósito al guardar la compra. */
+  isNew: boolean;
+  newName: string;
+  newUnit: string;
+  newType: "MATERIAL" | "HERRAMIENTA";
+  newPhoto: File | null;
 }
 
 let nextLineKey = 1;
 function newLine(): PurchaseLine {
-  return { key: nextLineKey++, choice: null, quantity: "1", unitPrice: "" };
+  return {
+    key: nextLineKey++,
+    choice: null,
+    quantity: "1",
+    unitPrice: "",
+    isNew: false,
+    newName: "",
+    newUnit: "unidad",
+    newType: "MATERIAL",
+    newPhoto: null,
+  };
 }
 
 interface AddPurchasePanelProps {
@@ -41,7 +57,7 @@ interface AddPurchasePanelProps {
  * la cantidad, el precio y la foto de la factura; suma al Deposito sin crear
  * un item repetido. */
 export function AddPurchasePanel({ onDone, onCancel }: AddPurchasePanelProps) {
-  const { t } = useTranslation(["stock", "common"]);
+  const { t } = useTranslation(["stock", "common", "inventory"]);
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [lines, setLines] = useState<PurchaseLine[]>(() => [newLine()]);
   const [supplier, setSupplier] = useState("");
@@ -101,7 +117,7 @@ export function AddPurchasePanel({ onDone, onCancel }: AddPurchasePanelProps) {
     updateLine(key, { choice: next, unitPrice: item?.price ? String(Number(item.price)) : "" });
   }
 
-  const filled = lines.filter((line) => line.choice?.itemId);
+  const filled = lines.filter((line) => (line.isNew ? line.newName.trim() !== "" : line.choice?.itemId));
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -112,12 +128,35 @@ export function AddPurchasePanel({ onDone, onCancel }: AddPurchasePanelProps) {
     setError(null);
     setSavedMessage(null);
     setIsSubmitting(true);
+    // Los items nuevos se crean primero (en 0) y la compra les suma la
+    // cantidad; si la compra falla se borran para no dejar items vacios.
+    const createdIds: string[] = [];
     try {
+      const itemIds: string[] = [];
+      for (const line of filled) {
+        if (!line.isNew) {
+          itemIds.push(line.choice!.itemId!);
+          continue;
+        }
+        const itemData = new FormData();
+        itemData.append("name", line.newName.trim());
+        itemData.append("type", line.newType);
+        itemData.append("unit", line.newUnit.trim() || "unidad");
+        itemData.append("stockQuantity", "0");
+        itemData.append("price", line.unitPrice);
+        if (line.newPhoto) {
+          itemData.append("photo", line.newPhoto);
+        }
+        const created = await apiClient.post<{ item: InventoryItem }>("/inventory", itemData);
+        createdIds.push(created.data.item.id);
+        itemIds.push(created.data.item.id);
+        setItems((previous) => [...previous, created.data.item]);
+      }
       const formData = new FormData();
       formData.append(
         "lines",
         JSON.stringify(
-          filled.map((line) => ({ itemId: line.choice!.itemId, quantity: line.quantity, unitPrice: line.unitPrice })),
+          filled.map((line, index) => ({ itemId: itemIds[index], quantity: line.quantity, unitPrice: line.unitPrice })),
         ),
       );
       if (supplier.trim()) {
@@ -139,6 +178,10 @@ export function AddPurchasePanel({ onDone, onCancel }: AddPurchasePanelProps) {
       loadRecent();
       onDone();
     } catch (err) {
+      for (const id of createdIds) {
+        await apiClient.delete(`/inventory/${id}`).catch(() => undefined);
+      }
+      setItems((previous) => previous.filter((item) => !createdIds.includes(item.id)));
       setError(translateApiError(t, err));
     } finally {
       setIsSubmitting(false);
@@ -172,14 +215,61 @@ export function AddPurchasePanel({ onDone, onCancel }: AddPurchasePanelProps) {
                   </button>
                 )}
               </div>
-              <MaterialPicker
-                items={items}
-                choice={line.choice}
-                onChoose={(next) => chooseItem(line.key, next)}
-                placeholder={t("purchase.searchPlaceholder")}
-                allowFreeText={false}
-              />
-              {item && (
+              <label className="purchase-new-toggle">
+                <input
+                  type="checkbox"
+                  checked={line.isNew}
+                  onChange={(event) => updateLine(line.key, { isNew: event.target.checked, choice: null })}
+                />
+                {t("purchase.newItemToggle")}
+              </label>
+              {line.isNew ? (
+                <div className="purchase-new-item">
+                  <label>
+                    {t("purchase.newItemName")}
+                    <input
+                      value={line.newName}
+                      onChange={(event) => updateLine(line.key, { newName: event.target.value })}
+                      maxLength={120}
+                      required
+                    />
+                  </label>
+                  <div className="purchase-row">
+                    <label>
+                      {t("purchase.newItemType")}
+                      <select
+                        value={line.newType}
+                        onChange={(event) => updateLine(line.key, { newType: event.target.value as PurchaseLine["newType"] })}
+                      >
+                        <option value="MATERIAL">{t("itemType.MATERIAL", { ns: "inventory" })}</option>
+                        <option value="HERRAMIENTA">{t("itemType.HERRAMIENTA", { ns: "inventory" })}</option>
+                      </select>
+                    </label>
+                    <label>
+                      {t("purchase.newItemUnit")}
+                      <input
+                        value={line.newUnit}
+                        onChange={(event) => updateLine(line.key, { newUnit: event.target.value })}
+                        maxLength={30}
+                      />
+                    </label>
+                  </div>
+                  <div className="photo-field">
+                    <span>{t("purchase.newItemPhoto")}</span>
+                    <PhotoInput key={line.newPhoto ? "with" : "without"} onChange={(file) => updateLine(line.key, { newPhoto: file })} />
+                  </div>
+                  {line.newPhoto && <MediaFilePreview file={line.newPhoto} />}
+                </div>
+              ) : (
+                <MaterialPicker
+                  items={items}
+                  choice={line.choice}
+                  onChoose={(next) => chooseItem(line.key, next)}
+                  placeholder={t("purchase.searchPlaceholder")}
+                  allowFreeText={false}
+                />
+              )}
+              {item && !line.isNew && (
                 <p className="form-hint">{t("purchase.currentStock", { count: item.stockQuantity, unit: item.unit })}</p>
               )}
               <div className="purchase-row">
@@ -192,7 +282,7 @@ export function AddPurchasePanel({ onDone, onCancel }: AddPurchasePanelProps) {
                     inputMode="numeric"
                     value={line.quantity}
                     onChange={(event) => updateLine(line.key, { quantity: event.target.value })}
-                    required={Boolean(line.choice)}
+                    required={Boolean(line.choice) || line.isNew}
                   />
                 </label>
                 <label>
