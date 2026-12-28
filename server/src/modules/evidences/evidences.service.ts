@@ -100,8 +100,13 @@ export async function uploadEvidence(
   activityId: string,
   file: Express.Multer.File,
   description?: string,
+  clientUploadId?: string,
 ) {
   const activity = await ensureUploadAccess(user, activityId);
+  const repeated = await findByClientUploadId(activityId, clientUploadId);
+  if (repeated) {
+    return repeated;
+  }
   ensureMediaWithinSizeLimit(file);
 
   const isVideo = isVideoMimeType(file.mimetype);
@@ -118,6 +123,7 @@ export async function uploadEvidence(
       imagePublicId: uploaded.publicId,
       mediaType: isVideo ? MediaType.VIDEO : MediaType.IMAGEN,
       description,
+      clientUploadId,
     },
     include: evidenceInclude,
   });
@@ -130,6 +136,14 @@ export async function uploadEvidence(
   });
 
   return evidence;
+}
+
+/** Evidencia que ya se guardo con este id de la cola del telefono, si hay. */
+async function findByClientUploadId(activityId: string, clientUploadId?: string) {
+  if (!clientUploadId) {
+    return null;
+  }
+  return prisma.evidence.findFirst({ where: { activityId, clientUploadId }, include: evidenceInclude });
 }
 
 /**
@@ -165,10 +179,20 @@ export async function registerUploadedEvidenceVideo(
   activityId: string,
   publicId: string,
   description?: string,
+  clientUploadId?: string,
 ) {
   const activity = await ensureUploadAccess(user, activityId);
   if (!publicId.startsWith(`${EVIDENCES_FOLDER}/`)) {
     throw ApiError.badRequest(ErrorCode.UPLOAD_ERROR, "El video no corresponde a una evidencia");
+  }
+  const repeated = await findByClientUploadId(activityId, clientUploadId);
+  if (repeated) {
+    // El mismo archivo se volvio a subir entero tras cerrar la app: se
+    // conserva la evidencia que ya estaba y se borra la copia nueva.
+    if (repeated.imagePublicId !== publicId) {
+      deleteImage(publicId, "video").catch(() => undefined);
+    }
+    return repeated;
   }
   const existing = await prisma.evidence.findFirst({ where: { imagePublicId: publicId }, include: evidenceInclude });
   if (existing) {
@@ -188,6 +212,7 @@ export async function registerUploadedEvidenceVideo(
       imagePublicId: uploaded.publicId,
       mediaType: MediaType.VIDEO,
       description,
+      clientUploadId,
     },
     include: evidenceInclude,
   });

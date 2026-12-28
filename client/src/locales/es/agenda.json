@@ -61,6 +61,13 @@
     "count_other": "{{count}} actividades",
     "open_one": "{{count}} por hacer",
     "open_other": "{{count}} por hacer",
-    "backToDay": "Proyectos del día"
+    "backToDay": "Proyectos del día",
+    "backToPeriod": "Volver a los proyectos"
+  },
+  "periodPanel": {
+    "weekTitle": "Actividades de esta semana",
+    "monthTitle": "Actividades de {{month}}",
+    "hint": "Todas las actividades del periodo, por proyecto. Toca un día del calendario para ver solo ese día.",
+    "empty": "No hay actividades en este periodo."
   }
 }

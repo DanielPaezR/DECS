@@ -67,8 +67,10 @@ export async function uploadEvidenceVideoDirect(
   description: string,
   onProgress?: (percent: number) => void,
   finish?: FinishWithEvidence,
+  clientUploadId?: string,
 ): Promise<Evidence> {
-  return (await uploadEvidenceVideoDirectWithActivity(activityId, file, description, onProgress, finish)).evidence;
+  return (await uploadEvidenceVideoDirectWithActivity(activityId, file, description, onProgress, finish, clientUploadId))
+    .evidence;
 }
 
 /** "Es la ultima evidencia": la actividad queda terminada a finishedAt. */
@@ -84,6 +86,8 @@ export async function uploadEvidenceVideoDirectWithActivity(
   description: string,
   onProgress?: (percent: number) => void,
   finish?: FinishWithEvidence,
+  /** Id de la cola del telefono: si se reintenta algo que ya llego, no se duplica. */
+  clientUploadId?: string,
 ): Promise<{ evidence: Evidence; activity: Activity | null }> {
   // Primero se comprime en el telefono (ver videoCompression.ts): el porcentaje
   // va de 0 a COMPRESS_SHARE mientras comprime y el resto mientras sube. Si no
@@ -161,7 +165,7 @@ export async function uploadEvidenceVideoDirectWithActivity(
     try {
       const response = await apiClient.post<{ evidence: Evidence; activity?: Activity | null }>(
         `/activities/${activityId}/evidences/video`,
-        { publicId, description, ...(finish ?? {}) },
+        { publicId, description, ...(finish ?? {}), ...(clientUploadId ? { clientUploadId } : {}) },
       );
       onProgress?.(100);
       return { evidence: response.data.evidence, activity: response.data.activity ?? null };

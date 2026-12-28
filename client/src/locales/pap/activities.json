@@ -103,7 +103,8 @@
     "finishWithEvidence": "Esaki ta e último evidensia: mi a kaba e aktividat",
     "finishWithEvidenceHint": "E ta keda Realisá na e ora aki. Gestion ta revisá e evidensianan despues; si nan rechasá un, e aktividat ta bolbe pa drecha.",
     "rejectedHint": "Nan a rechasá e evidensia. Lesa e komentario, hasi'é di nobo òf warda pa nan reprográmé.",
-    "resumeRejected": "Sigui"
+    "resumeRejected": "Sigui",
+    "uploadSafeHint": "E ta wardá kaba den e telefòn. Si bo sali for di e app of e pantaya paga, e ta sigui subi su so ora bo habri e atrobe."
   },
   "searchPlaceholder": "Buska aktividat òf téknico",
   "noFilterResults": "No tin aktividat ku e filtronan aki.",
@@ -133,5 +134,19 @@
     "materialTitle": "Material usá pa e tékniko",
     "technicianLabel": "Tékniko",
     "materialHint": "Ta deskontá for di e material ku e tékniko tin na su nòmber òf for di su Ban, i ta keda registrá ku ta bo a karg'é."
+  },
+  "recorder": {
+    "title": "Graba video",
+    "starting": "Habriendo e kamera…",
+    "start": "Graba",
+    "pause": "Pousa",
+    "resume": "Sigui graba",
+    "finish": "Kaba",
+    "paused": "Na pousa",
+    "pausedHint": "Na pousa: kana te na e siguiente parti i toka «Sigui graba». Tur ta keda den e mesun video.",
+    "useNativeCamera": "Usa e kamera di telefòn",
+    "permissionDenied": "No tin permiso pa usa e kamera of mikròfono. Aktib'é den e nabegadó i purba atrobe.",
+    "unavailable": "No por graba den e app riba e telefòn aki.",
+    "retry": "Purba atrobe"
   }
 }

@@ -103,7 +103,8 @@
     "finishWithEvidence": "Es la última evidencia: terminé la actividad",
     "finishWithEvidenceHint": "Queda Realizada a esta hora. La gestión revisa las evidencias después; si rechazan una, la actividad vuelve para corregirla.",
     "rejectedHint": "La evidencia fue rechazada. Revisa el comentario, vuelve a hacerla o espera a que la reprogramen.",
-    "resumeRejected": "Retomar"
+    "resumeRejected": "Retomar",
+    "uploadSafeHint": "Ya quedó guardado en el teléfono. Si te sales de la app o se apaga la pantalla, se sigue subiendo solo al volver a abrirla."
   },
   "searchPlaceholder": "Buscar actividad o técnico",
   "noFilterResults": "No hay actividades con esos filtros.",
@@ -133,5 +134,19 @@
     "materialTitle": "Material usado por el técnico",
     "technicianLabel": "Técnico",
     "materialHint": "Se descuenta del material que el técnico tiene a su nombre o de su Ban, y queda registrado que lo cargaste tú."
+  },
+  "recorder": {
+    "title": "Grabar video",
+    "starting": "Abriendo la cámara…",
+    "start": "Grabar",
+    "pause": "Pausar",
+    "resume": "Seguir grabando",
+    "finish": "Terminar",
+    "paused": "En pausa",
+    "pausedHint": "En pausa: camina a la siguiente parte y toca «Seguir grabando». Todo queda en el mismo video.",
+    "useNativeCamera": "Usar la cámara del teléfono",
+    "permissionDenied": "No hay permiso para usar la cámara o el micrófono. Actívalo en el navegador y vuelve a intentar.",
+    "unavailable": "No se pudo grabar dentro de la app en este teléfono.",
+    "retry": "Reintentar"
   }
 }

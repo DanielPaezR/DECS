@@ -103,7 +103,8 @@
     "finishWithEvidence": "This is the last evidence: I finished the activity",
     "finishWithEvidenceHint": "It is marked Done at this time. Management reviews the evidence later; if one is rejected, the activity comes back to be fixed.",
     "rejectedHint": "The evidence was rejected. Check the comment, redo it or wait for it to be rescheduled.",
-    "resumeRejected": "Resume"
+    "resumeRejected": "Resume",
+    "uploadSafeHint": "It's already saved on the phone. If you leave the app or the screen turns off, it keeps uploading when you open it again."
   },
   "searchPlaceholder": "Search activity or technician",
   "noFilterResults": "No activities match these filters.",
@@ -133,5 +134,19 @@
     "materialTitle": "Material used by the technician",
     "technicianLabel": "Technician",
     "materialHint": "It is taken from the material the technician holds or from their van, and it is recorded that you entered it."
+  },
+  "recorder": {
+    "title": "Record video",
+    "starting": "Opening the camera…",
+    "start": "Record",
+    "pause": "Pause",
+    "resume": "Keep recording",
+    "finish": "Finish",
+    "paused": "Paused",
+    "pausedHint": "Paused: walk to the next spot and tap “Keep recording”. It all stays in the same video.",
+    "useNativeCamera": "Use the phone camera",
+    "permissionDenied": "No permission to use the camera or microphone. Allow it in the browser and try again.",
+    "unavailable": "Recording inside the app isn't possible on this phone.",
+    "retry": "Try again"
   }
 }

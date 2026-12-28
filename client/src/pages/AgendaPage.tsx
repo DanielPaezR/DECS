@@ -109,7 +109,9 @@ export function AgendaPage() {
   // la carpeta a las carpetas del dia, y de ahi al calendario.
   const [searchParams, setSearchParams] = useSearchParams();
   const dayParam = searchParams.get("day");
-  const projectFilter = dayParam ? (searchParams.get("project") ?? "") : "";
+  // Sin dia elegido, ?project= abre la carpeta con todas las actividades del
+  // periodo que se esta mirando (semana o mes).
+  const projectFilter = searchParams.get("project") ?? "";
   const selectedDay = dayParam ? parseDayKey(dayParam) : null;
   function setSelectedDay(day: Date | null) {
     if (day) {
@@ -119,10 +121,14 @@ export function AgendaPage() {
     }
   }
   function openProject(projectId: string) {
-    if (!dayParam) {
-      return;
+    const next: Record<string, string> = {};
+    if (dayParam) {
+      next.day = dayParam;
     }
-    setSearchParams(projectId ? { day: dayParam, project: projectId } : { day: dayParam });
+    if (projectId) {
+      next.project = projectId;
+    }
+    setSearchParams(next);
   }
 
   const [period, setPeriod] = useState<Period>("week");
@@ -245,10 +251,18 @@ export function AgendaPage() {
   const selectedDayActivitiesAll = selectedDayEntries
     .filter((entry): entry is Extract<AgendaEntry, { kind: "activity" }> => entry.kind === "activity")
     .map((entry) => entry.activity);
-  // Carpetas del dia: los proyectos con actividades ese dia (2 por fila).
+  // Sin dia elegido: todas las actividades del periodo (semana o mes) que se
+  // ve en el calendario, sin tener que tocar un dia.
+  const periodActivitiesAll = allEntries
+    .filter((entry): entry is Extract<AgendaEntry, { kind: "activity" }> => entry.kind === "activity")
+    .filter((entry) => entry.sortAt.getTime() >= from.getTime() && entry.sortAt.getTime() <= to.getTime())
+    .sort((a, b) => a.sortAt.getTime() - b.sortAt.getTime())
+    .map((entry) => entry.activity);
+  const scopeActivitiesAll = selectedDay ? selectedDayActivitiesAll : periodActivitiesAll;
+  // Carpetas: los proyectos con actividades ese dia o periodo (2 por fila).
   const dayProjectFolders = (() => {
     const byId = new Map<string, { id: string; name: string; total: number; open: number }>();
-    for (const activity of selectedDayActivitiesAll) {
+    for (const activity of scopeActivitiesAll) {
       const id = activity.projectId;
       const folder = byId.get(id) ?? { id, name: activity.project?.name ?? "", total: 0, open: 0 };
       folder.total += 1;
@@ -260,9 +274,83 @@ export function AgendaPage() {
     return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
   })();
   const selectedProject = dayProjectFolders.find((folder) => folder.id === projectFilter) ?? null;
-  const selectedDayActivities = selectedDayActivitiesAll.filter(
+  const selectedDayActivities = scopeActivitiesAll.filter(
     (activity) =>
       activity.projectId === projectFilter && (!dayActivityStatusFilter || activity.status === dayActivityStatusFilter),
+  );
+
+  const activitiesBlock = (
+    <>
+              {scopeActivitiesAll.length > 0 && !projectFilter && (
+                <section className="agenda-day-section">
+                  <h3 className="agenda-day-section-title">{t("dayPanel.activitiesTitle", { ns: "agenda" })}</h3>
+                  <ul className="agenda-project-grid agenda-project-grid--day">
+                    {dayProjectFolders.map((folder) => (
+                      <li key={folder.id}>
+                        <button type="button" className="agenda-project-card" onClick={() => openProject(folder.id)}>
+                          <Folder size={22} aria-hidden="true" className="agenda-project-card__icon" />
+                          <span className="agenda-project-card__name">{folder.name}</span>
+                          <span className="agenda-project-card__count">
+                            {t("projectFolders.count", { ns: "agenda", count: folder.total })}
+                            {folder.open > 0 && ` · ${t("projectFolders.open", { ns: "agenda", count: folder.open })}`}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              {projectFilter && (
+                <section className="agenda-day-section">
+                  <div className="agenda-project-current">
+                    <button type="button" className="agenda-project-back" onClick={() => openProject("")}>
+                      <ChevronLeft size={18} aria-hidden="true" /> {selectedDay ? t("projectFolders.backToDay", { ns: "agenda" }) : t("projectFolders.backToPeriod", { ns: "agenda" })}
+                    </button>
+                    <strong className="agenda-project-current__name">
+                      <FolderOpen size={18} aria-hidden="true" />{" "}
+                      {selectedProject?.name ?? t("projectFolders.noActivities", { ns: "agenda" })}
+                    </strong>
+                  </div>
+                  {selectedProject && (
+                    <div className="agenda-day-section-header">
+                      <h3 className="agenda-day-section-title">{t("dayPanel.activitiesTitle", { ns: "agenda" })}</h3>
+                      <label className="agenda-day-status-filter">
+                        {t("dayPanel.statusFilterLabel", { ns: "agenda" })}
+                        <select
+                          value={dayActivityStatusFilter}
+                          onChange={(event) => setDayActivityStatusFilter(event.target.value as ActivityStatus | "")}
+                        >
+                          <option value="">{t("dayPanel.statusFilterAll", { ns: "agenda" })}</option>
+                          {ACTIVITY_STATUSES.map((status) => (
+                            <option key={status} value={status}>
+                              {translateStatus(t, "common", "activityStatus", status)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                  )}
+                  {selectedProject && selectedDayActivities.length === 0 ? (
+                    <p>{t("dayPanel.noActivitiesForStatus", { ns: "agenda" })}</p>
+                  ) : (
+                    <ul className="card-list">
+                      {selectedDayActivities.map((activity) =>
+                        isWorker || activity.assignments?.some((assignment) => assignment.userId === user?.id) ? (
+                          <MyActivityCard key={activity.id} activity={activity} onActivityUpdated={handleActivityUpdated} hideProject />
+                        ) : (
+                          <AgendaActivityCard key={activity.id} activity={activity} onChanged={() => loadAgenda()} />
+                        ),
+                      )}
+                    </ul>
+                  )}
+                  <button type="button" className="agenda-project-back agenda-project-back--bottom" onClick={() => openProject("")}>
+                    <ChevronLeft size={18} aria-hidden="true" /> {selectedDay ? t("projectFolders.backToDay", { ns: "agenda" }) : t("projectFolders.backToPeriod", { ns: "agenda" })}
+                  </button>
+                </section>
+              )}
+
+    </>
   );
 
   function goToPrevious() {
@@ -561,6 +649,20 @@ export function AgendaPage() {
         </div>
       )}
 
+      {!selectedDay && !isLoading && activities && (
+        <section className="agenda-day-panel" aria-labelledby="agenda-period-panel-title">
+          <div className="agenda-day-panel-header">
+            <h2 id="agenda-period-panel-title">
+              {period === "week"
+                ? t("periodPanel.weekTitle", { ns: "agenda" })
+                : t("periodPanel.monthTitle", { ns: "agenda", month: monthLong(t, refDate) })}
+            </h2>
+          </div>
+          <p className="form-hint">{t("periodPanel.hint", { ns: "agenda" })}</p>
+          {periodActivitiesAll.length === 0 ? <p>{t("periodPanel.empty", { ns: "agenda" })}</p> : activitiesBlock}
+        </section>
+      )}
+
       {selectedDay && (
         <section className="agenda-day-panel" aria-labelledby="agenda-day-panel-title">
           <div className="agenda-day-panel-header">
@@ -581,74 +683,7 @@ export function AgendaPage() {
             <p>{t("dayPanel.empty", { ns: "agenda" })}</p>
           ) : (
             <>
-              {selectedDayActivitiesAll.length > 0 && !projectFilter && (
-                <section className="agenda-day-section">
-                  <h3 className="agenda-day-section-title">{t("dayPanel.activitiesTitle", { ns: "agenda" })}</h3>
-                  <ul className="agenda-project-grid agenda-project-grid--day">
-                    {dayProjectFolders.map((folder) => (
-                      <li key={folder.id}>
-                        <button type="button" className="agenda-project-card" onClick={() => openProject(folder.id)}>
-                          <Folder size={22} aria-hidden="true" className="agenda-project-card__icon" />
-                          <span className="agenda-project-card__name">{folder.name}</span>
-                          <span className="agenda-project-card__count">
-                            {t("projectFolders.count", { ns: "agenda", count: folder.total })}
-                            {folder.open > 0 && ` · ${t("projectFolders.open", { ns: "agenda", count: folder.open })}`}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-
-              {projectFilter && (
-                <section className="agenda-day-section">
-                  <div className="agenda-project-current">
-                    <button type="button" className="agenda-project-back" onClick={() => openProject("")}>
-                      <ChevronLeft size={18} aria-hidden="true" /> {t("projectFolders.backToDay", { ns: "agenda" })}
-                    </button>
-                    <strong className="agenda-project-current__name">
-                      <FolderOpen size={18} aria-hidden="true" />{" "}
-                      {selectedProject?.name ?? t("projectFolders.noActivities", { ns: "agenda" })}
-                    </strong>
-                  </div>
-                  {selectedProject && (
-                    <div className="agenda-day-section-header">
-                      <h3 className="agenda-day-section-title">{t("dayPanel.activitiesTitle", { ns: "agenda" })}</h3>
-                      <label className="agenda-day-status-filter">
-                        {t("dayPanel.statusFilterLabel", { ns: "agenda" })}
-                        <select
-                          value={dayActivityStatusFilter}
-                          onChange={(event) => setDayActivityStatusFilter(event.target.value as ActivityStatus | "")}
-                        >
-                          <option value="">{t("dayPanel.statusFilterAll", { ns: "agenda" })}</option>
-                          {ACTIVITY_STATUSES.map((status) => (
-                            <option key={status} value={status}>
-                              {translateStatus(t, "common", "activityStatus", status)}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    </div>
-                  )}
-                  {selectedProject && selectedDayActivities.length === 0 ? (
-                    <p>{t("dayPanel.noActivitiesForStatus", { ns: "agenda" })}</p>
-                  ) : (
-                    <ul className="card-list">
-                      {selectedDayActivities.map((activity) =>
-                        isWorker || activity.assignments?.some((assignment) => assignment.userId === user?.id) ? (
-                          <MyActivityCard key={activity.id} activity={activity} onActivityUpdated={handleActivityUpdated} hideProject />
-                        ) : (
-                          <AgendaActivityCard key={activity.id} activity={activity} onChanged={() => loadAgenda()} />
-                        ),
-                      )}
-                    </ul>
-                  )}
-                  <button type="button" className="agenda-project-back agenda-project-back--bottom" onClick={() => openProject("")}>
-                    <ChevronLeft size={18} aria-hidden="true" /> {t("projectFolders.backToDay", { ns: "agenda" })}
-                  </button>
-                </section>
-              )}
+              {activitiesBlock}
 
               {selectedDayEvents.length > 0 && !projectFilter && (
                 <section className="agenda-day-section">

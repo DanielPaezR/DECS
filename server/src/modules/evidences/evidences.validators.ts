@@ -7,6 +7,8 @@ import { EvidenceStatus } from "@prisma/client";
 const finishFields = {
   finish: z.preprocess((value) => value === true || value === "true", z.boolean()).optional(),
   finishedAt: z.coerce.date().optional(),
+  // Id de la cola de subidas del telefono (ver Evidence.clientUploadId).
+  clientUploadId: z.string().trim().min(8).max(64).optional(),
 };
 
 export const uploadEvidenceSchema = z.object({

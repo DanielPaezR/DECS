@@ -830,6 +830,11 @@ model Evidence {
   // el registro, imageUrl pasa a "" e imagePublicId a null.
   mediaDeletedAt DateTime?
 
+  // Id que pone el telefono a cada archivo de la cola de subidas: si la app
+  // se cerro justo despues de que el servidor guardo la evidencia, el
+  // reintento devuelve la misma en vez de crear una repetida.
+  clientUploadId String? @unique
+
   reviewedById  String?
   reviewedBy    User?     @relation("EvidenceReviewedBy", fields: [reviewedById], references: [id])
   reviewedAt    DateTime?

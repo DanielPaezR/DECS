@@ -324,5 +324,13 @@
   "photoInput": {
     "camera": "Take photo",
     "gallery": "Gallery"
+  },
+  "share": {
+    "sharePhoto": "Share photo",
+    "shareVideo": "Share video",
+    "preparing": "Preparing…",
+    "sendFile": "Send via WhatsApp",
+    "sendLink": "Send link via WhatsApp",
+    "fileFailed": "This phone can't share the file; send the link instead."
   }
 }

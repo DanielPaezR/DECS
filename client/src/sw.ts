@@ -33,7 +33,8 @@ precacheAndRoute(self.__WB_MANIFEST);
 // worker, pero se excluyen explicitamente igual como documentacion/defensa.
 registerRoute(
   new NavigationRoute(createHandlerBoundToURL("index.html"), {
-    denylist: [/^\/api\//, /^\/uploads\//],
+    // /privacidad.html es una pagina suelta (politica de privacidad), no de la app.
+    denylist: [/^\/api\//, /^\/uploads\//, /^\/privacidad/],
   }),
 );
 
