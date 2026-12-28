@@ -9,7 +9,10 @@ español, inglés y papiamento.
 
 Monorepo con dos paquetes independientes (`/client` y `/server`), cada uno
 con su propio `package.json`. Ambos se despliegan solos en cada push a
-`main`: el backend en Railway, el cliente en Vercel (ver más abajo).
+`main`: los dos en el mismo proyecto de Railway (servicio del backend con
+Root Directory `server`, servicio de la app web con Root Directory
+`client`). Mientras se termina el paso de Vercel a Railway, el cliente
+también sigue publicándose en Vercel (ver más abajo).
 
 ## Cliente
 
@@ -117,7 +120,7 @@ que lee el servidor:
 | `JWT_REFRESH_SECRET` | Sí | String largo y aleatorio, distinto del anterior. |
 | `JWT_ACCESS_EXPIRES_IN` | No | Default `15m`. |
 | `JWT_REFRESH_EXPIRES_IN_DAYS` | No | Default `30`. |
-| `CORS_ORIGIN` | No | Default `http://localhost:5173` — **cámbialo a la URL real del cliente en producción**, o el navegador bloqueará las peticiones. |
+| `CORS_ORIGIN` | No | Default `http://localhost:5173` — **cámbialo a la URL real del cliente en producción**, o el navegador bloqueará las peticiones. Acepta varias direcciones separadas por coma (sin espacios), p. ej. la vieja y la nueva mientras dura un cambio de dirección. |
 | `PORT` | No | Railway la asigna automáticamente; no hace falta fijarla a mano. |
 | `NODE_ENV` | No | Poner `production`. |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Sí | Push notifications. Generar con `npx web-push generate-vapid-keys` (dentro de `server/`). La clave pública también va en `client/.env`/`.env.production` como `VITE_VAPID_PUBLIC_KEY` — **debe ser exactamente el mismo par**. |
@@ -163,7 +166,22 @@ separado (`deleteExpiredPunchPhotos`) para poder probarla directo en tests
 sin depender del cron real, y `startPunchPhotoRetentionJob()` que solo la
 programa — arranca junto con el resto de los jobs en `server.ts`.
 
-## Despliegue en Vercel (cliente)
+## Despliegue del cliente en Railway
+
+Servicio aparte en el mismo proyecto de Railway, desde este mismo repo con
+**Root Directory** `client`. Railpack detecta Vite, corre `vite build` y
+sirve `dist/` como sitio estático con fallback a `index.html` para las
+rutas de `react-router-dom` (no necesita `vercel.json`). Igual que en
+Vercel, `VITE_API_URL` y `VITE_VAPID_PUBLIC_KEY` salen de
+`client/.env.production`. La dirección del servicio tiene que estar en
+`CORS_ORIGIN` del backend.
+
+Al cambiar la dirección de la app, cada usuario vuelve a instalarla,
+iniciar sesión y activar las notificaciones (todo eso es por dirección), y
+conviene que nadie tenga evidencias pendientes en la cola del teléfono
+(también es por dirección).
+
+## Despliegue en Vercel (cliente, mientras dura el cambio)
 
 Vercel despliega **solo `/client`**, automáticamente en cada push a `main`
 (integración de Vercel con el repo de GitHub — no hay workflow en
