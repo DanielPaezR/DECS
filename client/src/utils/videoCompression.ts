@@ -25,6 +25,11 @@ export const COMPRESS_FROM_BYTES = 8 * 1024 * 1024;
 /** Solo se usa el comprimido si pesa menos de esta fraccion del original. */
 const MIN_SAVING_RATIO = 0.85;
 
+/** Un video que ya mide 1280 px o menos y va por debajo de esto (bits por
+ * segundo) ya esta liviano, como los que graba la grabadora de la app (720p,
+ * ~1.2 Mbps): no se vuelve a codificar. */
+export const LIGHT_BITRATE = 2_500_000;
+
 /** ¿El navegador tiene lo minimo para comprimir video (WebCodecs)? */
 export function canCompressVideoHere(): boolean {
   return typeof globalThis.VideoEncoder === "function" && typeof globalThis.VideoDecoder === "function";
@@ -77,6 +82,18 @@ export async function compressVideo(file: File, onProgress?: (fraction: number) 
     const keepAudio = await canEncodeAudio("aac");
 
     const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
+    const videoTrack = await input.getPrimaryVideoTrack();
+    if (!videoTrack) {
+      return file;
+    }
+    const seconds = await input.computeDuration();
+    if (
+      !targetVideoSize(videoTrack.displayWidth, videoTrack.displayHeight) &&
+      seconds > 0 &&
+      (file.size * 8) / seconds <= LIGHT_BITRATE
+    ) {
+      return file;
+    }
     const target = new BufferTarget();
     const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target });
 
