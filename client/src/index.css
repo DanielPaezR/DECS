@@ -6413,3 +6413,8 @@ select {
   color: #ddd;
   font-size: 0.85rem;
 }
+
+.video-recorder__review {
+  background: #000;
+  max-height: calc(100vh - 260px);
+}

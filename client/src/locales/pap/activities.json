@@ -147,6 +147,9 @@
     "useNativeCamera": "Usa e kamera di telefòn",
     "permissionDenied": "No tin permiso pa usa e kamera of mikròfono. Aktib'é den e nabegadó i purba atrobe.",
     "unavailable": "No por graba den e app riba e telefòn aki.",
-    "retry": "Purba atrobe"
+    "retry": "Purba atrobe",
+    "reviewHint": "Asina e video a keda ({{duration}}). Revisa e i, si e ta bon, subi e.",
+    "useVideo": "Usa e video aki",
+    "recordAgain": "Graba atrobe"
   }
 }

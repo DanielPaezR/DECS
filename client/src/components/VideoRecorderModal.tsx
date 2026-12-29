@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Circle, Pause, Play, Square, X } from "lucide-react";
+import { Check, Circle, Pause, Play, RotateCcw, Square, X } from "lucide-react";
 
 interface VideoRecorderModalProps {
   onRecorded: (file: File) => void;
@@ -9,7 +9,7 @@ interface VideoRecorderModalProps {
   onUseNativeCamera: () => void;
 }
 
-type RecorderState = "starting" | "ready" | "recording" | "paused" | "denied" | "unavailable";
+type RecorderState = "starting" | "ready" | "recording" | "paused" | "review" | "denied" | "unavailable";
 
 // Calidad pensada para evidencias: 720p a ~1.2 Mbps, unos 9 MB por minuto
 // (la camara normal del telefono graba 10-20 veces mas pesado).
@@ -44,6 +44,16 @@ export function VideoRecorderModal({ onRecorded, onCancel, onUseNativeCamera }: 
   const deliverRef = useRef(true);
   const [state, setState] = useState<RecorderState>("starting");
   const [seconds, setSeconds] = useState(0);
+  // Al terminar se muestra el video para revisarlo antes de subirlo.
+  const [recorded, setRecorded] = useState<{ file: File; url: string } | null>(null);
+
+  // El video de revision vive en memoria: se libera al cambiarlo o al cerrar.
+  useEffect(() => {
+    if (!recorded) {
+      return;
+    }
+    return () => URL.revokeObjectURL(recorded.url);
+  }, [recorded]);
 
   const stopStream = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -149,7 +159,9 @@ export function VideoRecorderModal({ onRecorded, onCancel, onUseNativeCamera }: 
       const type = (recorder.mimeType || mimeType || "video/webm").split(";")[0];
       const extension = type === "video/mp4" ? "mp4" : "webm";
       const blob = new Blob(chunksRef.current, { type });
-      onRecorded(new File([blob], `evidencia-${Date.now()}.${extension}`, { type }));
+      const file = new File([blob], `evidencia-${Date.now()}.${extension}`, { type });
+      setRecorded({ file, url: URL.createObjectURL(file) });
+      setState("review");
     };
     recorderRef.current = recorder;
     // Pedazos cada segundo: si algo se corta, lo grabado hasta ahi queda.
@@ -170,6 +182,18 @@ export function VideoRecorderModal({ onRecorded, onCancel, onUseNativeCamera }: 
       recorder.resume();
       setState("recording");
     }
+  }
+
+  function acceptRecorded() {
+    if (recorded) {
+      onRecorded(recorded.file);
+    }
+  }
+
+  function recordAgain() {
+    setRecorded(null);
+    setSeconds(0);
+    void startCamera();
   }
 
   function cancel() {
@@ -230,6 +254,30 @@ export function VideoRecorderModal({ onRecorded, onCancel, onUseNativeCamera }: 
                 {t("recorder.useNativeCamera")}
               </button>
             )}
+          </>
+        )}
+
+        {state === "review" && recorded && (
+          <>
+            <video
+              key={recorded.url}
+              className="camera-modal__video video-recorder__review"
+              src={recorded.url}
+              controls
+              autoPlay
+              playsInline
+            />
+            <p className="form-hint">{t("recorder.reviewHint", { duration: formatDuration(seconds) })}</p>
+            <div className="form-actions video-recorder__controls">
+              <button type="button" onClick={recordAgain}>
+                <RotateCcw size={18} aria-hidden="true" />
+                {t("recorder.recordAgain")}
+              </button>
+              <button type="button" className="video-recorder__finish" onClick={acceptRecorded}>
+                <Check size={18} aria-hidden="true" />
+                {t("recorder.useVideo")}
+              </button>
+            </div>
           </>
         )}
 

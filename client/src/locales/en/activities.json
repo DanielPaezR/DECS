@@ -147,6 +147,9 @@
     "useNativeCamera": "Use the phone camera",
     "permissionDenied": "No permission to use the camera or microphone. Allow it in the browser and try again.",
     "unavailable": "Recording inside the app isn't possible on this phone.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "reviewHint": "This is your video ({{duration}}). Check it and, if it looks good, upload it.",
+    "useVideo": "Use this video",
+    "recordAgain": "Record again"
   }
 }
