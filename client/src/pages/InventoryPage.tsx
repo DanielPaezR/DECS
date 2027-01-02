@@ -659,6 +659,7 @@ export function InventoryPage() {
         {canManage && (
           <button
             type="button"
+            className="button-secondary"
             onClick={() => {
               setIsFormOpen(false);
               setIsPurchaseOpen(false);
@@ -671,6 +672,7 @@ export function InventoryPage() {
         {canManage && selectedFolder?.isDeposit && (
           <button
             type="button"
+            className="button-secondary"
             onClick={() => {
               setIsFormOpen(false);
               setIsBulkOpen(false);

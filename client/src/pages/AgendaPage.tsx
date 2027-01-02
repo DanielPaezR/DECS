@@ -492,7 +492,7 @@ export function AgendaPage() {
     <div className="agenda-page">
       <PageHeader title={t("title", { ns: "agenda" })}>
         {canManageAgenda && (
-          <button type="button" onClick={() => openCreateForm(selectedDay ? withCurrentTime(selectedDay) : undefined)}>
+          <button type="button" className="button-secondary" onClick={() => openCreateForm(selectedDay ? withCurrentTime(selectedDay) : undefined)}>
             {t("createButton", { ns: "agenda" })}
           </button>
         )}
@@ -502,7 +502,7 @@ export function AgendaPage() {
           </button>
         )}
         {isTopManagerRole(user.role) && hasFeature("REPORTES") && (
-          <button type="button" onClick={() => navigate("/reports/activities")}>
+          <button type="button" className="button-secondary" onClick={() => navigate("/reports/activities")}>
             {t("activitiesReport.title", { ns: "reports" })}
           </button>
         )}

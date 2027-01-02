@@ -325,6 +325,7 @@ export function InventoryTechniciansPage() {
             </button>
             <button
               type="button"
+              className="button-secondary"
               onClick={() => {
                 setIsDeliverOpen(false);
                 setIsDeliverToolOpen((open) => !open);
@@ -335,12 +336,12 @@ export function InventoryTechniciansPage() {
           </>
         )}
         {canManageUsers && (
-          <button type="button" onClick={openIconPanel}>
+          <button type="button" className="button-secondary" onClick={openIconPanel}>
             {t("changeIcon", { ns: "stock" })}
           </button>
         )}
         {canManageUsers && (
-          <Link to={`/users/${userId}`} className="button-link">
+          <Link to={`/users/${userId}`} className="button-link button-secondary">
             {t("editTechnician", { ns: "stock" })}
           </Link>
         )}

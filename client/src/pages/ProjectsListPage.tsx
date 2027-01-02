@@ -316,7 +316,7 @@ export function ProjectsListPage() {
         (visibleProjects.length === 0 ? (
           <p>{t(hasActiveFilters ? "noResults" : "empty", { ns: "projects" })}</p>
         ) : (
-          <ul className="card-list">
+          <ul className="card-list card-list--rows">
             {visibleProjects.map((project) => (
               <li key={project.id} className="card card--with-kebab">
                 <Link to={`/projects/${project.id}`} className="card-link">

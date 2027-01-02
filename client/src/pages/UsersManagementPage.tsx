@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { ChevronRight } from "lucide-react";
 import { Link, Navigate } from "react-router-dom";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
@@ -203,30 +204,30 @@ export function UsersManagementPage() {
         (users.length === 0 ? (
           <p>{t("empty", { ns: "users" })}</p>
         ) : (
-          <ul className="card-list">
+          <ul className="row-list">
             {users.map((listedUser) => (
-              <li
-                key={listedUser.id}
-                className={
-                  listedUser.isActive ? "card worker-summary-card" : "card worker-summary-card worker-summary-card--inactive"
-                }
-              >
-                {listedUser.photoUrl ? (
-                  <img src={avatarUrl(listedUser.photoUrl)} alt="" className="profile-photo-preview" loading="lazy" />
-                ) : (
-                  <div className="profile-photo-placeholder">{listedUser.name.charAt(0).toUpperCase()}</div>
-                )}
-                <div className="worker-summary-card-info">
-                  <span className="card-title">
-                    {listedUser.name}
-                    {!listedUser.isActive && (
-                      <span className="status-badge status-badge--muted">{t("list.inactive", { ns: "users" })}</span>
-                    )}
-                  </span>
-                  <span className="card-meta">{t(`roles.${listedUser.role}`, { ns: "common" })}</span>
-                </div>
-                <Link to={`/users/${listedUser.id}`} className="button-link">
-                  {t("viewProfileButton", { ns: "users" })}
+              <li key={listedUser.id}>
+                <Link
+                  to={`/users/${listedUser.id}`}
+                  className={
+                    listedUser.isActive ? "row-link worker-summary-card" : "row-link worker-summary-card worker-summary-card--inactive"
+                  }
+                >
+                  {listedUser.photoUrl ? (
+                    <img src={avatarUrl(listedUser.photoUrl)} alt="" className="profile-photo-preview" loading="lazy" />
+                  ) : (
+                    <div className="profile-photo-placeholder">{listedUser.name.charAt(0).toUpperCase()}</div>
+                  )}
+                  <div className="worker-summary-card-info">
+                    <span className="card-title">
+                      {listedUser.name}
+                      {!listedUser.isActive && (
+                        <span className="status-badge status-badge--muted">{t("list.inactive", { ns: "users" })}</span>
+                      )}
+                    </span>
+                    <span className="card-meta">{t(`roles.${listedUser.role}`, { ns: "common" })}</span>
+                  </div>
+                  <ChevronRight size={20} className="row-link__chevron" aria-label={t("viewProfileButton", { ns: "users" })} />
                 </Link>
               </li>
             ))}
