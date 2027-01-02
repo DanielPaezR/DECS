@@ -393,10 +393,14 @@ export function Layout() {
             <Outlet />
           </NavAlertsContext.Provider>
         </motion.div>
-        <footer className="app-footer">
-          <span className="app-footer-name">{t("app.name", { ns: "common" })}</span>
-          <span>{t("footer.address", { ns: "common" })}</span>
-        </footer>
+        {/* Datos de la empresa solo en el perfil: en cada pantalla de trabajo
+            era ruido de pagina web. */}
+        {location.pathname === "/profile" && (
+          <footer className="app-footer">
+            <span className="app-footer-name">{t("app.name", { ns: "common" })}</span>
+            <span>{t("footer.address", { ns: "common" })}</span>
+          </footer>
+        )}
       </main>
 
       <FloatingChatBubble />
