@@ -6496,3 +6496,65 @@ button.button-secondary:hover {
 .card-list--rows > .card.card--with-kebab .card-kebab {
   right: 0;
 }
+
+/* Paneles con numeros: una franja con separadores en vez de tarjetas con
+   icono en circulo de color encima de cada numero. El numero manda, la
+   etiqueta va debajo en letra normal. */
+.stat-grid {
+  gap: 0;
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  border-radius: var(--radius-box);
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.stat-grid > .stat-card {
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  transition: none;
+  padding: 14px 16px;
+  gap: 2px;
+}
+
+.stat-grid > .stat-card--positive {
+  background: var(--accent-bg);
+}
+
+.stat-grid > .stat-card--negative {
+  background: var(--danger-bg);
+}
+
+.stat-card__icon {
+  display: none;
+}
+
+.stat-card .stat-card__value {
+  order: -1;
+  font-size: 26px;
+}
+
+.stat-card .stat-card__value.stat-card__value--empty {
+  order: 0;
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.stat-card__label {
+  line-height: 1.35;
+}
+
+/* Prioridad urgente/alta: tinte dorado suave, no bloque dorado solido. */
+.priority-cell--high {
+  background: rgba(212, 184, 74, 0.22);
+}
+
+.priority-cell--high .priority-cell__count,
+.priority-cell--high .priority-cell__label {
+  color: var(--text-h);
+}
