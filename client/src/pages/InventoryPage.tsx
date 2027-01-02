@@ -1,6 +1,7 @@
 import axios from "axios";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { ArrowLeftRight, ClipboardList, Folder, HardHat, Warehouse } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { translateApiError } from "../api/apiError";
@@ -568,7 +569,7 @@ export function InventoryPage() {
                 <li className="folder-card">
                   <Link to="/inventory/projects" className="folder-card__open">
                     <span className="folder-card__icon" aria-hidden="true">
-                      📋
+                      <ClipboardList size={30} strokeWidth={1.75} />
                     </span>
                     <span className="folder-card__name">{t("projectsFolder", { ns: "stock" })}</span>
                     <span className="folder-card__count">{t("projectsFolderHint", { ns: "stock" })}</span>
@@ -577,7 +578,7 @@ export function InventoryPage() {
                 <li className="folder-card">
                   <Link to="/inventory/technicians" className="folder-card__open">
                     <span className="folder-card__icon" aria-hidden="true">
-                      👷
+                      <HardHat size={30} strokeWidth={1.75} />
                     </span>
                     <span className="folder-card__name">{t("techniciansFolder", { ns: "stock" })}</span>
                     <span className="folder-card__count">{t("techniciansFolderHint", { ns: "stock" })}</span>
@@ -586,7 +587,7 @@ export function InventoryPage() {
                 <li className="folder-card">
                   <Link to="/inventory/movements" className="folder-card__open">
                     <span className="folder-card__icon" aria-hidden="true">
-                      🔄
+                      <ArrowLeftRight size={30} strokeWidth={1.75} />
                     </span>
                     <span className="folder-card__name">{t("movements.folder", { ns: "stock" })}</span>
                     <span className="folder-card__count">{t("movements.folderHint", { ns: "stock" })}</span>
@@ -605,7 +606,7 @@ export function InventoryPage() {
                     {folder.photoUrl ? (
                       <img src={thumbnailUrl(folder.photoUrl)} alt="" className="folder-card__photo" loading="lazy" />
                     ) : (
-                      folder.emoji || (folder.isDeposit ? "🏢" : "📁")
+                      folder.emoji || (folder.isDeposit ? <Warehouse size={30} strokeWidth={1.75} /> : <Folder size={30} strokeWidth={1.75} />)
                     )}
                   </span>
                   <span className="folder-card__name">{folder.name}</span>

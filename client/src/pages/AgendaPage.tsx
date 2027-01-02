@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { AlertTriangle, ChevronLeft, ChevronRight, Folder, FolderOpen, Users, X } from "lucide-react";
+import { AlertTriangle, ChevronLeft, ChevronRight, Folder, FolderOpen, Info, Users, X } from "lucide-react";
 import { translateApiError } from "../api/apiError";
 import { apiClient } from "../api/client";
 import { ActivityCreateForm } from "../components/ActivityCreateForm";
@@ -536,7 +536,15 @@ export function AgendaPage() {
       )}
 
       {/* Nota de quien ve que eventos: le sirve a gestion, al tecnico solo le ocupa pantalla. */}
-      {canManageAgenda && <p className="agenda-shared-note">{t("sharedNote", { ns: "agenda" })}</p>}
+      {canManageAgenda && (
+        <details className="agenda-shared-note">
+          <summary>
+            <Info size={16} aria-hidden="true" />
+            {t("sharedNoteToggle", { ns: "agenda" })}
+          </summary>
+          <p>{t("sharedNote", { ns: "agenda" })}</p>
+        </details>
+      )}
 
       <div className="agenda-controls">
         <div className="agenda-period-selector">

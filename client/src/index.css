@@ -1971,10 +1971,30 @@ a.card-title:hover {
 
 /* Agenda compartida (Jefe/Supervisor) */
 
+/* Quien ve que eventos: escondido detras de un "i" que se toca para leerlo. */
 .agenda-shared-note {
   margin: -8px 0 16px;
   font-size: 13px;
   color: var(--text);
+}
+
+.agenda-shared-note summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--text);
+}
+
+.agenda-shared-note summary::-webkit-details-marker {
+  display: none;
+}
+
+.agenda-shared-note p {
+  margin: 4px 0 0;
+  max-width: 60ch;
 }
 
 .agenda-controls {
@@ -5842,9 +5862,8 @@ th {
   align-items: flex-start;
   margin: 0;
   padding: 10px 12px;
-  border-left: 3px solid var(--lime-500);
   border-radius: var(--radius-ctl);
-  background: rgba(132, 204, 22, 0.08);
+  background: var(--accent-bg);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -6623,4 +6642,69 @@ button.button-secondary:hover {
   .filter-calendar {
     max-width: none;
   }
+}
+
+/* Carpetas de Inventario: iconos de linea como el resto de la app (no
+   emojis) y sin subrayado de enlace en el nombre y la descripcion. */
+.folder-card__open,
+.folder-card__open:hover {
+  text-decoration: none;
+}
+
+.folder-card__icon svg {
+  color: var(--accent);
+}
+
+.activity-reference:empty {
+  display: none;
+}
+
+/* Filtro "Estado" del panel del dia: igual que los demas campos (salia con
+   el select pequeño del navegador). */
+.agenda-day-status-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.agenda-day-status-filter select {
+  font-family: inherit;
+  font-size: 16px;
+  padding: 6px 8px;
+  min-height: 40px;
+  border-radius: var(--radius-ctl);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-h);
+}
+
+/* Inicio de sesion en el telefono: menos hueco entre la foto y el
+   formulario, y el selector de idioma pequeño arriba a la derecha. */
+@media (max-width: 639px) {
+  .login-brand-panel {
+    min-height: 34vh;
+  }
+
+  .login-form {
+    justify-content: flex-start;
+    padding-top: 8px;
+  }
+
+  .login-form-panel .language-switcher select {
+    min-height: 36px;
+    padding: 4px 8px;
+    font-size: 14px;
+  }
+}
+
+/* Burbuja del chat un poco mas chica y mas pegada a la esquina: tapa menos
+   de lo que pasa por debajo al hacer scroll (al final de cada pantalla ya
+   queda espacio libre para que nada quede escondido). */
+.floating-chat-bubble {
+  width: 48px;
+  height: 48px;
+  right: 14px;
+  bottom: 14px;
 }

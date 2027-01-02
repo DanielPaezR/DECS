@@ -69,5 +69,6 @@
     "monthTitle": "Actividades de {{month}}",
     "hint": "Todas las actividades del periodo, por proyecto. Toca un día del calendario para ver solo ese día.",
     "empty": "No hay actividades en este periodo."
-  }
+  },
+  "sharedNoteToggle": "¿Quién ve cada evento?"
 }

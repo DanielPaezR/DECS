@@ -69,5 +69,6 @@
     "monthTitle": "{{month}} activities",
     "hint": "All activities in this period, by project. Tap a day on the calendar to see only that day.",
     "empty": "No activities in this period."
-  }
+  },
+  "sharedNoteToggle": "Who sees each event?"
 }

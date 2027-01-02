@@ -69,5 +69,6 @@
     "monthTitle": "Aktividatnan di {{month}}",
     "hint": "Tur e aktividatnan di e periodo, pa proyekto. Toka un dia den e kalender pa mira solamente e dia ei.",
     "empty": "No tin aktividat den e periodo aki."
-  }
+  },
+  "sharedNoteToggle": "Ken ta mira kada evento?"
 }

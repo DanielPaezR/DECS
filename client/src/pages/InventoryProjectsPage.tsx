@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { ClipboardList } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 import { translateApiError } from "../api/apiError";
@@ -167,7 +168,7 @@ export function InventoryProjectsPage() {
               <li key={project.id} className="folder-card">
                 <Link to={`/inventory/projects/${project.id}`} className="folder-card__open">
                   <span className="folder-card__icon" aria-hidden="true">
-                    📋
+                    <ClipboardList size={30} strokeWidth={1.75} />
                   </span>
                   <span className="folder-card__name">{project.name}</span>
                   <span className="folder-card__count">{t("lineCount", { ns: "stock", count: project.lineCount })}</span>

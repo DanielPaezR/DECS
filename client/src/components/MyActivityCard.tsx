@@ -10,7 +10,6 @@ import {
   Clock,
   Hammer,
   Images,
-  ImageIcon,
   MapPin,
   MessageCircle,
   Package,
@@ -194,7 +193,7 @@ export function MyActivityCard({ activity, onActivityUpdated, className, hidePro
   const isSkippable = SKIPPABLE_STATUSES.includes(activity.status);
   // Se puede terminar con la evidencia mientras no este ya terminada/cerrada.
   const canFinishWithUpload = ["PENDIENTE", "EN_PROGRESO", "PAUSADA", "RECHAZADA"].includes(activity.status);
-  const ReferencePlaceholderIcon = activity.project?.workType ? WORK_TYPE_ICONS[activity.project.workType] : ImageIcon;
+  const ReferencePlaceholderIcon = activity.project?.workType ? WORK_TYPE_ICONS[activity.project.workType] : null;
   const directionsUrl = resolveMapsUrl(activity.project?.mapsUrl, activity.project?.address);
 
   async function handleStatusChange(target: ActivityStatus | null = nextStatus, pauseReason?: ActivityPauseReason) {
@@ -439,11 +438,13 @@ export function MyActivityCard({ activity, onActivityUpdated, className, hidePro
               })
             }
           />
-        ) : (
+        ) : ReferencePlaceholderIcon ? (
+          // Sin foto: solo el icono del tipo de trabajo, si el proyecto tiene
+          // uno; si no, nada (el bloque con un icono de imagen no decia nada).
           <div className="activity-reference-placeholder">
             <ReferencePlaceholderIcon size={24} aria-hidden="true" />
           </div>
-        )}
+        ) : null}
       </div>
 
       <div className="card-header">
